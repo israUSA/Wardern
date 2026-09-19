@@ -160,6 +160,12 @@ export const ANNEX_COST = (pop) => Math.round(pop / 2000) + 2000;
 // final, contra 0,00 sin escudo) y la competitividad entre doctrinas se mantiene.
 export const REAR_COVER_DMG = 0.25;
 
+// Radio del "sector" a efectos de AVISOS de la interfaz (no del motor): a qué
+// distancia se considera que una ficha enemiga está tan encima del avión como
+// para explicarle al jugador por qué el radar no la marca. La mediana entre
+// provincias vecinas son 319 km, así que 350 km cubre a la de al lado.
+export const AVISO_SECTOR_KM = 350;
+
 export const COMBAT_SCALE = 0.08;          // daño base por tick
 export const DEF_SOFTENER = 20;            // dmg ×= DEF_SOFTENER/(DEF_SOFTENER+defTotal)
 export const FORT_DEF_PER_LEVEL = 0.2;     // +20% defensa por nivel de fortaleza

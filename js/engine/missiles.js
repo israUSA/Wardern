@@ -7,6 +7,13 @@ import { canAfford, pay } from "./economy.js";
 import { resolveAirImpact } from "./air-combat.js";
 import { tickArtillery } from "./artillery.js";
 
+// Nombre del arma SEGÚN LA DOCTRINA de quien la dispara (ver nombrePorDoctrina
+// en missiles-data.js). Sin doctrina reconocible cae al nombre genérico.
+export function weaponName(w, type) {
+  const doc = unitDef(type)?.doctrine;
+  return (doc && w?.nombrePorDoctrina?.[doc]) || w?.nombre || "";
+}
+
 // Armas de golpe que puede disparar esta variante (con su escalado de tier:
 // plataforma.tier > tierRequerido → rango y daño ×1.25, igual que el roster)
 export function strikeWeaponsFor(type) {
@@ -69,10 +76,14 @@ export function launchMissile(state, unitId, weaponId, targetPid) {
   state.missiles.push({
     id: `msl-${state.time.toFixed(3)}-${Math.random().toString(36).slice(2, 6)}`,
     weaponId, owner: u.owner, fromId: u.pos, toId: targetPid,
+    // El nombre viaja CON el proyectil: al impactar, la plataforma que lo lanzó
+    // puede estar hundida y ya no se le puede preguntar de qué doctrina era.
+    nombre: weaponName(w, u.type),
     danio: sw.danio, minutesLeft: minutes, total: minutes,
   });
-  log(state, `${S.countries[u.owner].name} lanza un ${w.nombre} desde ${from.isSea ? "alta mar" : from.name}`, "war");
-  return { ok: true, msg: `${w.nombre} en vuelo: ${Math.round(km)} km, impacto en ~${Math.max(1, Math.round(minutes))} min` };
+  const nombre = weaponName(w, u.type);
+  log(state, `${S.countries[u.owner].name} lanza un ${nombre} desde ${from.isSea ? "alta mar" : from.name}`, "war");
+  return { ok: true, msg: `${nombre} en vuelo: ${Math.round(km)} km, impacto en ~${Math.max(1, Math.round(minutes))} min` };
 }
 
 export function tickMissiles(state, dt) {
@@ -148,7 +159,7 @@ function impact(state, m) {
   }
   const where = to.isSea ? "alta mar" : to.name;
   if (hits || bld) {
-    log(state, `Impacto de ${w.nombre} en ${where}: ${hits || 0} unidad(es) dañada(s)${bld}`, "war");
+    log(state, `Impacto de ${m.nombre || w.nombre} en ${where}: ${hits || 0} unidad(es) dañada(s)${bld}`, "war");
   }
 }
 

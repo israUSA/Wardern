@@ -96,6 +96,28 @@ habiendo hecho solo 7,5 de daño al helicóptero. Es el "cazatanques volador" de
   proyectado = distancia en pantalla entre el centroide del dron y el punto a
   `Δlat = R/111` grados al norte (misma proyección Mercator).
 
+## 4b. Un arma, dos nombres (`nombrePorDoctrina`)
+
+El motor modela UNA entrada por arma de golpe, pero cada doctrina tiene la suya
+de verdad. Un Tu-160M anunciando un misil norteamericano es falso, y el nombre
+doble entre paréntesis tampoco sirve: en la partida solo dispara uno de los dos.
+
+| Entrada | Occidental | Oriental |
+|---|---|---|
+| `tomahawk` | BGM-109 Tomahawk | 3M-14 Kalibr |
+| `jassm` | AGM-158 JASSM | Kh-101 |
+| `harpoon` | RGM-84 Harpoon | Kh-35 Uran |
+| `mlrs` | Salva de HIMARS | Salva de Smerch |
+| `hellfire` | AGM-114 Hellfire | 9M120 Ataka |
+
+Los números son idénticos: cambia solo el rótulo. `weaponName(w, tipo)` en
+`js/engine/missiles.js` resuelve el nombre por la doctrina de quien dispara, y el
+nombre viaja **dentro del proyectil**, porque al impactar la plataforma que lo
+lanzó puede estar ya hundida.
+
+Las armas tácticas (`AIR_WEAPONS`) no necesitan esto: ya tienen ids propias por
+doctrina (el Su-57 lleva `r77` y `kh31p`, el F-22 `aim120` y `gbu`).
+
 ## 5. Coste y economía
 
 Cada disparo descuenta del tesoro del dueño al lanzar (`pay`), sin inventario: la

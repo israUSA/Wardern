@@ -776,7 +776,6 @@ sus aviones de guarnición, como si fueran fusileros.
       y la orden se perdía si había tropa propia en el destino
 - [x] `tools/test-variants.mjs` §9, 146 PASS (6 nuevas); `test-naval.mjs` 76 PASS
 
-
 ### v1.25 — Rendimiento y rediseño de los paneles (2026-12-18)
 
 - [x] **Mapa ~30 veces más rápido**: los dibujos SVG se rasterizan una vez a un lienzo.
@@ -883,3 +882,23 @@ Medido en una partida de 10 días con 405 unidades, gráfica integrada (Iris Xe)
 - [x] Cambiar el tamaño de la ventana ya no devuelve la cámara al mapa entero
 - [ ] Más escenarios: Guerra del Pacífico (Chile contra Perú y Bolivia), Gran Colombia
 - [ ] **Siguiente:** grupo de portaviones, fase 1 (editor de armas y panel del grupo). Diseño en docs/GRUPO-PORTAVIONES.md, maqueta en `tools/maqueta-grupo.html`
+
+### v1.30 — Los contactos, donde está la ficha; y cada doctrina nombra su arma
+
+- [x] **Los contactos del radar se miden donde está la ficha.** `radarContacts` y
+      `groundContacts` usaban `u.pos`, que durante un tramo sigue siendo la
+      provincia de ORIGEN: una columna entrando en tu sector salía dibujada bajo
+      el avión y el radar la daba fuera de alcance. Ahora miden con `unitGeoPos`
+- [x] El disparo aire-suelo acepta tener reconocida la provincia de origen **o**
+      la de destino del blanco, y el misil en vuelo revalida el enganche contra
+      la posición interpolada, no contra la vieja
+- [x] **Cada doctrina nombra su arma.** El Tu-160M anunciaba un AGM-158 JASSM
+      norteamericano. `nombrePorDoctrina` da BGM-109 Tomahawk / 3M-14 Kalibr,
+      AGM-158 JASSM / Kh-101, RGM-84 Harpoon / Kh-35 Uran, HIMARS / Smerch y
+      Hellfire / Ataka. Mismos números, rótulo correcto; el nombre viaja dentro
+      del proyectil porque al impactar la plataforma puede estar hundida
+- [x] El aviso de "no estás en guerra con ese país" del radar salta por cercanía
+      real (350 km) y no por coincidir de provincia, que era justo cuando no
+      saltaba
+- [x] El cambio de rumbo en marcha que traía esta rama se descartó: v1.27 lo
+      resolvió antes y mejor, eligiendo entre seguir o dar media vuelta

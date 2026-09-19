@@ -10,9 +10,10 @@ import { NAVAL_CATEGORIES, SEALIFT_CATEGORY } from "../data/naval-data.js";
 import {
   S, unitDef, isNaval, controller, unitsIn, atWar, visibleProvinces, intel,
   availableVariants, doctrineVariants, scoutRangeKm, maxHp, TIERS, DOCTRINES, personalityOf, aBordo, combatDef,
+  unitGeoPos, distKm,
 } from "../engine/state.js";
 import { vetLevel, esRetaguardia } from "../engine/combat.js";
-import { strikeWeaponsFor } from "../engine/missiles.js";
+import { strikeWeaponsFor, weaponName } from "../engine/missiles.js";
 import {
   airLoadout, airWeapons, radarContacts, groundContacts, pkFor, weaponCanTarget,
   rearmStatus, radarRangeKm, bearingDeg, effRange, rcsOf, roeOf,
@@ -418,12 +419,13 @@ function strikeButtonsFor(state, u) {
   return sws
     .map(({ weapon }) => {
       const cd = u.mslCd?.[weapon.id] || 0;
+      const nombre = weaponName(weapon, u.type); // el Tu-160M tira Kh-101, no JASSM
       if (cd > 0) {
-        return `<button class="btn small" disabled title="${weapon.nombre} recargando (${Math.ceil(cd / 60)} h)">🚀 ${Math.ceil(cd / 60)}h</button>`;
+        return `<button class="btn small" disabled title="${nombre} recargando (${Math.ceil(cd / 60)} h)">🚀 ${Math.ceil(cd / 60)}h</button>`;
       }
       // La etiqueta la pone el arma: una salva de artillería no es "un misil"
       const et = weapon.etiqueta || "🚀 Misil";
-      return `<button class="btn small" data-strike="${u.id}" title="${weapon.nombre}: listo — ${C.fmtInt(weapon.coste.money)}$ + ${C.fmtInt(weapon.coste.fuel)} fuel. Clic y elige la PROVINCIA a batir">${et}</button>`;
+      return `<button class="btn small" data-strike="${u.id}" title="${nombre}: listo — ${C.fmtInt(weapon.coste.money)}$ + ${C.fmtInt(weapon.coste.fuel)} fuel. Clic y elige la PROVINCIA a batir">${et}</button>`;
     })
     .join("");
 }
@@ -1541,9 +1543,14 @@ export function updateRadarPanel(state, ui) {
 // un blindado enemigo debajo del avión y lo único que falta es declarar la guerra.
 function emptyRadarReason(state, u, modo) {
   const paises = new Set();
+  const yo = unitGeoPos(u);
   for (const e of state.units) {
     if (e.dead || e.embarked || e.owner === u.owner) continue;
-    if (e.pos !== u.pos) continue;
+    // Cerca DE VERDAD, no "en la misma provincia": una columna a medio camino
+    // tiene su pos en la provincia de la que salió, y el aviso no saltaba
+    // justo cuando el jugador la está viendo pasar por debajo del avión.
+    const suyo = unitGeoPos(e);
+    if (!yo || !suyo || distKm(yo, suyo) > C.AVISO_SECTOR_KM) continue;
     if (atWar(state, u.owner, e.owner)) continue;
     const esAire = !!airLoadout(e.type);
     if ((modo === "aa") !== esAire) continue;

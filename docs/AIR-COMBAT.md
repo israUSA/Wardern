@@ -78,6 +78,25 @@ encima. Los drones conservan además su círculo de reconocimiento terrestre de
 **Aire-suelo** no usa radar: exige reconocimiento de la provincia
 (`visibleProvinces`), igual que el resto de misiles. La IA no sufre niebla.
 
+### 2b. Los contactos se miden donde ESTÁ la ficha, no donde salió
+
+`u.pos` es la provincia de ORIGEN hasta que la unidad termina de cruzar la
+arista. Medir los contactos por `pos` tenía tres consecuencias, las tres visibles
+en partida:
+
+- una columna que se te metía en el sector aparecía dibujada debajo del avión y
+  el radar la daba fuera de alcance, porque la medía desde la provincia de la
+  que había salido;
+- el disparo aire-suelo se rechazaba por "sin reconocimiento" contra una unidad
+  que estaba entrando en una provincia que sí tienes reconocida;
+- el misil en vuelo revalidaba el enganche contra la posición vieja del blanco.
+
+`radarContacts` y `groundContacts` miden ahora con `unitGeoPos` (distancia y
+rumbo reales), el disparo acepta tener reconocida la provincia de ORIGEN **o** la
+de DESTINO del blanco, y el enganche se revalida contra la posición interpolada.
+Dos fichas quietas en la misma provincia siguen a distancia 0: comparten sector,
+y de eso vive un Sidewinder.
+
 ## 3. Cargas estándar
 
 Configuraciones documentadas de cada avión, no el máximo teórico de pilones.

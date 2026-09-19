@@ -5,7 +5,7 @@
 // PROVINCIA con munición infinita y cooldown; este gasta misiles de una carga
 // finita y apunta a una unidad. Los vuelos se meten en el MISMO `state.missiles`
 // (marcados con `air: true`) para que el render y el tick de vuelo sean únicos.
-import { S, unitDef, controller, atWar, distKm, log, visibleProvinces, hpFrac, maxHp, intelFor, combatDef } from "./state.js";
+import { S, unitDef, controller, atWar, distKm, log, visibleProvinces, hpFrac, maxHp, intelFor, combatDef, unitGeoPos } from "./state.js";
 import { vetLevel } from "./combat.js";
 import { canAfford, pay } from "./economy.js";
 import { carrierBerths, orderPatrol } from "./movement.js";
@@ -77,6 +77,29 @@ export function bearingDeg(a, b) {
   return (deg + 360) % 360;
 }
 
+// Distancia y rumbo ENTRE DOS FICHAS, contando a las que van en marcha por donde
+// están de verdad y no por donde salieron.
+//
+// `u.pos` es la provincia de ORIGEN hasta que la unidad termina de cruzar la
+// arista, así que una columna que entra en tu sector seguía midiéndose desde la
+// provincia de la que salió: el mapa la dibujaba debajo del avión y el radar la
+// daba fuera de alcance. Es el mismo fallo que tenía el reconocimiento de los
+// drones, y se arregla igual, con unitGeoPos.
+//
+// Si las dos están quietas en la misma provincia la distancia sigue siendo 0:
+// comparten sector, y de eso vive un Sidewinder o un Hellfire.
+function unitKm(a, b) {
+  if (a.pos === b.pos && !a.edgeLeft && !b.edgeLeft) return 0;
+  const pa = unitGeoPos(a), pb = unitGeoPos(b);
+  if (!pa || !pb) return Infinity;
+  return distKm(pa, pb);
+}
+function unitBearing(a, b) {
+  const pa = unitGeoPos(a), pb = unitGeoPos(b);
+  if (!pa || !pb) return 0;
+  return bearingDeg({ cx: pa[0], cy: pa[1] }, { cx: pb[0], cy: pb[1] });
+}
+
 // ---------- Furtividad y detección ----------
 
 // Firma radar del blanco: 0 = avión normal, 1 = invisible.
@@ -128,10 +151,10 @@ export function radarContacts(state, u) {
     if (!atWar(state, u.owner, e.owner)) continue;
     const p = S.provinces.get(e.pos);
     if (!p) continue;
-    const km = tacticalKm(from, p);
+    const km = unitKm(u, e);
     // El radar propio ve al blanco a `radar × (1 − rcs)`: contra un furtivo, casi nada
     if (km <= detectionKm(radar, e)) {
-      out.push({ unit: e, km, bearing: bearingDeg(from, p) });
+      out.push({ unit: e, km, bearing: unitBearing(u, e) });
       continue;
     }
     // Enlace de datos: si una batería antiaérea propia lo tiene marcado, el
@@ -139,7 +162,7 @@ export function radarContacts(state, u) {
     const visto = radares.some(
       (r) => tacticalKm(r.prov, p) <= detectionKm(r.km, e, r.antiStealth)
     );
-    if (visto) out.push({ unit: e, km, bearing: bearingDeg(from, p), datalink: true });
+    if (visto) out.push({ unit: e, km, bearing: unitBearing(u, e), datalink: true });
   }
   return out.sort((a, b) => a.km - b.km);
 }
@@ -171,9 +194,9 @@ export function groundContacts(state, u) {
     if (!fog.has(e.pos)) continue;
     const p = S.provinces.get(e.pos);
     if (!p) continue;
-    const km = tacticalKm(from, p);
+    const km = unitKm(u, e);
     if (km > maxKm) continue;
-    out.push({ unit: e, km, bearing: bearingDeg(from, p) });
+    out.push({ unit: e, km, bearing: unitBearing(u, e) });
   }
   return out.sort((a, b) => a.km - b.km);
 }
@@ -254,11 +277,19 @@ export function fireAirWeapon(state, unitId, weaponId, targetUnitId) {
 
   // Reconocimiento: el radar basta para las aeronaves; contra superficie hace
   // falta ver la provincia (dron o tropas propias cerca), como el resto de misiles.
-  if (u.owner === state.player && w.tipo === "as" && !visibleProvinces(state).has(t.pos)) {
-    return { ok: false, msg: "Sin reconocimiento del objetivo (mándale un dron)" };
+  //
+  // Vale tener reconocida la provincia de la que SALE o aquella a la que ENTRA:
+  // una columna a medio camino tiene su `pos` todavía en el origen, así que
+  // exigir solo `t.pos` dejaba sin batir a la que se te está metiendo encima por
+  // una provincia que no ves.
+  if (u.owner === state.player && w.tipo === "as") {
+    const ojos = visibleProvinces(state);
+    if (!ojos.has(t.pos) && !(t.edgeLeft && ojos.has(t.edgeLeft.to))) {
+      return { ok: false, msg: "Sin reconocimiento del objetivo (mándale un dron)" };
+    }
   }
 
-  const km = tacticalKm(from, to);
+  const km = unitKm(u, t);
   const alcance = effRange(w);
   if (km > alcance) {
     return { ok: false, msg: `Fuera de alcance: ${Math.round(km)} km > ${alcance} km del ${w.nombre}` };
@@ -387,9 +418,11 @@ export function resolveAirImpact(state, m) {
   // envolvente huyendo, el misil llega sin energía y falla.
   if (!atWar(state, m.owner, t.owner)) return;
   const from = S.provinces.get(m.fromId);
-  const to = S.provinces.get(t.pos);
+  // Posición REAL del blanco: si va en marcha, la provincia de origen ya no dice
+  // dónde está, y el misil perdía o mantenía el enganche por el sitio equivocado.
+  const at = unitGeoPos(t);
   const tn = unitDef(t.type)?.name || t.type;
-  if (from && to && tacticalKm(from, to) > effRange(w) * 1.15) {
+  if (from && at && distKm([from.cx, from.cy], at) > effRange(w) * 1.15) {
     log(state, `${w.nombre} pierde el enganche: ${tn} salió de la envolvente`, "war");
     return;
   }
