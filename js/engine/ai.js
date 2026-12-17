@@ -72,6 +72,22 @@ function aiEconomy(state, iso, vis) {
   const sobra = (ps) =>
     r.supplies - buildingCost("industria", ps.buildings.industria).supplies >= reserva;
 
+  // Ejército objetivo (lo usa el reclutamiento, más abajo) y, con él ya
+  // cubierto, la caja se guarda para el siguiente nivel de investigación en vez
+  // de irse en obras que pueden esperar. Sin este ahorro la investigación iba la
+  // última del turno y el dinero nunca llegaba a juntarse: medido, a los 20 días
+  // 38 de 43 bots seguían en los años 80 y ninguno llegaba al nivel 3, con más
+  // de un millón de dólares parados entre todos, repartidos en cantidades que no
+  // alcanzaban para nada.
+  const target = Math.round(
+    c.wars.length ? (own.length * 2 + 6) * P.armyWar : own.length * 2 * P.armyPeace
+  );
+  const queued = own.reduce((n, p) => n + (state.provinces[p.id].recruits?.length || 0), 0);
+  const guarda = units.length + queued >= target ? researchSavings(state, iso) : 0;
+  // ¿Esta obra se come el ahorro? Las urgentes (gente, fortaleza en guerra, el
+  // puerto del almirante) no lo miran.
+  const espera = (ps, type) => r.money - buildingCost(type, ps.buildings[type] || 0).money < guarda;
+
   const base = navalBase(state, iso);
   const portLevel = wantedPortLevel(state, iso, P);
   for (const p of own) {
@@ -95,26 +111,26 @@ function aiEconomy(state, iso, vis) {
       if (startBuilding(state, p.id, "reclutamiento")) continue;
     }
     // El industrial sube industria antes que nada que no sea urgente
-    if (P.industry > 1 && ps.buildings.industria < P.industry && r.money > 25000 && sobra(ps)) {
+    if (P.industry > 1 && ps.buildings.industria < P.industry && r.money > 25000 && sobra(ps) && !espera(ps, "industria")) {
       if (startBuilding(state, p.id, "industria")) continue;
     }
-    if (!hasAir && r.money > 30000 && ps.buildings.aerobase < 1) {
+    if (!hasAir && r.money > 30000 && ps.buildings.aerobase < 1 && !espera(ps, "aerobase")) {
       if (startBuilding(state, p.id, "aerobase")) { hasAir = true; continue; }
     }
-    if (quierePuerto) {
+    if (quierePuerto && !espera(ps, "puerto")) {
       if (startBuilding(state, p.id, "puerto")) continue;
     }
     if (c.wars.length && isBorder(state, p.id, iso, false) && ps.buildings.fortaleza < P.fortWar) {
       if (startBuilding(state, p.id, "fortaleza")) continue;
     }
     // La tortuga fortifica la raya también en paz: no espera a que le ataquen
-    if (P.fortPeace && ps.buildings.fortaleza < P.fortPeace && foreignBorder(state, p.id, iso)) {
+    if (P.fortPeace && ps.buildings.fortaleza < P.fortPeace && foreignBorder(state, p.id, iso) && !espera(ps, "fortaleza")) {
       if (startBuilding(state, p.id, "fortaleza")) continue;
     }
-    if (ps.buildings.industria < 1 && sobra(ps)) {
+    if (ps.buildings.industria < 1 && sobra(ps) && !espera(ps, "industria")) {
       if (startBuilding(state, p.id, "industria")) continue;
     }
-    if (ps.buildings.fortaleza < 1 && (p.capital || units.length > 10)) {
+    if (ps.buildings.fortaleza < 1 && (p.capital || units.length > 10) && !espera(ps, "fortaleza")) {
       startBuilding(state, p.id, "fortaleza");
     }
   }
@@ -133,10 +149,6 @@ function aiEconomy(state, iso, vis) {
   // Se reclutan varias unidades por chequeo, en varias provincias a la vez: con
   // una sola por país, un bot de 30 provincias reclutaba igual que uno de 1 y el
   // jugador (que sí recluta en todas) lo desbordaba sin esfuerzo.
-  const target = Math.round(
-    c.wars.length ? (own.length * 2 + 6) * P.armyWar : own.length * 2 * P.armyPeace
-  );
-  const queued = own.reduce((n, p) => n + (state.provinces[p.id].recruits?.length || 0), 0);
   let slots = Math.min(C.AI_RECRUITS_PER_CHECK(own.length), target - units.length - queued);
   if (slots > 0) {
     const cands = own.sort(
@@ -210,8 +222,20 @@ function aiResearch(state, iso) {
   if (c.researchQueue || (c.researchedTier ?? 1) >= 3) return;
   const next = TIERS.find((t) => t.id === (c.researchedTier ?? 1) + 1);
   if (!next) return;
-  const colchon = personalityOf(state, iso).research;
-  if (c.resources.money > next.researchCost.money * colchon) startResearch(state, iso, next.id);
+  if (c.resources.money < researchSavings(state, iso)) return;
+  // El suministro que falte, al mercado, como para un carro o un caza
+  buyShortfall(state, iso, next.researchCost);
+  startResearch(state, iso, next.id);
+}
+
+// Lo que un bot quiere tener en caja antes de investigar el siguiente nivel:
+// el coste por el colchón de su carácter, para no quedarse a cero. 0 si no hay
+// nada más que investigar.
+function researchSavings(state, iso) {
+  const c = state.countries[iso];
+  if (c.researchQueue || (c.researchedTier ?? 1) >= 3) return 0;
+  const next = TIERS.find((t) => t.id === (c.researchedTier ?? 1) + 1);
+  return next ? next.researchCost.money * personalityOf(state, iso).research : 0;
 }
 
 const AIR_TYPES = ["caza", "bombardero", "helicoptero", "drone"];

@@ -22,6 +22,7 @@
 //  [11] Órdenes de la IA en tierra: la tarea sobrevive a orderMove
 //  [12] Apoyo aéreo cercano de los bots: su aviación cubre el frente
 //  [13] Suministro de los bots: al ejército, no a la industria
+//  [14] Investigación de los bots: ahorran para el siguiente nivel
 // Sale con código 1 si alguna aserción obligatoria falla.
 // Requiere Node >= 22 (detección de sintaxis ESM en .js sin package.json).
 // =====================================================================
@@ -1181,6 +1182,48 @@ try {
   }
 } catch (e) {
   check("suministro de los bots sin excepciones", false, e.stack);
+}
+
+// ---------- [14] Investigación de los bots ----------
+section("[14] Los bots ahorran para investigar");
+try {
+  const { newGame, spawnUnit } = await import("../js/engine/state.js");
+  const { aiTickAll } = await import("../js/engine/ai.js");
+  const { personalityOf } = await import("../js/engine/state.js");
+
+  const propias = (st) => S.provinceList.filter((p) => !p.isSea && st.provinces[p.id].owner === "MEX");
+  const escena = (money, supplies) => {
+    const st = newGame("GRL");
+    for (const i in st.countries) if (i !== "GRL") st.countries[i].personality = "tortuga";
+    for (const p of propias(st)) Object.assign(st.provinces[p.id], { queue: null, recruits: [] });
+    Object.assign(st.countries.MEX.resources, { money, supplies, fuel: 1e5, manpower: 1e5 });
+    return st;
+  };
+  const t2 = TIERS.find((t) => t.id === 2);
+  {
+    // Caja de sobra y suministro a cero: antes el bot no podía pagar y se
+    // quedaba en los años 80; ahora compra lo que falta en el mercado.
+    const st = escena(2e6, 0);
+    aiTickAll(st);
+    check("con caja y sin suministro, el bot compra lo que falta y empieza a investigar",
+      st.countries.MEX.researchQueue?.tier === 2,
+      `cola ${JSON.stringify(st.countries.MEX.researchQueue?.tier ?? null)}`);
+  }
+  {
+    // Con el ejército ya al tamaño que busca, la caja no se va en obras que
+    // pueden esperar: se guarda para el siguiente nivel.
+    const ahorro = t2.researchCost.money * personalityOf({ countries: { MEX: { personality: "tortuga" } } }, "MEX").research;
+    const st = escena(ahorro - 1000, 1e6);
+    for (const p of propias(st)) st.provinces[p.id].buildings.aerobase = 0;
+    for (let i = 0; i < 150; i++) spawnUnit(st, "MEX", "occ-1-infanteria", "mex-distrito-federal");
+    aiTickAll(st);
+    const obras = propias(st).map((p) => st.provinces[p.id].queue?.type).filter(Boolean);
+    check("con el ejército cubierto, guarda la caja para investigar en vez de construir",
+      obras.length === 0 && !st.countries.MEX.researchQueue,
+      `obras: ${obras.join(", ") || "ninguna"} · caja ${Math.round(st.countries.MEX.resources.money)} de ${Math.round(ahorro)}`);
+  }
+} catch (e) {
+  check("investigación de los bots sin excepciones", false, e.stack);
 }
 
 // ---------- Resumen ----------

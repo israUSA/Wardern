@@ -177,9 +177,45 @@ se veía):
 | Niveles de industria construidos | 135 | 101 |
 
 La doctrina en paz pide un 43 % de infantería y un 18 % de aviación: ahora se
-acerca. Queda una cosa que esto no toca: los bots siguen acabando con **más de
-un millón de dólares parados entre todos**, porque su ejército objetivo es
-pequeño para lo que ingresan.
+acerca. Quedaba una cosa que esto no tocaba: los bots seguían acabando con **más
+de un millón de dólares parados entre todos**. No era un ejército objetivo
+pequeño: era dinero que no llegaba a juntarse para investigar (v1.22, abajo).
+
+### Investigación: ahorrar para el siguiente nivel (v1.22)
+
+Los bots **se quedaban en los años 80**. Medido, 2 partidas de 20 días: 38 de 43
+seguían en el nivel 1 y **ninguno llegaba al nivel 3**. Solo EE. UU., Brasil y México
+investigaban. Y a la vez acababan con más de un millón de dólares parados entre
+todos.
+
+No era falta de ingresos. `aiResearch` iba la última del turno y solo miraba si en
+caja había el coste por el colchón de su carácter (`research`, 1,3 a 1,7 veces).
+Antes de llegar, lo que se juntaba se iba en obras que podían esperar, y el dinero
+se quedaba en cantidades que no alcanzaban para nada: 50.000-110.000 $ frente a
+los 182.000 que pide el nivel 2 al tortuga.
+
+Ahora:
+
+- **Con el ejército ya al tamaño que busca**, la caja se guarda para el siguiente
+  nivel (`researchSavings`). Las obras que pueden esperar (industria, base aérea,
+  puerto, fortalezas de paz) no se empiezan si se comen ese ahorro. Las urgentes
+  sí: oficina de reclutamiento si falta gente, fortaleza de frontera en guerra y el
+  puerto del almirante.
+- **El suministro que falte para investigar se compra en el mercado**, como para un
+  carro o un caza.
+
+Medido, 2 partidas × 20 días:
+
+| | Antes | Ahora |
+|---|---|---|
+| Bots que empiezan el nivel 2 | 6 | 15 |
+| En nivel 2 al final | 5 | 10 |
+| En nivel 3 al final | 0 | 1 |
+
+El ejército no se resiente (3 partidas × 8 días: reclutadas 142 → 136, mismo
+reparto, dentro del ruido). Los más pobres siguen sin llegar: Costa Rica tarda
+semanas en juntar 182.000 $, y el nivel 2 cuesta además 14.000 de suministro, que
+en el mercado son 112.000 $ más. Es lo esperable de un país pequeño.
 
 ## Fuego
 

@@ -715,5 +715,21 @@ sus aviones de guarnición, como si fueran fusileros.
       31 → 37** (docs/IA.md §Suministro)
 - [x] `tools/test-variants.mjs` §13, 138 PASS (3 nuevas; dos fallan con el código
       anterior); `test-naval.mjs` 69 PASS
-- [ ] **Pendiente**: los bots acaban con más de 1 M $ parados entre todos. Su
-      ejército objetivo es pequeño para lo que ingresan
+- [x] ~~**Pendiente**: los bots acaban con más de 1 M $ parados entre todos~~ → era
+      dinero que no llegaba a juntarse para investigar; hecho en v1.22
+
+### v1.22 — Los bots ahorran para investigar (2026-12-17)
+
+- [x] **Medido**: a los 20 días, 38 de 43 bots seguían en el nivel 1 y ninguno
+      llegaba al 3, con más de 1 M $ parados entre todos en cantidades que no
+      alcanzaban para nada. La investigación iba la última del turno y lo que se
+      juntaba se iba antes en obras que podían esperar
+- [x] Con el ejército al tamaño que busca, el bot **guarda la caja** para el
+      siguiente nivel (`researchSavings`): industria, base aérea, puerto y
+      fortalezas de paz esperan; lo urgente no
+- [x] El suministro que falte para investigar se compra en el mercado
+- [x] Medido, 2 partidas × 20 días: **empiezan el nivel 2 de 6 a 15 bots, acaban en
+      nivel 2 de 5 a 10, en nivel 3 de 0 a 1**. El ejército, igual (docs/IA.md
+      §Investigación)
+- [x] `tools/test-variants.mjs` §14, 140 PASS (2 nuevas; las dos fallan con el
+      código anterior); `test-naval.mjs` 69 PASS
