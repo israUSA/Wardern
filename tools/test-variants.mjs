@@ -21,6 +21,7 @@
 //  [10] Órdenes permanentes: patrulla en bucle y fuego constante
 //  [11] Órdenes de la IA en tierra: la tarea sobrevive a orderMove
 //  [12] Apoyo aéreo cercano de los bots: su aviación cubre el frente
+//  [13] Suministro de los bots: al ejército, no a la industria
 // Sale con código 1 si alguna aserción obligatoria falla.
 // Requiere Node >= 22 (detección de sintaxis ESM en .js sin package.json).
 // =====================================================================
@@ -1123,6 +1124,63 @@ try {
   }
 } catch (e) {
   check("apoyo aéreo de los bots sin excepciones", false, e.stack);
+}
+
+// ---------- [13] Suministro de los bots ----------
+section("[13] El suministro de los bots va al ejército, no a la industria");
+try {
+  const { newGame, spawnUnit } = await import("../js/engine/state.js");
+  const { aiTickAll } = await import("../js/engine/ai.js");
+  const { buildingCost } = await import("../js/engine/economy.js");
+
+  const propias = (st) => S.provinceList.filter((p) => !p.isSea && st.provinces[p.id].owner === "MEX");
+  const escena = (supplies) => {
+    const st = newGame("GRL");
+    for (const i in st.countries) if (i !== "GRL") st.countries[i].personality = "tortuga";
+    for (const p of propias(st)) st.provinces[p.id].queue = null;
+    Object.assign(st.countries.MEX.resources, { money: 1e6, supplies, fuel: 1e5, manpower: 1e5 });
+    return st;
+  };
+  const obrasIndustria = (st) =>
+    propias(st).filter((p) => st.provinces[p.id].queue?.type === "industria").length;
+  const mantenimientoH = (st) => st.units
+    .filter((u) => u.owner === "MEX")
+    .reduce((s, u) => s + ((unitDef(u.type)?.cost.money || 5000) * C.UPKEEP_MONEY_AS_SUPPLIES) / 24, 0);
+
+  {
+    // Con suministro para pagar la obra pero no la reserva del ejército: antes
+    // la regla "me falta suministro → construyo industria" disparaba justo aquí.
+    const st0 = escena(0);
+    const reserva = mantenimientoH(st0) * C.AI_SUPPLY_RESERVE_HOURS;
+    const justo = buildingCost("industria", 0).supplies + reserva / 2;
+    const st = escena(justo);
+    aiTickAll(st);
+    check("con el suministro por debajo de la reserva, el bot no levanta industria",
+      obrasIndustria(st) === 0, `${obrasIndustria(st)} obras con ${Math.round(justo)} de suministro (reserva ${Math.round(reserva)})`);
+  }
+  {
+    const st = escena(1e6);
+    aiTickAll(st);
+    check("con suministro de sobra, sí la levanta (es un lujo, no está prohibida)",
+      obrasIndustria(st) > 0, `${obrasIndustria(st)} obras`);
+  }
+  {
+    // Ahorrando para un carro, sin suministro ni combustible y con caja: lo
+    // compra en el mercado en vez de quedarse esperando hasta que caduque el
+    // ahorro y vuelva a la infantería.
+    const st = escena(0);
+    st.countries.MEX.resources.fuel = 0;
+    st.units = st.units.filter((u) => u.owner !== "MEX"); // por debajo de su ejército objetivo
+    spawnUnit(st, "MEX", "occ-1-infanteria", "mex-distrito-federal");
+    st.countries.MEX.aiSaving = { cat: "mbt", until: Infinity };
+    aiTickAll(st);
+    const cola = propias(st).flatMap((p) => st.provinces[p.id].recruits || []);
+    const carros = cola.filter((r) => unitDef(r.type)?.category === "mbt").length;
+    check("ahorrando para un carro sin suministro, lo compra en el mercado y lo recluta",
+      carros > 0, `${carros} carros en cola de ${cola.length} reclutas`);
+  }
+} catch (e) {
+  check("suministro de los bots sin excepciones", false, e.stack);
 }
 
 // ---------- Resumen ----------

@@ -319,6 +319,9 @@ export const AI_NAVY_PRIORITY = 0.2;
 // Un bot solo compra en el mercado lo que le falta para un barco si le queda
 // este múltiplo del gasto total (compra + barco) en caja.
 export const AI_MARKET_MARGIN = 1.5;
+// Horas de mantenimiento que un bot guarda en suministro antes de gastarlo en
+// industria. Por debajo, el suministro es del ejército (docs/IA.md §Suministro).
+export const AI_SUPPLY_RESERVE_HOURS = 48;
 // Barcos que un bot compra de lo que pueda pagar antes de empezar a esperar
 // por la clase que de verdad quiere.
 export const AI_NAVY_STARTER = 2;

@@ -698,3 +698,22 @@ sus aviones de guarnición, como si fueran fusileros.
       el jugador ya no tiene desde v1.19 (docs/AIR-COMBAT.md §La aviación de los bots)
 - [x] `tools/test-variants.mjs` §12, 135 PASS (8 aserciones nuevas); `test-naval.mjs`
       69 PASS
+
+### v1.21 — El suministro de los bots va al ejército, no a la industria (2026-12-17)
+
+- [x] **La causa, medida**: 161 obras de industria en 8 días se llevaban el **58 % de
+      todo el suministro que producían los bots**. Una planta cuesta 5.000 y devuelve
+      3/h: ~70 días de juego para amortizarla. Y la regla que más la disparaba era
+      *"si me falta suministro, construyo industria"*
+- [x] La industria solo con el suministro que sobre por encima de
+      `AI_SUPPLY_RESERVE_HOURS` (48 h de mantenimiento); fuera la regla del déficit;
+      la base aérea ya no exige industria previa
+- [x] La compra en el mercado de lo que falte (v1.20, solo aviación) vale para **lo
+      que pida su carácter**, con el margen de `AI_MARKET_MARGIN`
+- [x] Medido, 3 partidas × 8 días, solo lo reclutado: **infantería 56 % → 46 %,
+      carros 7 % → 10 %, aviación 4 % → 12 %, reclutadas vivas 119 → 143, pistas
+      31 → 37** (docs/IA.md §Suministro)
+- [x] `tools/test-variants.mjs` §13, 138 PASS (3 nuevas; dos fallan con el código
+      anterior); `test-naval.mjs` 69 PASS
+- [ ] **Pendiente**: los bots acaban con más de 1 M $ parados entre todos. Su
+      ejército objetivo es pequeño para lo que ingresan

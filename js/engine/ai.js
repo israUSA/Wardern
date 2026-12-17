@@ -61,6 +61,17 @@ function aiEconomy(state, iso, vis) {
     (p) => state.provinces[p.id]?.owner === iso && state.provinces[p.id].buildings.aerobase > 0
   );
 
+  // La industria se paga con el suministro que SOBRA, nunca con la reserva del
+  // ejército. Una planta cuesta 5.000 y devuelve 3 por hora: tarda ~70 días de
+  // juego en amortizarse, así que es un lujo de rico, no un remedio. Antes el
+  // bot la levantaba justo cuando le faltaba suministro ("me falta → construyo
+  // industria") y en todas sus provincias: medido, 161 obras en 8 días se
+  // comían el 58 % de todo el suministro que producían los bots, y por eso
+  // pasaban media partida sin poder reclutar nada que lo pidiera.
+  const reserva = upkeepPerH * C.AI_SUPPLY_RESERVE_HOURS;
+  const sobra = (ps) =>
+    r.supplies - buildingCost("industria", ps.buildings.industria).supplies >= reserva;
+
   const base = navalBase(state, iso);
   const portLevel = wantedPortLevel(state, iso, P);
   for (const p of own) {
@@ -80,17 +91,14 @@ function aiEconomy(state, iso, vis) {
       buyShortfall(state, iso, buildingCost("puerto", ps.buildings.puerto));
       if (startBuilding(state, p.id, "puerto")) continue;
     }
-    if (r.supplies < upkeepPerH * 48 && ps.buildings.industria < C.BUILDINGS.industria.max) {
-      if (startBuilding(state, p.id, "industria")) continue;
-    }
     if (r.manpower < 800 && ps.buildings.reclutamiento < C.BUILDINGS.reclutamiento.max) {
       if (startBuilding(state, p.id, "reclutamiento")) continue;
     }
     // El industrial sube industria antes que nada que no sea urgente
-    if (P.industry > 1 && ps.buildings.industria < P.industry && r.money > 25000) {
+    if (P.industry > 1 && ps.buildings.industria < P.industry && r.money > 25000 && sobra(ps)) {
       if (startBuilding(state, p.id, "industria")) continue;
     }
-    if (!hasAir && ps.buildings.industria >= 1 && r.money > 30000 && ps.buildings.aerobase < 1) {
+    if (!hasAir && r.money > 30000 && ps.buildings.aerobase < 1) {
       if (startBuilding(state, p.id, "aerobase")) { hasAir = true; continue; }
     }
     if (quierePuerto) {
@@ -103,7 +111,7 @@ function aiEconomy(state, iso, vis) {
     if (P.fortPeace && ps.buildings.fortaleza < P.fortPeace && foreignBorder(state, p.id, iso)) {
       if (startBuilding(state, p.id, "fortaleza")) continue;
     }
-    if (ps.buildings.industria < 1) {
+    if (ps.buildings.industria < 1 && sobra(ps)) {
       if (startBuilding(state, p.id, "industria")) continue;
     }
     if (ps.buildings.fortaleza < 1 && (p.capital || units.length > 10)) {
@@ -154,14 +162,14 @@ function aiEconomy(state, iso, vis) {
       const aereo = AIR_TYPES.includes(cat);
       const donde = cands.find((p) => libre(p) && (!aereo || state.provinces[p.id].buildings.aerobase > 0));
       if (!donde) { c.aiSaving = null; break; } // gradas llenas o sin pista: no hay nada que ahorrar
-      // A la aviación no la frena el dinero: la frena el SUMINISTRO. aiEconomy
-      // deja los suministros casi a cero cada turno y un caza pide 2.800, así que
-      // el bot se quedaba "ahorrando caza" con 100.000 $ en caja y no despegaba
-      // nunca (medido: 2 aviones en todo el mapa en 8 días, con 24 pistas). Se
-      // compra en el mercado lo que falte —lo mismo que ya hace el almirante con
-      // el puerto— y solo para los aéreos: el resto del ejército sale igual que
-      // siempre.
-      if (aereo) {
+      // Lo que frena a un bot no es el dinero: es el SUMINISTRO (y el
+      // combustible del blindado). Acaban la partida con más de un millón de
+      // dólares parados entre todos, mientras se quedan "ahorrando caza" o
+      // "ahorrando carro" hasta que caduca el ahorro y vuelven a la infantería.
+      // Se compra en el mercado lo que falte para lo que su carácter pide, como
+      // ya hace el almirante con el puerto, y con el margen de AI_MARKET_MARGIN
+      // para no vaciar la caja.
+      {
         const vs = availableVariants(state, iso, cat);
         const pref = vs[vs.length - 1]; // la que startRecruitCategory prefiere
         if (pref) buyShortfall(state, iso, pref.cost);

@@ -139,6 +139,48 @@ Lo mismo pasaba con el **rearme**: cada misil repuesto se cobra también en
 suministro, y el aparato que gastaba su carga no volvía a volar. `aiRearm` le
 compra lo que falte en cuanto lo ve parado en pista.
 
+### Suministro: a dónde se iba (v1.21)
+
+La compra en el mercado de v1.20 tapaba el síntoma. La causa era que el bot **se
+gastaba el suministro en industria**: medido en 8 días, 161 obras se llevaron el
+**68 % de lo que gastaban los bots, el 58 % de todo lo que producían**. Y es una
+inversión que no vuelve: una planta cuesta 5.000 y devuelve 3 por hora, unas
+1.700 h, que son ~70 días de juego.
+
+Lo peor era la regla que más la disparaba: *"si me falta suministro, construyo
+industria"*. Justo cuando faltaba, se lo comía la obra.
+
+| Antes | Ahora |
+|---|---|
+| Industria cuando el suministro está bajo | Fuera |
+| Industria en toda provincia sin ella | Solo con el suministro que **sobre** por encima de `AI_SUPPLY_RESERVE_HOURS` (48 h) de mantenimiento |
+| El industrial, con caja | Igual, y también con suministro de sobra |
+| La base aérea exigía industria antes | Ya no: era una condición que se ponía el bot, no el motor |
+| Compra en el mercado lo que falte: solo aviación | Para **lo que pida su carácter**, con el margen de `AI_MARKET_MARGIN` |
+
+**Lo que NO frena el suministro**: el tamaño del ejército. Lo marca un objetivo
+por provincias (`target`), y los bots grandes llegan a él con suministro y caja
+de sobra. El freno estaba en **qué** reclutaban: el bot ahorraba para un carro o
+un caza, no llegaba, caducaba el ahorro y volvía a la infantería.
+
+Medido, 3 partidas × 8 días, **solo lo reclutado en la partida** (el ejército
+inicial domina el total y no se mueve en 8 días: mirando el total, el cambio no
+se veía):
+
+| | Antes | Ahora |
+|---|---|---|
+| Reclutadas vivas al final | 119 | 143 |
+| Infantería en lo reclutado | 56 % | 46 % |
+| Carros | 7 % | 10 % |
+| Aviación (caza, bombardero, helicóptero, dron) | 4 % | 12 % |
+| Provincias con pista | 31 | 37 |
+| Niveles de industria construidos | 135 | 101 |
+
+La doctrina en paz pide un 43 % de infantería y un 18 % de aviación: ahora se
+acerca. Queda una cosa que esto no toca: los bots siguen acabando con **más de
+un millón de dólares parados entre todos**, porque su ejército objetivo es
+pequeño para lo que ingresan.
+
 ## Fuego
 
 Los bots disparan **antes** de gastar: el orden del turno es `aiMissiles` y
