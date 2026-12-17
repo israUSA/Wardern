@@ -7,7 +7,7 @@ import { orderMove, findPath } from "./movement.js";
 import { battleSet } from "./combat.js";
 import { strikeWeaponsFor, launchMissile } from "./missiles.js";
 import { canShell, shellUnit, artilleryRange, shellDistance } from "./artillery.js";
-import { aiAirCombat } from "./air-combat.js";
+import { aiAirCombat, aiAirSupport, rearmStatus } from "./air-combat.js";
 import { aiNaval, aiNavalRecruit, navalBase, wantedPortLevel, buyShortfall } from "./ai-naval.js";
 import { aiLanding, landingUnitIds, seaNeighbors } from "./ai-landing.js";
 
@@ -23,6 +23,8 @@ export function aiTickAll(state) {
       // fuego detrás, la artillería de los bots no tenía munición casi nunca.
       aiMissiles(state, iso, vis);
       aiAirCombat(state, iso); // docs/AIR-COMBAT.md: mismas reglas que el jugador
+      aiRearm(state, iso); // que el avión que gastó la carga pueda volver a volar
+      aiAirSupport(state, iso, vis); // y su aviación acude al frente a cubrir su tropa
       aiEconomy(state, iso, vis);
       aiResearch(state, iso);
       aiLanding(state, iso, vis, personalityOf(state, iso), battles); // antes: marca su tropa
@@ -152,6 +154,18 @@ function aiEconomy(state, iso, vis) {
       const aereo = AIR_TYPES.includes(cat);
       const donde = cands.find((p) => libre(p) && (!aereo || state.provinces[p.id].buildings.aerobase > 0));
       if (!donde) { c.aiSaving = null; break; } // gradas llenas o sin pista: no hay nada que ahorrar
+      // A la aviación no la frena el dinero: la frena el SUMINISTRO. aiEconomy
+      // deja los suministros casi a cero cada turno y un caza pide 2.800, así que
+      // el bot se quedaba "ahorrando caza" con 100.000 $ en caja y no despegaba
+      // nunca (medido: 2 aviones en todo el mapa en 8 días, con 24 pistas). Se
+      // compra en el mercado lo que falte —lo mismo que ya hace el almirante con
+      // el puerto— y solo para los aéreos: el resto del ejército sale igual que
+      // siempre.
+      if (aereo) {
+        const vs = availableVariants(state, iso, cat);
+        const pref = vs[vs.length - 1]; // la que startRecruitCategory prefiere
+        if (pref) buyShortfall(state, iso, pref.cost);
+      }
       if (startRecruitCategory(state, donde.id, cat)) {
         c.aiSaving = null;
         continue;
@@ -165,6 +179,21 @@ function aiEconomy(state, iso, vis) {
   // turnos, un bot que ya tiene el ejército de tierra que quiere no reclutaría
   // nada, tampoco barcos (medido: EEUU almirante con 649k en caja y 0 barcos).
   aiNavalRecruit(state, iso, P, own.length);
+}
+
+// El rearme de la aviación, pagado. `tickRearm` cobra cada misil en dinero Y en
+// suministros, y un bot deja los suministros casi a cero en cada turno: el
+// aparato que gastaba su carga se quedaba en pista para siempre esperando un
+// suministro que no llegaba, y con él la cobertura del frente (medido: 1 hora de
+// aparato sobre una batalla en 4 partidas de 6 días, frente a 60 con el rearme
+// pagado). Se compra en el mercado lo que falte, igual que para reclutarlo.
+// Solo para los bots: al jugador no se le toca la tesorería sin pedírselo.
+function aiRearm(state, iso) {
+  for (const u of state.units) {
+    if (u.dead || u.owner !== iso || !unitDef(u.type)?.air) continue;
+    const r = rearmStatus(state, u);
+    if (r && !r.completo && r.sinRecursos) buyShortfall(state, iso, r.weapon.coste);
+  }
 }
 
 // La IA invierte en investigación cuando su economía sobra
@@ -309,9 +338,17 @@ function aiMilitary(state, iso, battles, vis) {
   // La flota la mueve aiNaval.
   // Tampoco la tropa embarcada ni la reservada para un desembarco en curso:
   // si no, la guarnición se la llevaba de vuelta a la frontera a medio reunir.
+  //
+  // Y la aviación tampoco: esto reparte fichas de tierra. Un bot guarnecía las
+  // fronteras con sus cazas como si fueran fusileros —se quedaban posados fuera
+  // de base, sin pelear y sin gastar depósito, mientras la batalla de al lado se
+  // perdía—. Ahora la lleva aiAirSupport, que la manda a las batallas, y los
+  // drones los reubica aiMissiles junto al frente.
   const reservada = landingUnitIds(state, iso);
   const myUnits = state.units.filter(
-    (u) => u.owner === iso && !isNaval(u.type) && !u.embarked && !reservada.has(u.id)
+    (u) =>
+      u.owner === iso && !isNaval(u.type) && !unitDef(u.type)?.air &&
+      !u.embarked && !reservada.has(u.id)
   );
 
   // Liberar tareas que ya no tienen sentido

@@ -350,6 +350,12 @@ export const AI_BEACHHEAD_DAYS = 6;
 // Horas máximas de travesía del puerto a la playa, por la ruta navegada real
 // (la línea recta engaña: un puerto en el otro océano da la vuelta al continente).
 export const AI_LANDING_SAIL_HOURS = 72;
+// Aparatos que un bot manda de una vez a una misma batalla (apoyo aéreo cercano,
+// docs/AIR-COMBAT.md §11b). Dos, no la flota entera: la aviación es cara, el
+// antiaéreo enemigo cobra caro el sobrevuelo y un frente no puede dejar a los
+// demás sin cobertura. El bot repite el envío en el chequeo siguiente si la
+// batalla sigue y le quedan aparatos listos.
+export const AI_CAS_PER_BATTLE = 2;
 export const AI_MIN_WAR_DAY = 2;           // día mínimo de partida para declarar guerra
 export const AI_PEACE_LOST_SHARE = 0.4;    // % provincias perdidas → busca paz
 

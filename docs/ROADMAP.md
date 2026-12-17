@@ -301,9 +301,10 @@ Especificación completa en **docs/AIR-COMBAT.md**. Todo lo de abajo está hecho
       +3 %. El submarino es la única clase donde manda Oriente (−2 %): es su arma naval
       fuerte de verdad. El contrapeso occidental sigue siendo el +1 de ataque antibuque
       oriental que ya estaba en los datos
-- [ ] **Pendiente**: no hay banco de pruebas NAVAL. El contrarreloj de docs/NAVAL.md
-      quedó marcado como no revalidado, y el +10 % del portaviones es el número a
-      vigilar — en tierra se midió que un 10 % de vida decide el 100 % de los combates
+- [x] ~~**Pendiente**: no hay banco de pruebas NAVAL~~ → lo hay desde v1.8
+      (`tools/test-naval.mjs`, 69 aserciones). El +10 % del portaviones sigue siendo
+      el número a vigilar: en tierra se midió que un 10 % de vida decide el 100 % de
+      los combates
 
 ## v1.7 — Guerra aeronaval y fichas con papel (2026-09-12)
 
@@ -656,7 +657,7 @@ que se viera.
 - [x] El parte de batalla dice quién apoya y cuánto suma, y a la aeronave le avisa
       de si tiene antiaéreo delante (docs/AIR-COMBAT.md §11b)
 - [x] La autonomía ya corre para cualquier avión parado fuera de su base (v1.19)
-- [ ] **Pendiente**: los bots no mandan aviación a las batallas, solo disparan misiles
+- [x] ~~**Pendiente**: los bots no mandan aviación a las batallas~~ → hecho en v1.20
 
 ### v1.19 — Autonomía para todos, y palancas de fuego automático (2026-09-18)
 
@@ -669,3 +670,31 @@ que se viera.
 - [x] Las palancas mandan sobre `patrolAutoFire`; los bots siguen con las dos en
       automático. Si el aparato no lleva ese tipo de arma, la palanca sale apagada
 - [x] `tools/test-variants.mjs` 127 PASS (6 aserciones nuevas), `test-naval.mjs` 69 PASS
+
+### v1.20 — La aviación de los bots sale a cubrir el frente (2026-12-17)
+
+Cierra la última pendiente de v1.18. Un bot disparaba misiles desde casa y usaba
+sus aviones de guarnición, como si fueran fusileros.
+
+- [x] **`aiAirSupport`**: manda la aviación armada al frente —provincia con tropa
+      suya y enemigo encima o al otro lado de la raya, por su niebla, incluidas las
+      del enemigo que está asaltando— con `AI_CAS_PER_BATTLE` (2) aparatos por frente
+      y solo si lleva la munición del caso
+- [x] **Al frente, no a la batalla del momento**: el primer diseño apuntaba al combate
+      en curso y, medido, **de 8 salidas las 8 llegaron con la batalla terminada**. Una
+      batalla dura menos que el vuelo de ida
+- [x] **Orden permanente** con relevo: orbita, agota el depósito, vuelve, reposta y
+      sale otra vez al mismo sector (`orderPatrol` + `standing.js`), y mientras reposta
+      sale otro a cubrirle. Se licencia solo si el sector se enfría de verdad
+- [x] **`aiMilitary` ya no toca la aviación**: dejaba aviones posados de guarnición en
+      cualquier frontera, sin reloj de autonomía
+- [x] **Y hubo que dejarles pagarla**: el suministro, no el dinero, frenaba a los bots.
+      Ni compraban aviones (**2 en todo el continente a los 8 días**, con 24 pistas) ni
+      los rearmaban (la cobertura caía a **1 hora**). Ahora compran en el mercado lo que
+      les falte para las dos cosas, solo para la aviación
+- [x] Medido, guerra México-EE. UU., 4 partidas × 6 días: **misiles aire-suelo 55 → 53,
+      horas sobre una batalla 185,5 → 129, aviones perdidos 1 → 0**. El fuego queda
+      igual; la presencia que falta es la del avión posado gratis y para siempre, que
+      el jugador ya no tiene desde v1.19 (docs/AIR-COMBAT.md §La aviación de los bots)
+- [x] `tools/test-variants.mjs` §12, 135 PASS (8 aserciones nuevas); `test-naval.mjs`
+      69 PASS

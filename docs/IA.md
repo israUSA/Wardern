@@ -6,7 +6,7 @@ Cómo deciden los países que no maneja el jugador. Código en
 
 ## El ciclo
 
-Cada `AI_CHECK_HOURS` horas de juego, cada bot pasa por seis decisiones, siempre
+Cada `AI_CHECK_HOURS` horas de juego, cada bot pasa por siete decisiones, siempre
 en este orden y siempre mirando por **su propia niebla de guerra**
 (`intelFor`, ver `RECONOCIMIENTO.md`):
 
@@ -17,7 +17,8 @@ en este orden y siempre mirando por **su propia niebla de guerra**
 | 3 | `aiMilitary` | guarniciones de frontera y asaltos |
 | 4 | `aiMissiles` | golpes con misiles |
 | 5 | `aiAirCombat` | disparos guiados de su aviación |
-| 6 | `aiDiplomacy` | declarar la guerra y pedir la paz |
+| 6 | `aiAirSupport` | a qué frente manda esa aviación a cubrir su tropa |
+| 7 | `aiDiplomacy` | declarar la guerra y pedir la paz |
 
 Entre el 2 y el 3 va `aiLanding` ([`js/engine/ai-landing.js`](../js/engine/ai-landing.js)),
 que avanza los desembarcos y reserva su tropa antes de que `aiMilitary` la
@@ -121,6 +122,23 @@ De paso se arregló otro corte: si salía un avión y la primera provincia de la
 lista no tenía pista, se cancelaba el reclutamiento de todo el chequeo. Ahora se
 busca una provincia que sí la tenga.
 
+### Y la aviación la frenaba el suministro, no el dinero (v1.20)
+
+Aun con el ahorro, los bots **no construían aviones**: medido, 2 aparatos en todo
+el continente a los 8 días, con 24 pistas levantadas. El motivo no era la caja
+—Canadá tenía 101.000 $ y 46.000 de combustible *"ahorrando caza"*— sino el
+suministro: `aiEconomy` lo deja casi a cero cada turno y un F-16A pide 2.800, así
+que la compra se rechazaba una y otra vez mientras un fusilero (1.300) sí pasaba.
+
+Ahora, **solo para las categorías aéreas**, el bot compra en el mercado el
+suministro y el combustible que le falten (`buyShortfall`, lo mismo que ya hacía el
+almirante para el puerto) antes de intentar la compra. El resto del ejército se
+recluta igual que siempre, así que el equilibrio terrestre no se toca.
+
+Lo mismo pasaba con el **rearme**: cada misil repuesto se cobra también en
+suministro, y el aparato que gastaba su carga no volvía a volar. `aiRearm` le
+compra lo que falte en cuanto lo ve parado en pista.
+
 ## Fuego
 
 Los bots disparan **antes** de gastar: el orden del turno es `aiMissiles` y
@@ -137,9 +155,14 @@ no salía casi nunca.
 - **Aviación** (`aiAirCombat`): aire-aire por radar; aire-suelo solo contra lo que
   su país ve. Antes `groundContacts` solo aplicaba la niebla al jugador y un bot
   disparaba HARM a 400 km contra baterías que no había detectado.
+- **Apoyo aéreo cercano** (`aiAirSupport`): a qué frente manda esa aviación a
+  orbitar, con orden permanente y su ciclo de repostaje, para cubrir a su tropa.
+  Es la diferencia entre disparar un misil desde casa y estar encima de la
+  batalla, que cuadruplica el daño. Ver `AIR-COMBAT.md` §11b.
 
-Probado en `tools/test-variants.mjs` §8. `tools/bench-fuego.mjs` cuenta los
-disparos de una partida por arma y cuántos fueron a ciegas (debe ser 0).
+Probado en `tools/test-variants.mjs` §8 (fuego) y §12 (apoyo aéreo).
+`tools/bench-fuego.mjs` cuenta los disparos de una partida por arma y cuántos
+fueron a ciegas (debe ser 0).
 
 ### Medido
 

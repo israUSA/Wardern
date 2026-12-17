@@ -8,7 +8,7 @@
 import { S, unitDef, controller, atWar, distKm, log, visibleProvinces, hpFrac, maxHp, intelFor } from "./state.js";
 import { vetLevel } from "./combat.js";
 import { canAfford, pay } from "./economy.js";
-import { carrierBerths } from "./movement.js";
+import { carrierBerths, orderPatrol } from "./movement.js";
 import * as C from "../data/constants.js";
 import {
   AIR_WEAPONS, AIR_LOADOUTS, GROUND_EVASION, SAM_RANGE_KM, SAM_PK, SAM_DAMAGE,
@@ -574,6 +574,170 @@ export function aiAirCombat(state, iso) {
     if (u.owner !== iso) continue;
     autoEngage(state, u);
   }
+}
+
+// Apoyo aéreo cercano de los bots: mandar la aviación armada al frente donde
+// pelea su propia tropa (docs/AIR-COMBAT.md §11b).
+//
+// Hasta ahora un bot solo disparaba misiles desde donde estuviera (aiAirCombat)
+// y repartía sus aviones por las fronteras como si fueran infantería, así que su
+// aviación no aparecía jamás sobre un combate. El jugador sí tenía ese apoyo
+// —medido: un bombardero cuadruplica el daño de una batalla— y los bots lo
+// estaban regalando.
+//
+// Se manda al FRENTE, no a la batalla en curso: una batalla dura menos que el
+// vuelo de ida (medido: de 8 salidas contra la batalla del momento, las 8
+// llegaron con el combate ya terminado). El aparato va a la provincia propia con
+// tropa suya y enemigo delante, y orbita ahí sus horas de autonomía, que es donde
+// el combate se repite. Exactamente lo que haces tú con una patrulla.
+//
+// No se marca tarea a propósito: al llegar, tickAirPatrol le pone su reloj de
+// autonomía por estar parado fuera de base, pelea en la batalla que le caiga
+// encima mientras le dure el depósito y se vuelve solo a repostar. Las mismas
+// reglas que las tuyas, incluido el antiaéreo enemigo cobrándole el sobrevuelo.
+export function aiAirSupport(state, iso, vis) {
+  const enGuerra = !!state.countries[iso]?.wars.length;
+
+  // Un solo repaso a la lista de unidades: de ahí salen el reparto de fuerzas por
+  // provincia, los aparatos listos para salir y los que ya tienen cobertura
+  // asignada. Con 450 fichas, recorrerla otra vez por cada frente se notaba.
+  const prov = new Map(); // pid → { propias, apoyo, enemigo, aire }
+  const dato = (pid) => {
+    let d = prov.get(pid);
+    if (!d) prov.set(pid, (d = { propias: 0, apoyo: 0, enemigo: 0, aire: false }));
+    return d;
+  };
+  const listos = [];
+  const conOrden = [];
+  for (const u of state.units) {
+    if (u.dead || u.embarked) continue;
+    const aereo = !!AIR_LOADOUTS[u.type];
+    if (u.owner === iso) {
+      if (!aereo) {
+        if (!u.edgeLeft) dato(u.pos).propias++;
+        continue;
+      }
+      // Cuenta como cobertura donde ESTÁ o a donde VUELA, no el sector que tenga
+      // asignado: el que ha vuelto a repostar no está cubriendo nada, y mientras
+      // reposta el frente se queda solo (medido: contándolo, la cobertura caía a la
+      // mitad). Así el bot manda el relevo y la cobertura es continua, que es
+      // justo lo que hacen varias patrullas tuyas turnándose. Los que van de
+      // camino sí cuentan, o el bot gotearía aparatos en cada chequeo.
+      if (u.standing?.kind === "patrol") conOrden.push(u);
+      dato(u.edgeLeft ? u.path.at(-1) || u.edgeLeft.to : u.pos).apoyo++;
+      // Listo para salir: parado, sin misión de ninguna clase y sin ser un dron
+      // (los drones no pelean en la batalla). El que ya tiene cobertura asignada
+      // NO entra aquí aunque esté en pista: está repostando, y de relanzarlo se
+      // encarga standing.js cuando toque, con su escala y con los raíles llenos.
+      // Mandarlo desde aquí se saltaría las dos cosas, que es lo que el jugador no
+      // puede hacer.
+      if (!u.edgeLeft && !u.path.length && !u.task && !u.standing && unitDef(u.type)?.category !== "drone") {
+        listos.push(u);
+      }
+      continue;
+    }
+    if (u.edgeLeft || !atWar(state, iso, u.owner)) continue;
+    const d = dato(u.pos);
+    if (aereo) d.aire = true;
+    else d.enemigo += u.hp;
+  }
+
+  // El frente: provincias con tropa propia parada y enemigo encima o al otro lado
+  // de la raya. Las suyas, que defiende, y TAMBIÉN las del enemigo que su tropa
+  // está asaltando: es donde más se pelea, porque aiMilitary ataca sin parar
+  // (medido: cubriendo solo lo propio, la aviación pasaba la mitad de horas sobre
+  // una batalla que cuando iba de infantería con los asaltos). Sin tropa propia no
+  // hay apoyo que dar —bombardear por bombardear ya lo hace aiMissiles— y solo en
+  // tierra, que a una celda de mar sin portaviones no se puede ordenar volar. Lo
+  // que hay al otro lado pasa por su niebla: la adyacencia da bulto, y con bulto
+  // basta para saber que enfrente hay masa. Sin guerra no hay frentes, y entonces
+  // esto solo sirve para licenciar las coberturas que quedaran vivas.
+  const frentes = [];
+  if (enGuerra) {
+    for (const [pid, d] of prov) {
+      const ps = state.provinces[pid];
+      if (!d.propias || !ps) continue;
+      const ctrl = controller(ps);
+      if (ctrl !== iso && !atWar(state, iso, ctrl)) continue;
+      let amenaza = d.enemigo; // enemigo encima: batalla en curso
+      let aire = d.aire;
+      for (const e of S.edges.get(pid) || []) {
+        const vecina = state.provinces[e.to];
+        if (!vecina || !atWar(state, iso, controller(vecina))) continue;
+        if (vis && !vis.union.has(e.to)) continue;
+        const dv = prov.get(e.to);
+        if (!dv) continue;
+        amenaza += dv.enemigo;
+        aire = aire || dv.aire;
+      }
+      if (amenaza > 0 || aire) frentes.push({ pid, amenaza, aire, apoyo: d.apoyo });
+    }
+    frentes.sort((a, b) => b.amenaza - a.amenaza); // lo más apretado primero
+  }
+
+  // Cobertura que ya no cubre nada: se perdió la provincia, dejó de tocar al
+  // enemigo o llegó la paz. Se licencia para que el aparato no siga quemando
+  // salidas sobre un sector tranquilo; el que esté en el aire termina su turno y
+  // se va a casa. El criterio es más laxo que el de abrir un frente A PROPÓSITO:
+  // con el de abrirlo (tropa propia parada delante), cada vez que la guarnición
+  // salía un rato la cobertura se cancelaba y el avión se volvía a pista —medido:
+  // 17 licencias en 6 días y dos tercios del tiempo de la aviación ocioso—.
+  if (conOrden.length) {
+    const sigueCaliente = (pid) => {
+      const ps = state.provinces[pid];
+      if (!enGuerra || !ps) return false;
+      const ctrl = controller(ps);
+      const d = prov.get(pid);
+      // Un asalto sigue vivo mientras haya tropa de alguno de los dos dentro
+      if (ctrl !== iso) return atWar(state, iso, ctrl) && (d?.propias > 0 || d?.enemigo > 0);
+      if (d?.enemigo > 0) return true;
+      return (S.edges.get(pid) || []).some((e) => {
+        const v = state.provinces[e.to];
+        return v && atWar(state, iso, controller(v));
+      });
+    };
+    for (const u of conOrden) if (!sigueCaliente(u.standing.pid)) u.standing = null;
+  }
+  if (!listos.length || !frentes.length) return;
+
+  // Con qué cuenta cada aparato. Un caza sin aire-suelo no le hace nada a una
+  // columna de carros y un bombardero no derriba cazas: cada frente se lleva lo
+  // que le sirve, y el que vuela con los raíles vacíos se queda repostando.
+  const util = [];
+  for (const u of listos) {
+    const ammo = ensureAmmo(u);
+    const L = AIR_LOADOUTS[u.type];
+    const as = maxRange(L, ammo, "as") > 0;
+    const aa = maxRange(L, ammo, "aa") > 0;
+    if (as || aa) util.push({ u, as, aa, usado: false });
+  }
+
+  for (const f of frentes) {
+    let faltan = C.AI_CAS_PER_BATTLE - f.apoyo;
+    if (faltan <= 0) continue;
+    const dest = S.provinces.get(f.pid);
+    const cola = util
+      .filter((x) => !x.usado && ((f.amenaza > 0 && x.as) || (f.aire && x.aa)))
+      // Primero los más cercanos: menos vuelo de ida es más depósito sobre el
+      // frente, y más posibilidades de estar dentro del radio de acción.
+      .sort((a, b) => kmEntre(a.u, dest) - kmEntre(b.u, dest));
+    for (const x of cola) {
+      if (faltan <= 0) break;
+      // Orden PERMANENTE, no una salida suelta: el aparato orbita el frente, y
+      // cuando agota el depósito vuelve, reposta y sale otra vez al mismo sector
+      // sin que la IA tenga que acordarse de él (js/engine/standing.js). Es el
+      // mismo ciclo que tu patrulla en bucle.
+      if (!orderPatrol(state, x.u, f.pid)) continue; // sin ruta o fuera de radio
+      x.usado = true;
+      faltan--;
+    }
+  }
+}
+
+function kmEntre(u, dest) {
+  const from = S.provinces.get(u.pos);
+  if (!from || !dest) return Infinity;
+  return distKm([from.cx, from.cy], [dest.cx, dest.cy]);
 }
 
 // Reglas de enfrentamiento de una ficha: contra qué abre fuego sola. El jugador

@@ -555,15 +555,6 @@ El parte de batalla (`battleSection` en `js/ui/panels.js`) añade:
   enfrente** con el daño que está encajando, o **🛡 sin antiaéreo enfrente**, que
   es la licencia para quedarse.
 
-### Lo que NO está resuelto
-
-- **Un avión sin orden de patrulla se queda indefinidamente.** La autonomía
-  (`AIR_PATROL_MINUTES`) solo corre para la tarea `patrol`: si lo mandas con una
-  orden de movimiento normal, orbita sobre la batalla para siempre y sin gastar
-  nada. El combustible debería contar igual.
-- **Los bots no lo usan a propósito**: disparan misiles (`aiAirCombat`) pero no
-  mandan aviación a las batallas que ya están peleando.
-
 ### Autonomía: el que se queda fuera, vuela (v1.19)
 
 La autonomía (`AIR_PATROL_MINUTES`, 8 h) solo corría para la tarea `patrol`. Un
@@ -597,6 +588,72 @@ estado (`—`).
 Las dos solo cuentan con el aparato **en vuelo** (`patrolAutoFire`, un misil por
 aparato y por chequeo de IA). Los bots no tienen palancas: van siempre con las dos
 en automático, que es lo que hacía `aiAirCombat` desde siempre.
+
+### La aviación de los bots cubre el frente (v1.20)
+
+Un bot disparaba misiles desde donde estuviera (`aiAirCombat`) y **nunca** ponía
+un avión sobre un combate a propósito. Lo que sí hacía era repartir sus aeronaves
+por las fronteras como si fueran fusileros: `aiMilitary` las trataba igual que a
+la infantería, así que acababan posadas en una provincia cualquiera, de guarnición
+y sin reloj de autonomía (una tarea `defend` no es `patrol`, §Autonomía). Caían en
+una batalla por accidente, no por decisión.
+
+Ahora `aiAirSupport` (air-combat.js) manda la aviación armada al **frente**, y
+`aiMilitary` ya no la toca.
+
+**Al frente, no a la batalla en curso.** El primer diseño mandaba los aparatos a la
+provincia donde se estaba peleando en ese momento. Medido: **de 8 salidas, las 8
+llegaron con el combate ya terminado**. Una batalla dura menos que el vuelo de ida.
+Así que el blanco es cualquier provincia con tropa suya parada y enemigo encima o al
+otro lado de la raya —lo que vea su niebla, que la adyacencia da bulto y con bulto
+basta—, ordenada por la masa enemiga que tenga delante. **Las suyas y también las
+del enemigo que su tropa está asaltando**: cubriendo solo lo propio, la aviación
+pasaba la mitad de horas sobre una batalla, porque donde más se pelea es en los
+asaltos.
+
+| Regla | Por qué |
+|---|---|
+| Orden **permanente** (`orderPatrol`), no una salida suelta | el aparato orbita, agota el depósito, vuelve, reposta y sale otra vez al mismo sector (`js/engine/standing.js`): el mismo ciclo que tu `🎯 Patrullar` |
+| `AI_CAS_PER_BATTLE` = 2 por frente | la aviación es cara y un frente no puede dejar a los demás sin cobertura |
+| Cuenta como cobertura lo que está **encima o de camino**, no lo que reposta | el que vuelve a pista no cubre nada: así sale el relevo y la cobertura es continua, como varias patrullas tuyas turnándose. Lo que va de camino sí cuenta, o el bot gotearía aparatos en cada chequeo |
+| El que tiene cobertura asignada no se relanza desde aquí | lo relanza `standing.js` con su escala y los raíles llenos; saltárselo es lo que el jugador no puede hacer |
+| Solo si lleva la munición del caso | un caza sin aire-suelo no le hace nada a una columna de carros; uno sin aire-aire no derriba nada |
+| Sin tropa propia delante, no sale nadie | bombardear por bombardear ya lo hacen los misiles de crucero (`aiMissiles`) |
+| Los drones no van | no pelean en la batalla (`tickCombat` los excluye); a esos los reubica `aiMissiles` |
+| La cobertura se **licencia** solo si el sector se enfría de verdad | provincia perdida, ya sin enemigo al lado o paz. Con el criterio de abrirla (tropa propia parada), cada salida de la guarnición la cancelaba: 17 licencias en 6 días y dos tercios del tiempo de la aviación en pista |
+
+### Y había que dejarles pagarla
+
+Dos frenos, los dos en el **suministro**, que `aiEconomy` deja casi a cero en cada
+turno. En los dos casos, el bot compra en el mercado lo que le falte, como ya
+hacía el almirante con el puerto (`buyShortfall`), y solo para la aviación: el
+resto del ejército sale igual que siempre.
+
+- **Comprar el avión.** Un F-16A pide 2.800 de suministro y el bot se quedaba
+  *"ahorrando caza"* con 100.000 $ en caja. Medido: **2 aviones de bot en todo el
+  continente a los 8 días, con 24 pistas construidas**.
+- **Rearmarlo** (`aiRearm` en ai.js). `tickRearm` cobra cada misil también en
+  suministro: el aparato que gastaba la carga se quedaba en pista para siempre.
+  Sin pagar el rearme, la cobertura se desplomaba a **1 hora** sobre una batalla en
+  4 partidas.
+
+### Medido
+
+Guerra México-EE. UU. forzada (que no se firme la paz a medias), seis aviones
+mexicanos en pistas del interior, 4 partidas de 6 días por versión:
+
+| | Antes | Ahora |
+|---|---|---|
+| Horas-aparato sobre una batalla | 185,5 | 129 |
+| Misiles aire-suelo lanzados | 55 | 53 |
+| Aviones perdidos | 1 | 0 |
+
+El fuego aire-suelo queda igual y la presencia se acerca: por hora de batalla en
+el mapa, 0,32 antes y 0,26 ahora. Lo que falta es exactamente la ventaja que
+perdió: antes el avión de guarnición se quedaba posado en el frente para siempre y
+gratis, sin reloj ni rearme. Esa ventaja no la tiene el jugador desde v1.19, y
+ahora el bot tampoco. Una sola partida no dice nada aquí: entre una y otra el
+volumen de batalla cambia el doble.
 
 ## 12. Atacar buques y la defensa antiaérea naval
 

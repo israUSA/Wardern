@@ -20,6 +20,7 @@
 //   [9] Encuentros en ruta: quien se cruza con el enemigo, pelea
 //  [10] Órdenes permanentes: patrulla en bucle y fuego constante
 //  [11] Órdenes de la IA en tierra: la tarea sobrevive a orderMove
+//  [12] Apoyo aéreo cercano de los bots: su aviación cubre el frente
 // Sale con código 1 si alguna aserción obligatoria falla.
 // Requiere Node >= 22 (detección de sintaxis ESM en .js sin package.json).
 // =====================================================================
@@ -1000,6 +1001,128 @@ try {
   }
 } catch (e) {
   check("órdenes de la IA en tierra sin excepciones", false, e.stack);
+}
+
+// ---------- [12] Apoyo aéreo cercano de los bots ----------
+section("[12] La aviación de los bots cubre el frente de su tropa");
+try {
+  const { newGame, spawnUnit, declareWar } = await import("../js/engine/state.js");
+  const { aiTickAll } = await import("../js/engine/ai.js");
+  const { tickMovement } = await import("../js/engine/movement.js");
+  const { tickCombat } = await import("../js/engine/combat.js");
+  const { ensureAmmo } = await import("../js/engine/air-combat.js");
+
+  const BASE = "mex-oaxaca";    // pista propia del bot
+  const FRENTE = "mex-chiapas"; // vecina: ahí se pelea
+
+  // Tablero limpio con una batalla real dentro de México: tropa mexicana y tropa
+  // guatemalteca paradas en la misma provincia. La pista va en otra provincia
+  // para poder ver si el avión SALE.
+  const escena = ({ batalla = true, propias = true } = {}) => {
+    const st = newGame("GRL");
+    for (const i in st.countries) if (i !== "GRL") st.countries[i].personality = "tortuga";
+    st.units = st.units.filter((u) => u.owner !== "MEX" && u.owner !== "GTM");
+    declareWar(st, "MEX", "GTM");
+    st.provinces[BASE].buildings.aerobase = 1;
+    if (propias) spawnUnit(st, "MEX", "occ-1-infanteria", FRENTE);
+    // Sin batalla, el enemigo se queda en su casa: hay guerra y frontera, pero
+    // nadie peleando. Es el caso que antes mandaba los cazas a hacer de guarnición.
+    spawnUnit(st, "GTM", "occ-1-infanteria", batalla ? FRENTE : "gtm-alta-verapaz");
+    return st;
+  };
+  const vuelaA = (u) => (u.edgeLeft ? u.path.at(-1) || u.edgeLeft.to : null);
+
+  {
+    const st = escena();
+    const bomb = spawnUnit(st, "MEX", "occ-1-bombardero", BASE);
+    aiTickAll(st);
+    check("un bot con una batalla en marcha manda su bombardero al frente",
+      vuelaA(bomb) === FRENTE, `destino ${vuelaA(bomb) ?? "ninguno: sigue en " + bomb.pos}`);
+  }
+  {
+    const st = escena();
+    const flota = [];
+    for (let i = 0; i < 4; i++) flota.push(spawnUnit(st, "MEX", "occ-1-bombardero", BASE));
+    aiTickAll(st);
+    const enviados = flota.filter((u) => vuelaA(u) === FRENTE).length;
+    check("no vacía la pista por una sola batalla: manda AI_CAS_PER_BATTLE y para",
+      enviados === C.AI_CAS_PER_BATTLE, `${enviados} de 4 con AI_CAS_PER_BATTLE=${C.AI_CAS_PER_BATTLE}`);
+  }
+  {
+    // Con el cupo ya volando sobre el frente, no se manda a nadie más: los que
+    // están de camino también cuentan, o el bot iría goteando aparatos cada
+    // chequeo mientras los primeros siguen en ruta.
+    const st = escena();
+    for (let i = 0; i < C.AI_CAS_PER_BATTLE; i++) spawnUnit(st, "MEX", "occ-1-bombardero", FRENTE);
+    const reserva = spawnUnit(st, "MEX", "occ-1-bombardero", BASE);
+    aiTickAll(st);
+    check("si el cupo ya está sobre la batalla, el resto se queda en pista",
+      !vuelaA(reserva) && reserva.pos === BASE, `reserva en ${reserva.pos} rumbo ${vuelaA(reserva) ?? "ninguno"}`);
+  }
+  {
+    // Munición: a una columna de infantería no se le tira un aire-aire. El caza
+    // con los raíles de aire-suelo vacíos se queda repostando.
+    const st = escena();
+    const caza = spawnUnit(st, "MEX", "occ-2-caza", BASE);
+    aiTickAll(st);
+    const conTodo = vuelaA(caza);
+    const st2 = escena();
+    const seco = spawnUnit(st2, "MEX", "occ-2-caza", BASE);
+    const raíles = ensureAmmo(seco);
+    raíles.agm65 = 0;
+    raíles.agm88 = 0; // le quedan AMRAAM y Sidewinder: aire-aire y nada más
+    aiTickAll(st2);
+    check("sin aire-suelo no sale contra tropa de tierra; con Maverick, sí",
+      conTodo === FRENTE && !vuelaA(seco), `con munición ${conTodo ?? "no sale"} · seco ${vuelaA(seco) ?? "no sale"}`);
+  }
+  {
+    // El apoyo va al FRENTE, no a la batalla del momento: una batalla dura menos
+    // que el vuelo de ida. Con el enemigo al otro lado de la raya y tropa propia
+    // en la provincia, la cobertura sale antes de que empiece el combate.
+    const st = escena({ batalla: false });
+    const caza = spawnUnit(st, "MEX", "occ-2-caza", BASE);
+    aiTickAll(st);
+    check("cubre el frente aunque la batalla no haya empezado todavía",
+      vuelaA(caza) === FRENTE, `rumbo ${vuelaA(caza) ?? "ninguno: sigue en " + caza.pos}`);
+  }
+  {
+    // Pero sin tropa propia delante no hay apoyo que dar: bombardear por
+    // bombardear ya lo hacen los misiles de crucero (aiMissiles).
+    const st = escena({ propias: false });
+    const caza = spawnUnit(st, "MEX", "occ-2-caza", BASE);
+    aiTickAll(st);
+    check("sin tropa propia a la que cubrir, la aviación se queda en pista",
+      !vuelaA(caza) && caza.pos === BASE,
+      `en ${caza.pos} rumbo ${vuelaA(caza) ?? "ninguno"}`);
+  }
+  {
+    // También acompaña los asaltos: tropa mexicana peleando DENTRO de Guatemala.
+    // Cubriendo solo lo propio, la aviación pasaba la mitad de horas sobre una
+    // batalla que cuando iba de infantería con los asaltos.
+    const st = escena({ batalla: false, propias: false });
+    const ASALTO = "gtm-alta-verapaz"; // ahí espera ya la infantería guatemalteca
+    spawnUnit(st, "MEX", "occ-1-infanteria", ASALTO);
+    const bomb = spawnUnit(st, "MEX", "occ-1-bombardero", BASE);
+    aiTickAll(st);
+    check("cubre también el asalto de su tropa en suelo enemigo",
+      vuelaA(bomb) === ASALTO, `rumbo ${vuelaA(bomb) ?? "ninguno: sigue en " + bomb.pos}`);
+  }
+  {
+    // De punta a punta: sale, llega y PELEA. A partir del envío solo corren
+    // movimiento y combate, sin IA que reordene nada a mitad del vuelo.
+    const st = escena();
+    const bomb = spawnUnit(st, "MEX", "occ-1-bombardero", BASE);
+    aiTickAll(st);
+    let min = 0;
+    for (let i = 0; i < 300 && !(bomb.battleMinutes > 0); i++) {
+      st.time += 5; tickMovement(st, 5); tickCombat(st, 5); min += 5;
+    }
+    check("el aparato llega al frente y entra en la batalla (apoyo aéreo cercano)",
+      bomb.pos === FRENTE && bomb.battleMinutes > 0 && !bomb.dead,
+      `en ${bomb.pos} tras ${min} min · ${Math.round(bomb.battleMinutes)} min de batalla`);
+  }
+} catch (e) {
+  check("apoyo aéreo de los bots sin excepciones", false, e.stack);
 }
 
 // ---------- Resumen ----------
