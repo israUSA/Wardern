@@ -205,12 +205,11 @@ export function trade(state, iso, res, qty, dir) {
 // ---- Desbandar (docs/ROADMAP.md v1.1) ----
 // Licencia una unidad propia para dejar de pagar su mantenimiento. Sin reembolso,
 // como en CoN: es una decisión de excedente, no una venta. Se rechaza en combate
-// (sería una huida gratis) y embarcada (habría que sacarla del transporte primero).
+// (sería una huida gratis) y con un avión posado en un portaviones.
 export function disbandUnit(state, iso, unitId) {
   const u = state.units.find((x) => x.id === unitId && !x.dead);
   if (!u || u.owner !== iso) return { ok: false, msg: "Unidad no disponible" };
-  if (u.embarked) return { ok: false, msg: "Está embarcada: desembárcala primero" };
-  if (u.cargo?.length) return { ok: false, msg: "Lleva tropas a bordo: desembárcalas primero" };
+  if (u.embarked) return { ok: false, msg: "Está a bordo de un portaviones: hazla despegar primero" };
   const enCombate = state.units.some(
     (e) => !e.dead && !e.embarked && !e.edgeLeft && e.pos === u.pos && e.owner !== iso && atWar(state, iso, e.owner)
   );

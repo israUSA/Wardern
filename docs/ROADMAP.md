@@ -733,3 +733,25 @@ sus aviones de guarnición, como si fueran fusileros.
       §Investigación)
 - [x] `tools/test-variants.mjs` §14, 140 PASS (2 nuevas; las dos fallan con el
       código anterior); `test-naval.mjs` 69 PASS
+
+### v1.23 — Desembarcos: playa por valor, puerto a tiempo y transporte automático (2026-12-17)
+
+- [x] **Medido**: con tres guerras por mar forzadas (EEUU–Venezuela, México–Colombia,
+      Brasil–Cuba), 3 partidas × 16 días: **2 desembarcos planeados, 0 en tierra**.
+      Los puertos llegaban tarde o nunca, la única base de EEUU no alcanzaba ninguna
+      playa y los bots no podían pagar los transportes
+- [x] La playa se elige **por valor** (puntos de victoria, ×2 la capital), no por
+      ser la más floja
+- [x] En guerra por mar el puerto es **urgente**; si ningún puerto alcanza la costa
+      enemiga, el bot levanta un **puerto avanzado** en su costa más cercana
+- [x] **Fuera los transportes comprables**: la tropa de tierra se embarca sola en
+      un puerto propio al mandarla a otra costa, navega a 47 km/h y en el mar pelea
+      como un transporte (vulnerable). Se busca primero ruta por tierra. Las
+      partidas viejas convierten la carga al cargar (docs/NAVAL.md §Mecánicas, punto 5)
+- [x] Medido igual tras el cambio: **18 desembarcos planeados, 10 en tierra, 15
+      playas en manos del atacante al final, 4 veces contra una capital** (Caracas
+      cae en 2 de 3 partidas). Valor medio de la playa elegida 40 frente a 16 de
+      media a su alcance
+- [x] `tools/test-naval.mjs` §8, 76 PASS (sección reescrita sin transportes, 9
+      nuevas); `test-variants.mjs` 140 PASS
+

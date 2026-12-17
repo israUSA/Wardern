@@ -284,7 +284,8 @@ mantenimiento les dejaba sin los 2.000 de suministros de la obra.
 - **Tope** `ceil(provincias × navy × 1,5) + 1`, contando los que están en grada.
 - **Clase** por `BASE_MIX` × `navyMix` (corbeta 0,3 · fragata 0,3 · destructor 0,25
   · submarino 0,1 · portaviones 0,05). El submarino pesa ×1,5 en Oriente, que es su
-  arma naval fuerte. **Sin transportes**: no hay IA de desembarco.
+  arma naval fuerte. **Sin transportes**: desde v1.23 no se compran; la tropa se
+  embarca sola en el puerto (docs/NAVAL.md §Mecánicas, punto 5).
 - **Mercado.** Si el barco elegido no se puede pagar, compra en el mercado los
   suministros y el combustible que faltan, siempre que le quede
   `AI_MARKET_MARGIN` (1,5) veces el gasto en caja. Los bots se quedan sin
@@ -348,8 +349,7 @@ una fase.
 
 ### Cuándo
 
-En guerra, con al menos un puerto, con transporte disponible o dinero para él,
-con probabilidad `landings` por chequeo, y
+En guerra, con al menos un puerto, con probabilidad `landings` por chequeo, y
 solo contra un enemigo **sin ninguna provincia pegada** a su territorio. Pegada
 incluye los **estrechos**: el mapa une Cuba con EEUU, México y Haití, y la tropa
 los cruza andando, así que "no tener frontera" no es "ser isla" sino estar lejos
@@ -361,15 +361,24 @@ siempre —vecinos de tierra— suma los países con costa a menos de
 `AI_NAVAL_RANGE_KM` de alguno de sus puertos. Sin esto los bots solo guerrean con
 vecinos de tierra y un desembarco casi nunca tendría sentido.
 
+**Sin puerto no hay desembarco**, y medido así los bots no llegaban a tenerlo:
+Venezuela y Cuba acababan 16 días de guerra por mar sin un solo puerto. Desde
+v1.23, en una guerra que solo se puede hacer por mar (`seaEnemies`) el puerto de
+la base naval es **urgente** y adelanta a todo lo demás. Y si ninguno de sus
+puertos alcanza una costa enemiga a menos de `AI_NAVAL_RANGE_KM` (EEUU contra
+Venezuela desde un único puerto en el Pacífico), levanta un **puerto avanzado**
+en su costa más cercana al enemigo a la que se llegue andando desde la capital
+(`forwardPortSite`: Florida, no Puerto Rico).
+
 ### Fases
 
 | Fase | Qué hace |
 |---|---|
-| **planear** | Para cada provincia costera enemiga, el puerto propio más cercano (se prueban todos: el de más nivel puede estar en la otra punta). Defensa: la que ve, o `AI_GUESS_PER_PROVINCE` fusileros si no la ve. Se elige la playa más floja y la fuerza mínima que la supere × `attackRatio`, entre `AI_LANDING_MIN` y `AI_LANDING_MAX` (2–6) unidades, **las más cercanas al puerto** y nunca de una provincia en el frente |
-| **reunir** | Transportes (uno por cada 3): reutiliza los libres y construye los que falten en el puerto, comprando en el mercado si hace falta. Todos a la celda del puerto; la fuerza, a la provincia del puerto. Cuando están todos, **embarca solo a la fuerza elegida** (`embark(…, soloIds)`), no a la guarnición |
-| **navegar** | Transportes a la celda de la playa, con hasta `AI_LANDING_ESCORTS` (3) barcos de guerra de escolta, que llegan antes porque son más rápidos. Al llegar, **desembarca**; el combate lo resuelve el motor |
+| **planear** | Para cada provincia costera enemiga, el puerto propio más cercano (se prueban todos: el de más nivel puede estar en la otra punta). Defensa: la que ve, o `AI_GUESS_PER_PROVINCE` fusileros si no la ve. Se elige la playa **de más valor** (puntos de victoria, ×2 si es capital; a igual valor, la más floja y luego la más cercana) y la fuerza mínima que la supere × `attackRatio`, entre `AI_LANDING_MIN` y `AI_LANDING_MAX` (2–6) unidades, **las más cercanas al puerto** y nunca de una provincia en el frente |
+| **reunir** | La fuerza, a la provincia del puerto. Cuando está toda, recibe la orden de ir a la playa y **se embarca sola** (v1.23: no hay transportes que comprar ni esperar); la guarnición se queda |
+| **navegar** | La tropa cruza hacia la playa con hasta `AI_LANDING_ESCORTS` (3) barcos de guerra de escolta, que salen a la celda de la playa y llegan antes porque son más rápidos. Al llegar, **desembarca**; el combate lo resuelve el motor |
 | **cabeza** | Ya en tierra. La operación **no se cierra**: vigila la cabeza de playa durante `AI_BEACHHEAD_DAYS` (6). Si lo que la rodea la supera × `attackRatio`, sale una **segunda oleada** desde el puerto y se vuelve a "reunir" |
-| **regresar** | Si llega la paz, se pasa de `AI_LANDING_MAX_DAYS` (8) o se queda sin tropa, la operación se cancela: lo que va a bordo vuelve al puerto y desembarca en casa |
+| **regresar** | Si llega la paz, se pasa de `AI_LANDING_MAX_DAYS` (8) o se queda sin tropa, la operación se cancela: lo que va en el mar acaba su tramo, se para y vuelve a la costa propia más cercana |
 
 Al terminar, `AI_LANDING_COOLDOWN_DAYS` (2) días hasta planear otra. Si no
 encuentra playa, medio día sin volver a mirar.
@@ -455,11 +464,18 @@ En partida normal la paz suele llegar antes: en cinco pasadas del mismo escenari
 sin bloquearla, Venezuela pidió la paz entre 20 y 50 h después del desembarco y el
 refuerzo se canceló a medio camino, que es justo lo que debe pasar.
 
+### Con puerto a tiempo y sin transportes (v1.23)
+
+Tres guerras por mar forzadas (EEUU–Venezuela, México–Colombia, Brasil–Cuba), 3
+partidas de 16 días. **Antes: 2 desembarcos planeados y ninguno en tierra.**
+Después: **18 planeados, 10 tocan tierra y al final 15 de esas playas son del
+atacante**; Caracas cae en 2 de las 3 partidas. La playa elegida vale de media
+40 puntos frente a 16 de media entre las que tenía a su alcance. Brasil–Cuba
+sigue sin desembarco en estas partidas.
+
 ### Lo que no hace (todavía)
 
 - **Una operación a la vez** por país, de 6 unidades como mucho.
-- **No elige la playa por su valor** (capital, puntos de victoria): solo por lo
-  floja que está y lo cerca que queda.
 - **El carácter no cambia con la partida.** Un conquistador que pierde medio
   país sigue siendo conquistador; solo le frena `peacePower` / `peaceLand`.
 - **No forma coaliciones.** Eso es v2.

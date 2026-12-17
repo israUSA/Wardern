@@ -4,10 +4,10 @@ import { flagCss } from "../data/flags-data.js";
 import * as C from "../data/constants.js";
 import { artilleryRange, canShell } from "../engine/artillery.js";
 import { UNIT_CATEGORIES } from "../data/units-data.js";
-import { NAVAL_CATEGORIES } from "../data/naval-data.js";
+import { NAVAL_CATEGORIES, SEALIFT_CATEGORY } from "../data/naval-data.js";
 import {
   S, unitDef, isNaval, controller, unitsIn, atWar, visibleProvinces, intel,
-  availableVariants, doctrineVariants, scoutRangeKm, maxHp, TIERS, DOCTRINES, personalityOf,
+  availableVariants, doctrineVariants, scoutRangeKm, maxHp, TIERS, DOCTRINES, personalityOf, aBordo, combatDef,
 } from "../engine/state.js";
 import { vetLevel, esRetaguardia } from "../engine/combat.js";
 import { strikeWeaponsFor } from "../engine/missiles.js";
@@ -286,16 +286,15 @@ export function updateProvincePanel(state, selId, moveUnitId) {
       const un = unitDef(u.type);
       const isMine = u.owner === state.player;
       const strike = isMine && !u.edgeLeft ? strikeButtonsFor(state, u) : "";
+      // La tropa que cruza el mar se dibuja como el transporte que la lleva
+      const barco = aBordo(u) ? combatDef(u) : un;
       html += `<div class="unit-row" data-unit="${u.id}">
-        <canvas width="56" height="45" style="flex-shrink:0" data-symbol="${un.icon}" data-variant="${u.type}" data-color="${S.countries[u.owner].color}"></canvas>
-        <div>${un.name}${isMine ? "" : ` (${S.countries[u.owner].name})`}
-          ${u.cargo?.length ? `<div class="cost">Carga: ${u.cargo.length} unidades</div>` : ""}
+        <canvas width="56" height="45" style="flex-shrink:0" data-symbol="${barco.icon}" data-variant="${barco.id}" data-color="${S.countries[u.owner].color}"></canvas>
+        <div>${un.name}${aBordo(u) ? ` <span class="cost">· embarcada</span>` : ""}${isMine ? "" : ` (${S.countries[u.owner].name})`}
           <div class="hpbar"><div style="width:${Math.max(0, u.hp)}%"></div></div>
         </div>
         <span class="uhp">${Math.round(u.hp)} HP</span>
-        ${isMine ? `<button class="btn small" data-move="${u.id}" ${moveUnitId === u.id ? "disabled" : ""}>Mover</button>
-        <button class="btn small" data-embark="${u.id}">Embarcar</button>
-        <button class="btn small" data-disembark="${u.id}" ${u.cargo?.length ? "" : "disabled"}>Desembarcar</button>${strike}` : ""}
+        ${isMine ? `<button class="btn small" data-move="${u.id}" ${moveUnitId === u.id ? "disabled" : ""}>Mover</button>${strike}` : ""}
       </div>`;
     }
     html += `</div></div>`;
@@ -303,12 +302,6 @@ export function updateProvincePanel(state, selId, moveUnitId) {
     drawPanelIcons(panel);
     panel.querySelectorAll("[data-move]").forEach((b) =>
       b.addEventListener("click", () => hooks.onMove(parseInt(b.dataset.move, 10)))
-    );
-    panel.querySelectorAll("[data-embark]").forEach((b) =>
-      b.addEventListener("click", () => hooks.onEmbark(parseInt(b.dataset.embark, 10)))
-    );
-    panel.querySelectorAll("[data-disembark]").forEach((b) =>
-      b.addEventListener("click", () => hooks.onDisembarkMode(parseInt(b.dataset.disembark, 10)))
     );
     panel.querySelectorAll("[data-strike]").forEach((b) =>
       b.addEventListener("click", () => hooks.onStrike(parseInt(b.dataset.strike, 10)))
@@ -537,10 +530,9 @@ export function updateProvincePanel(state, selId, moveUnitId) {
     const isMine = u.owner === state.player;
     const color = S.countries[u.owner].color;
     const vet = vetLevel(u);
-    const cargo = u.cargo?.length ? ` <span class="cost">[carga: ${u.cargo.length}]</span>` : "";
     tropas += `<div class="unit-row" data-unit="${u.id}">
       <canvas width="56" height="45" style="flex-shrink:0" data-symbol="${un.icon}" data-variant="${u.type}" data-color="${color}"></canvas>
-      <div>${un.name}${vet ? ` <span style="color:#ffe9a0">${"▲".repeat(vet)}</span>` : ""}${isMine ? "" : ` <span style="color:${color}">(${S.countries[u.owner].name})</span>`}${cargo}
+      <div>${un.name}${vet ? ` <span style="color:#ffe9a0">${"▲".repeat(vet)}</span>` : ""}${isMine ? "" : ` <span style="color:${color}">(${S.countries[u.owner].name})</span>`}
         <div class="hpbar"><div style="width:${Math.max(0, u.hp)}%"></div></div>
       </div>
       <span class="uhp">${Math.round(u.hp)} HP · ${Math.round(u.morale * 100)}%</span>
@@ -654,7 +646,7 @@ export function updateProvincePanel(state, selId, moveUnitId) {
 
 // Nombre legible de una categoría del motor ("caza" → "Caza", "destructor" → "Destructor")
 const CAT_NAMES = Object.fromEntries(
-  [...UNIT_CATEGORIES, ...NAVAL_CATEGORIES].map((c) => [c.id, c.name])
+  [...UNIT_CATEGORIES, ...NAVAL_CATEGORIES, SEALIFT_CATEGORY].map((c) => [c.id, c.name])
 );
 
 // Barra horizontal etiquetada (HP, moral, experiencia)
@@ -891,11 +883,13 @@ export function updateUnitPanel(state, ui) {
   // Estado operativo: en marcha (con destino y llegada) > en combate > embarcada > lista
   let estado, estadoCls;
   if (u.embarked) {
-    estado = "Embarcada en un transporte";
+    estado = "A bordo de un portaviones";
     estadoCls = "up-st-sea";
   } else if (u.edgeLeft) {
     const dest = u.path?.length ? u.path[u.path.length - 1] : u.edgeLeft.to;
-    estado = `En marcha → <b>${provName(dest)}</b> · llega en ${etaText(u.edgeLeft.minutesLeft)}`;
+    // Tropa de tierra cruzando el mar: va embarcada y pelea como un transporte
+    const mar = !isNaval(u.type) && !unitDef(u.type)?.air && (aBordo(u) || S.provinces.get(u.edgeLeft.to)?.isSea);
+    estado = `${mar ? "⚓ Embarcada" : "En marcha"} → <b>${provName(dest)}</b> · llega en ${etaText(u.edgeLeft.minutesLeft)}`;
     estadoCls = "up-st-move";
   } else if (inBattle(state, u)) {
     estado = "⚔ En combate";
@@ -974,7 +968,7 @@ export function updateUnitPanel(state, ui) {
   const L = airLoadout(u.type);
   const velReal = L?.velocidadKmH;
   html += `<div class="up-stats">
-      <div><span>Velocidad</span><b>${velReal ? velReal.toLocaleString("es-ES") + " km/h" : T.speed + " km/h"}</b></div>
+      <div><span>Velocidad</span><b>${velReal ? velReal.toLocaleString("es-ES") + " km/h" : aBordo(u) ? `${C.SEALIFT_SPEED} km/h (en el mar)` : T.speed + " km/h"}</b></div>
       ${velReal ? `<div title="El mapa no está a escala de vuelo: este es el ritmo con el que cruza provincias"><span>Ritmo en mapa</span><b>${T.speed}</b></div>` : ""}
       <div><span>Captura provincias</span><b>${T.captures ? "sí" : "no"}</b></div>
       ${navalAA(u.type) ? `<div title="Alcance al que su misil de zona engancha a un avión atacante. La cifra es la probabilidad de tocarlo; la furtividad del atacante la recorta"><span>Antiaéreo propio</span><b>${navalAA(u.type).km} km · ${Math.round(navalAA(u.type).pk * 100)} %</b></div>
@@ -983,7 +977,6 @@ export function updateUnitPanel(state, ui) {
       ${airRangeKm(u.type) ? `<div title="Distancia máxima en línea recta desde su base (aeródromo propio o portaviones). El disco del mapa la enseña centrada en la base"><span>Radio de acción</span><b>${airRangeKm(u.type).toLocaleString("es-ES")} km</b></div>
       <div title="${canOverfly(u.type) ? "Entra en espacio aéreo y aguas ajenas sin que cuente como declaración de guerra" : "Entrar en espacio aéreo neutral exige declarar la guerra: solo los drones y los furtivos pasan sin más"}"><span>Sobrevuelo sin guerra</span><b>${canOverfly(u.type) ? "sí" : "no"}</b></div>` : ""}
       <div><span>Defensa media</span><b>${avgDefense(T)}</b></div>
-      ${T.capacity ? `<div><span>Bodega</span><b>${u.cargo?.length || 0} / ${T.capacity}</b></div>` : ""}
       ${artilleryRange(u.type) ? `<div title="Con ⚔ Atacar bate fichas enemigas a esta distancia sin moverse del sitio"><span>Alcance de tiro</span><b>${artilleryRange(u.type)} km</b></div>
       <div title="Minutos de juego hasta la próxima salva"><span>Recarga</span><b>${u.artyCd > 0 ? Math.ceil(u.artyCd) + " min" : "lista"}</b></div>` : ""}
     </div>
@@ -1001,7 +994,6 @@ export function updateUnitPanel(state, ui) {
   // Órdenes: solo sobre unidades propias (las enemigas son ficha informativa)
   if (mine) {
     const moving = !!u.edgeLeft || !!u.path?.length;
-    const transport = (T.capacity || 0) > 0;
     const puedePatrullar = airLoadout(u.type) && !u.embarked;
     // Los drones NO entran en el combate de provincia (combat.js los salta), así
     // que la orden de atacar no haría nada: el aparato volaría hasta el enemigo y
@@ -1027,8 +1019,6 @@ export function updateUnitPanel(state, ui) {
           ? "Deja de relanzar la patrulla: cuando vuelva a base se queda en pista"
           : "La pieza deja de batir el blanco, sin moverse del sitio"}">✋ ${u.standing.kind === "patrol" ? "Fin de patrulla" : "Alto el fuego"}</button>` : ""}
       <button class="btn small" data-up-center="${u.pos}">Centrar</button>
-      ${transport ? `<button class="btn small" data-up-embark="${u.id}">Embarcar</button>
-      <button class="btn small" data-up-disembark="${u.id}" ${u.cargo?.length ? "" : "disabled"}>Desembarcar</button>` : ""}
       ${u.edgeLeft ? "" : strikeButtonsFor(state, u)}
       <button class="btn small danger" data-up-disband="${u.id}" title="Licencia la unidad: deja de pagar su mantenimiento. Sin reembolso.">Desbandar</button>
     </div>
@@ -1108,12 +1098,6 @@ export function updateUnitPanel(state, ui) {
   );
   panel.querySelectorAll("[data-up-center]").forEach((b) =>
     b.addEventListener("click", () => hooks.onCenter(b.dataset.upCenter))
-  );
-  panel.querySelectorAll("[data-up-embark]").forEach((b) =>
-    b.addEventListener("click", () => hooks.onEmbark(parseInt(b.dataset.upEmbark, 10)))
-  );
-  panel.querySelectorAll("[data-up-disembark]").forEach((b) =>
-    b.addEventListener("click", () => hooks.onDisembarkMode(parseInt(b.dataset.upDisembark, 10)))
   );
   panel.querySelectorAll("[data-strike]").forEach((b) =>
     b.addEventListener("click", () => hooks.onStrike(parseInt(b.dataset.strike, 10)))

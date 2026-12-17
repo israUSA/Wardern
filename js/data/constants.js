@@ -200,6 +200,12 @@ export const STRAIT_COST_MULT = 2;
 // con el reloj nuevo, y esperar por una columna no es la parte divertida.
 export const MOVE_SPEED_MULT = 1.5;
 
+// Transporte por mar (docs/NAVAL.md §Mecánicas, punto 5). No hay transportes que
+// comprar: la tropa de tierra se embarca sola en un puerto propio y navega a
+// esta velocidad (la del transporte t1, km/h), pagando EMBARK_MINUTES al subir.
+export const SEALIFT_SPEED = 47;
+export const EMBARK_MINUTES = 120;
+
 // Patrulla aérea (docs/AIR-COMBAT.md): tiempo que un avión aguanta dando vueltas
 // sobre el punto elegido antes de volver solo a base. 8 h de juego: a 1× con el
 // reloj actual (96 min de juego por minuto real, ver MINUTES_PER_TICK_BASE) son
@@ -325,15 +331,14 @@ export const AI_SUPPLY_RESERVE_HOURS = 48;
 // Barcos que un bot compra de lo que pueda pagar antes de empezar a esperar
 // por la clase que de verdad quiere.
 export const AI_NAVY_STARTER = 2;
-// Desembarcos (js/engine/ai-landing.js): fuerza mínima y máxima (el máximo son
-// dos transportes llenos), barcos de guerra que la escoltan, días que puede
+// Desembarcos (js/engine/ai-landing.js): fuerza mínima y máxima, barcos de guerra que la escoltan, días que puede
 // durar la operación antes de cancelarse y espera hasta planear la siguiente.
 export const AI_LANDING_MIN = 2;
 export const AI_LANDING_MAX = 6;
 export const AI_LANDING_ESCORTS = 3;
 export const AI_LANDING_MAX_DAYS = 8;
 export const AI_LANDING_COOLDOWN_DAYS = 2;
-// Días que puede durar la fase de reunir (transportes y tropa al puerto): la
+// Días que puede durar la fase de reunir (la tropa al puerto): la
 // tropa reservada no pelea en tierra, así que no puede quedarse esperando.
 // 3 días se quedaban cortos: con el transporte en grada y la tropa aún de
 // camino al puerto, la operación caducaba justo antes de embarcar (medido: 16

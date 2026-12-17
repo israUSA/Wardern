@@ -1,5 +1,5 @@
 // Render del mapa en canvas: proyección Mercator, provincias, unidades, órdenes y batallas.
-import { S, atWar, visibleProvinces, intel, unitDef, controller, scoutRangeKm } from "../engine/state.js";
+import { S, atWar, visibleProvinces, intel, unitDef, controller, scoutRangeKm, aBordo, combatDef, isNaval } from "../engine/state.js";
 import { DRONE_VISION_KM } from "../data/missiles-data.js";
 import { strikeWeaponsFor } from "../engine/missiles.js";
 import { radarRangeKm } from "../engine/air-combat.js";
@@ -469,6 +469,8 @@ export class MapRenderer {
             byType.set(k, (g = { owner: u.owner, type: u.type, n: 0, hp: 0, level: 0, ids: [], air: AIR_CATS.has(T?.category || u.type), hpMax: 0, aboard: 0, deck: 0, patrulla: false, formation: u.formation || null }));
           }
           if (u.formation && leadRank(u.type) < leadRank(g.type)) g.type = u.type;
+          // Tropa cruzando el mar: se ve el transporte que la lleva
+          if (aBordo(u)) g.barco = combatDef(u).id;
           g.ids.push(u.id);
           g.n++;
           g.hp += u.hp;
@@ -583,7 +585,10 @@ export class MapRenderer {
         const wy = from.pcy + (to.pcy - from.pcy) * t;
         const [sx, sy] = this.w2s(wx, wy);
         const ang = Math.atan2(to.pcy - from.pcy, to.pcx - from.pcx);
-        const T = unitDef(u.type);
+        // Tropa en un tramo de mar (embarcando, navegando o desembarcando): se
+        // dibuja el transporte que la lleva, no el carro flotando
+        const enMar = (from.isSea || to.isSea) && !isNaval(u.type) && !unitDef(u.type)?.air;
+        const T = enMar ? combatDef({ ...u, pos: from.isSea ? u.pos : u.edgeLeft.to }) : unitDef(u.type);
         const air = AIR_CATS.has(T?.category || u.type);
         const mine = u.owner === state.player;
 
@@ -611,7 +616,7 @@ export class MapRenderer {
           hp: Math.max(0, Math.min(1, u.hp / (unitDef(u.type)?.hp || 100))),
           level: vetLevel(u),
           angle: air ? this.smoothHeading(u.id, ang + Math.PI / 2, dtMs) : undefined,
-          variant: u.type,
+          variant: T?.id || u.type,
         });
         const nForm = u.formation ? nEnMarcha.get(u.formation) || 1 : 1;
         this.unitHits.push({
@@ -620,7 +625,7 @@ export class MapRenderer {
         });
         this.drawFlagBadge(
           ctx, sx + 12, sy - (air ? 7 : 0) + 8, this.countryColor(u.owner),
-          nForm > 1 ? "×" + nForm : u.cargo?.length ? "+" + u.cargo.length : null
+          nForm > 1 ? "×" + nForm : null
         );
         // El ala embarcada viaja con el buque: el recuento también, mientras navega
         const deck = CARRIER_CAPACITY[u.type] || 0;
@@ -856,11 +861,12 @@ export class MapRenderer {
       ctx.ellipse(x + 5, y + 9, 11, 5, 0, 0, Math.PI * 2);
       ctx.fill();
     }
-    drawUnitSymbol(ctx, unitDef(g.type)?.icon || "infanteria", x, y - lift, this.unitIconSizeFor(g.type), this.countryColor(g.owner), {
+    const visto = g.barco || g.type; // la tropa embarcada se ve como su transporte
+    drawUnitSymbol(ctx, unitDef(visto)?.icon || "infanteria", x, y - lift, this.unitIconSizeFor(visto), this.countryColor(g.owner), {
       hp: Math.max(0, Math.min(1, g.hpMax ? g.hp / g.hpMax : 0)),
       level: g.level,
       angle,
-      variant: g.type, // sprite del vehículo real (F-16A, Abrams, Arleigh Burke...)
+      variant: visto, // sprite del vehículo real (F-16A, Abrams, Arleigh Burke...)
     });
     if (g.n > 1) this.drawFlagBadge(ctx, x + 13, y - lift + 9, this.countryColor(g.owner), "×" + g.n);
     if (g.deck) {

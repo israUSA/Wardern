@@ -39,7 +39,7 @@
 | **Destructor** | USS Arleigh Burke / Udaloy | Cazador ASW y buque de superficie | Submarino, corbeta, fragata, transporte | Portaviones (1v1) | 110k | 57/54 | 72 |
 | **Submarino** | USS Virginia / Akula | Asesino de grandes, ataque sorpresa | Portaviones, fragata | Destructor, corbeta | 130k | 47/44 | 84 |
 | **Portaviones** | USS Nimitz / Kuznetsov | Dominio de superficie + proyección aérea | Fragata, corbeta, destructor, transporte (1v1) | Submarino, enjambres | 350k | 52/49 | 120 |
-| **Transporte** | USS Whidbey Island / Ivan Rogov | Mueve 3 terrestres por mar (`capacity: 3`) | Nada | Todo (huye o va escoltado) | 60k | 47/44 | 60 |
+| **Transporte** | USS Whidbey Island / Ivan Rogov | Perfil de la tropa embarcada (v1.23: no se compra) | Nada | Todo (huye o va escoltado) | — | 47/44 | 60 |
 
 
 ## Puntos de vida por buque (v1.6)
@@ -214,17 +214,26 @@ Proy. 11711) para que el nombre sea legible en UI.
    `units-data.js`: las unidades terrestres/aéreas aún no traen claves navales en
    sus matrices — el motor debe tratar `attack[tipoNaval]` indefinido como **0**
    (hasta que la ampliación de doctrinas las añada, el aire no daña barcos).
-5. **Transporte (`capacity: 3`)**:
-   - **Embarcar**: transporte en celda de mar adyacente a una provincia costera
-     propia/aliada **con puerto** (cualquier nivel) → carga hasta 3 unidades
-     terrestres situadas en esa provincia.
-   - **Embarcadas**: las unidades salen del tablero de provincias — no cuentan para
-     el overstack, no son atacables ni capturan; si el transporte muere, mueren las 3.
-     Siguen pagando mantenimiento.
-   - **Desembarcar**: transporte en celda de mar adyacente a **cualquier provincia
-     costera** (propia, neutral o enemiga: asalto anfibio). Las unidades aterrizan en
-     la provincia; si es enemiga, comienza combate normal al tick siguiente. El
-     desembarco no exige puerto (la playa basta); el embarque sí.
+5. **Transporte** (v1.23: ya no se compra). La tropa de tierra **se embarca sola**
+   al recibir una orden de movimiento que no se puede cumplir andando:
+   - **Embarcar**: solo desde una provincia costera **propia y controlada con
+     puerto** (cualquier nivel). Sin puerto propio no hay ruta por mar. Subir a
+     bordo cuesta `EMBARK_MINUTES` (2 h) además del tramo.
+   - **Ruta**: se busca primero por tierra; solo si no hay camino se prueba
+     cruzando el mar (`movement.js`, `findPath`). Nadie se embarca para ir al lado.
+   - **En el mar** navega a `SEALIFT_SPEED` (47 km/h, la del transporte t1) y
+     **pelea como el transporte de su doctrina y nivel** (`combatDef`): un blanco
+     fácil para cualquier buque de guerra, que la hunde o la hace retirarse. Ocupa
+     sitio en la celda como cualquier unidad.
+   - **Desembarcar**: al llegar a **cualquier provincia costera** (propia, neutral
+     en guerra o enemiga: asalto anfibio). Si es enemiga, comienza combate normal.
+     El desembarco no exige puerto (la playa basta); el embarque sí.
+   - Cada tramo se revalida al empezarlo: si llega la paz con la tropa en el mar,
+     se para y no desembarca en un país neutral.
+   - Las fichas de transporte (`occ/ori-{1..3}-transporte`) se quedan como perfil
+     de combate (`legacy: true`, fuera del reclutamiento). Una partida guardada con
+     transportes cargados los convierte al cargar (`migrateSealift`): la carga
+     sigue en el mar y el buque desaparece.
 6. **Los barcos jamás capturan** provincias ni celdas de mar: ocupar es de
    infantería. El mar es un espacio de maniobra, negación y transporte.
 7. **Mantenimiento**: mismas constantes que cualquier unidad (0,6% del coste en

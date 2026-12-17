@@ -7,10 +7,11 @@
 //   planear   elegir la playa: provincia costera enemiga, al alcance de alguno
 //             de sus puertos, la de MÁS VALOR (puntos de victoria; la capital,
 //             doble) entre las que su fuerza pueda tomar. Elegir la fuerza.
-//   reunir    traer o construir los transportes al puerto, y la fuerza a la
-//             provincia del puerto. Cuando están todos, embarcar.
-//   navegar   transportes y escolta hacia la celda de la playa. Al llegar,
-//             desembarcar: el combate lo resuelve el motor como cualquier otro.
+//   reunir    la fuerza, a la provincia del puerto. Cuando están todos, se
+//             manda a la playa: la tropa se embarca sola en el puerto (ya no
+//             hay transportes que comprar, docs/NAVAL.md §Mecánicas, punto 5).
+//   navegar   la tropa cruza el mar, con la escolta por delante. Al tocar la
+//             playa asalta: el combate lo resuelve el motor como cualquier otro.
 //   cabeza    ya en tierra. La operación NO se cierra: vigila la cabeza de playa
 //             y, si la aprietan más de lo que aguanta, vuelve a "reunir" con una
 //             segunda oleada. Sin esto, un bot dejaba tres fichas en una isla y
@@ -24,12 +25,9 @@
 // Una operación que no termina en AI_LANDING_MAX_DAYS se cancela: la fuerza
 // embarcada vuelve al puerto y desembarca en casa.
 import * as C from "../data/constants.js";
-import { S, unitDef, isNaval, controller, atWar, hpFrac, distKm, log } from "./state.js";
-import { orderMove, findPath, edgeMinutes } from "./movement.js";
-import { embark, disembark } from "./naval.js";
-import { startRecruitCategory, canAfford } from "./economy.js";
-import { coastalProvinces, buyShortfall, navalUnitsOf, navalBase } from "./ai-naval.js";
-import { NAVAL_UNITS } from "../data/naval-data.js";
+import { S, unitDef, isNaval, controller, atWar, hpFrac, distKm, log, aBordo } from "./state.js";
+import { orderMove, orderStop, findPath, edgeMinutes } from "./movement.js";
+import { coastalProvinces, navalUnitsOf, navalBase } from "./ai-naval.js";
 
 const potencia = (u) => hpFrac(u) * ((unitDef(u.type)?.cost.money || 5000) / 5000);
 
@@ -40,7 +38,6 @@ const DEFENSA_SUPUESTA = () => C.AI_GUESS_PER_PROVINCE * (14000 / 5000);
 export const seaCellOf = (pid) =>
   (S.edges.get(pid) || []).map((e) => e.to).find((t) => S.provinces.get(t)?.isSea) || null;
 
-const esTransporte = (u) => (unitDef(u.type)?.capacity || 0) > 0 && isNaval(u.type);
 const libre = (u) => !u.dead && !u.edgeLeft && !u.path.length;
 
 // Unidades comprometidas en la operación en curso: aiMilitary no debe tocarlas
@@ -135,7 +132,8 @@ const valorPlaya = (p) => (p.vp || 1) * (p.capital ? 2 : 1);
 const tipoTransporte = (state, iso) =>
   `${state.countries[iso].doctrine === "oriental" ? "ori" : "occ"}-1-transporte`;
 
-// Horas de travesía de un transporte por la ruta real, o Infinity sin ruta
+// Horas de travesía por la ruta real (a velocidad de transporte, que es a la que
+// navega la tropa embarcada), o Infinity sin ruta
 export function sailHours(state, iso, fromCell, toCell) {
   if (fromCell === toCell) return 0;
   const tipo = tipoTransporte(state, iso);
@@ -148,20 +146,6 @@ export function sailHours(state, iso, fromCell, toCell) {
     prev = c;
   }
   return min / 60;
-}
-
-// ¿Puede pagar los transportes que le faltan, comprando en el mercado si hace
-// falta? Sin esta cuenta, un país pobre planeaba, se quedaba días esperando un
-// transporte que no iba a poder pagar y tenía la tropa reservada mientras tanto.
-function puedeTransportes(state, iso, faltan) {
-  if (faltan <= 0) return true;
-  const r = state.countries[iso].resources;
-  const cost = NAVAL_UNITS[tipoTransporte(state, iso)].cost;
-  let dinero = (cost.money || 0) * faltan;
-  for (const res of ["supplies", "fuel"]) {
-    dinero += Math.max(0, (cost[res] || 0) * faltan - r[res]) * C.MARKET[res].buy;
-  }
-  return r.money >= dinero * C.AI_MARKET_MARGIN && r.manpower >= (cost.manpower || 0) * faltan;
 }
 
 // Tropa de tierra que se puede embarcar: ociosa, sin tarea, fuera de combate y
@@ -233,7 +217,6 @@ export function planLanding(state, iso, vis, P, battles) {
   // pasa a la siguiente.
   playas.sort((a, b) => b.valor - a.valor || a.def - b.def || a.km - b.km);
 
-  const libresT = navalUnitsOf(state, iso).filter((u) => esTransporte(u) && !u.cargo?.length).length;
   let rutasProbadas = 0;
   for (const playa of playas) {
     // La fuerza mínima que supera la defensa con su margen de asalto, tomada
@@ -248,7 +231,6 @@ export function planLanding(state, iso, vis, P, battles) {
       if (fuerza.length >= C.AI_LANDING_MIN && poder > playa.def * P.attackRatio) break;
     }
     if (poder <= playa.def * P.attackRatio) continue; // ni con todo: siguiente playa
-    if (!puedeTransportes(state, iso, Math.ceil(fuerza.length / 3) - libresT)) return null;
     // La ruta de verdad, solo para las mejores candidatas (findPath en el mar
     // no es gratis): un puerto en el otro océano no sirve aunque esté cerca
     // en línea recta.
@@ -262,7 +244,6 @@ export function planLanding(state, iso, vis, P, battles) {
       port: playa.puerto.id,
       portCell: seaCellOf(playa.puerto.id),
       troops: fuerza.map((u) => u.id),
-      transports: [],
       started: state.time,
       wave: 1,
     };
@@ -288,11 +269,8 @@ export function aiLanding(state, iso, vis, P, battles) {
     c.aiLanding = op;
   }
 
-  const vivas = (ids) => ids.map((id) => state.units.find((u) => u.id === id && !u.dead)).filter(Boolean);
-  const tropa = vivas(op.troops);
-  const barcos = vivas(op.transports);
+  const tropa = op.troops.map((id) => state.units.find((u) => u.id === id && !u.dead)).filter(Boolean);
   op.troops = tropa.map((u) => u.id);
-  op.transports = barcos.map((u) => u.id);
 
   // La cabeza de playa lleva su propio reloj —desde que se puso el pie en
   // tierra— y no tiene tropa embarcada que valga: sus plazos son otros.
@@ -303,74 +281,46 @@ export function aiLanding(state, iso, vis, P, battles) {
   const sinGuerra = !atWar(state, iso, op.enemy);
   const sinTropa = op.phase !== "cabeza" && !tropa.length;
   if (op.phase !== "regresar" && (tarde || sinGuerra || sinTropa)) {
-    abortar(state, iso, op, barcos);
+    abortar(state, iso, op, tropa);
     return;
   }
 
-  if (op.phase === "reunir") reunir(state, iso, op, tropa, barcos);
-  else if (op.phase === "navegar") navegar(state, iso, op, barcos);
+  if (op.phase === "reunir") reunir(state, iso, op, tropa);
+  else if (op.phase === "navegar") navegar(state, iso, op, tropa);
   else if (op.phase === "cabeza") cabeza(state, iso, op, vis, P, battles);
-  else if (op.phase === "regresar") regresar(state, iso, op, barcos);
+  else if (op.phase === "regresar") regresar(state, iso, op, tropa);
 }
 
-function reunir(state, iso, op, tropa, barcos) {
-  // Transportes: los que ya hay y estén libres, y los que falten, a la grada
-  const hacen = Math.ceil(tropa.length / 3);
-  if (barcos.length < hacen) {
-    const enUso = new Set(op.transports);
-    for (const u of navalUnitsOf(state, iso)) {
-      if (barcos.length >= hacen) break;
-      if (!esTransporte(u) || enUso.has(u.id) || u.cargo?.length) continue;
-      barcos.push(u);
-      op.transports.push(u.id);
-    }
-  }
-  const ps = state.provinces[op.port];
-  const enGrada = (ps.recruits || []).filter((r) => r.kind === "naval" && NAVAL_UNITS[r.type]?.capacity > 0).length;
-  if (barcos.length + enGrada < hacen && (ps.recruits?.length || 0) < C.RECRUIT_SLOTS) {
-    const def = NAVAL_UNITS[`${state.countries[iso].doctrine === "oriental" ? "ori" : "occ"}-1-transporte`];
-    buyShortfall(state, iso, def.cost);
-    startRecruitCategory(state, op.port, "transporte");
-  }
-  // Los transportes recién botados aparecen en la celda del puerto: se
-  // incorporan en cuanto existen.
-  if (barcos.length < hacen) {
-    for (const u of navalUnitsOf(state, iso)) {
-      if (barcos.length >= hacen) break;
-      if (esTransporte(u) && u.pos === op.portCell && !op.transports.includes(u.id) && !u.cargo?.length) {
-        barcos.push(u);
-        op.transports.push(u.id);
-      }
-    }
-  }
+// ¿Está en el mar, o entrando o saliendo de él?
+function enElMar(u) {
+  if (aBordo(u)) return true;
+  return !!u.edgeLeft && !!S.provinces.get(u.edgeLeft.to)?.isSea;
+}
 
+function reunir(state, iso, op, tropa) {
   // Todos al puerto. La tarea se borra en cada salto (movement.js), así que se
   // vuelve a dar en cada chequeo a quien esté parado fuera de su sitio.
-  for (const u of barcos) if (libre(u) && u.pos !== op.portCell) orderMove(state, u, op.portCell);
   for (const u of tropa) {
-    if (u.embarked || !libre(u) || u.pos === op.port) continue;
+    if (!libre(u) || u.pos === op.port) continue;
     if (!orderMove(state, u, op.port)) op.troops = op.troops.filter((id) => id !== u.id); // no llega: fuera
   }
-
-  const listos =
-    barcos.length >= hacen &&
-    barcos.every((u) => libre(u) && u.pos === op.portCell) &&
-    tropa.every((u) => u.embarked || (libre(u) && u.pos === op.port));
+  const listos = tropa.every((u) => libre(u) && u.pos === op.port);
   if (!listos) return;
 
-  const ids = new Set(op.troops);
-  for (const t of barcos) embark(state, t.id, ids);
-  const cargados = barcos.filter((t) => t.cargo?.length);
-  if (!cargados.length) return;
-  op.transports = cargados.map((t) => t.id);
+  // Al mar: cada uno se embarca solo en el puerto y navega hasta la playa
+  const salen = tropa.filter((u) => orderMove(state, u, op.target));
+  if (!salen.length) {
+    terminar(state, iso);
+    return;
+  }
+  op.troops = salen.map((u) => u.id);
   op.phase = "navegar";
-  for (const t of cargados) orderMove(state, t, op.cell);
 
   // Escolta: los barcos de guerra libres más cercanos al puerto, a la playa.
-  // Son más rápidos que el transporte (47 km/h), así que llegan antes y se
+  // Son más rápidos que la tropa embarcada (47 km/h), así que llegan antes y se
   // baten con lo que haya en la celda.
   const escolta = navalUnitsOf(state, iso)
-    .filter((u) => !esTransporte(u) && libre(u) && !u.task)
+    .filter((u) => libre(u) && !u.task)
     .sort((a, b) => dist(a.pos, op.portCell) - dist(b.pos, op.portCell))
     .slice(0, C.AI_LANDING_ESCORTS);
   for (const u of escolta) {
@@ -378,33 +328,26 @@ function reunir(state, iso, op, tropa, barcos) {
   }
 }
 
-function navegar(state, iso, op, barcos) {
-  if (!barcos.length) {
-    // Hundidos con la tropa dentro: la operación se acaba sola
-    terminar(state, iso);
+function navegar(state, iso, op, tropa) {
+  if (!tropa.length) {
+    terminar(state, iso); // hundida en el mar: la operación se acaba sola
     return;
   }
-  const ctrl = controller(state.provinces[op.target]);
-  const valida = ctrl === iso || atWar(state, iso, ctrl);
-  for (const t of barcos) {
-    if (!t.cargo?.length) continue;
-    if (!libre(t)) continue;
-    if (t.pos !== op.cell) {
-      orderMove(state, t, op.cell); // se paró antes (retirada, ruta rota): otra vez
-      continue;
-    }
-    if (valida) disembark(state, t.id, op.target);
+  const enMar = tropa.filter(enElMar);
+  if (enMar.length) {
+    // La que paró a pelear con una flota en mitad del mar, otra vez a la playa
+    for (const u of enMar) if (libre(u)) orderMove(state, u, op.target);
+    return;
   }
-  if (barcos.every((t) => !t.cargo?.length)) enTierra(state, iso, op);
+  const enPlaya = tropa.filter((u) => u.pos === op.target);
+  if (enPlaya.length) enTierra(state, iso, op, enPlaya);
+  else terminar(state, iso); // todos de vuelta en tierra propia: no hubo desembarco
 }
 
 // Tropa ya en la playa. La operación pasa a vigilarla en vez de cerrarse, salvo
 // que no quede nadie —no hay cabeza que reforzar— o que esa fuera la última
 // oleada permitida.
-function enTierra(state, iso, op) {
-  const vivos = op.troops
-    .map((id) => state.units.find((u) => u.id === id && !u.dead))
-    .filter((u) => u && !u.embarked);
+function enTierra(state, iso, op, vivos) {
   if (!vivos.length || (op.wave || 1) >= C.AI_LANDING_WAVES) {
     terminar(state, iso);
     return;
@@ -421,7 +364,7 @@ function enTierra(state, iso, op) {
 function cabeza(state, iso, op, vis, P, battles) {
   const vivos = op.landed
     .map((id) => state.units.find((u) => u.id === id && !u.dead))
-    .filter((u) => u && !u.embarked);
+    .filter((u) => u && !aBordo(u));
   op.landed = vivos.map((u) => u.id);
   if (!vivos.length) { // barrida del mapa: ya no hay nada que reforzar
     terminar(state, iso);
@@ -432,10 +375,6 @@ function cabeza(state, iso, op, vis, P, battles) {
 
   const refuerzo = fuerzaDisponible(state, iso, battles, op.port).slice(0, C.AI_LANDING_MAX);
   if (refuerzo.length < C.AI_LANDING_MIN) return; // hoy no hay tropa suelta: se mira luego
-  const libresT = op.transports
-    .map((id) => state.units.find((u) => u.id === id && !u.dead))
-    .filter((u) => u && !u.cargo?.length).length;
-  if (!puedeTransportes(state, iso, Math.ceil(refuerzo.length / 3) - libresT)) return;
 
   op.wave = (op.wave || 1) + 1;
   op.phase = "reunir";
@@ -465,25 +404,18 @@ function amenaza(state, iso, op, vis, vivos) {
   return total;
 }
 
-// Vuelta a casa: a la costa PROPIA más cercana, no necesariamente al puerto de
-// salida (desembarcar en casa no exige puerto). Si ya hay una pegada, ahí mismo.
-function regresar(state, iso, op, barcos) {
-  for (const t of barcos) {
-    if (!t.cargo?.length || !libre(t)) continue;
-    const pegada = (S.edges.get(t.pos) || [])
-      .map((e) => e.to)
-      .find((pid) => controller(state.provinces[pid]) === iso);
-    if (pegada) {
-      disembark(state, t.id, pegada);
-      continue;
-    }
-    if (!t.home) t.home = costaPropiaCercana(state, iso, t.pos) || op.portCell;
-    if (!orderMove(state, t, t.home)) t.home = op.portCell;
+// Vuelta a casa de la tropa que sigue en el mar: a la costa PROPIA más cercana,
+// no necesariamente al puerto de salida (desembarcar en casa no exige puerto).
+function regresar(state, iso, op, tropa) {
+  for (const u of tropa) {
+    if (!enElMar(u)) continue;
+    // La que va de camino termina su tramo y se para: el siguiente chequeo la
+    // devuelve a casa desde donde esté
+    if (!libre(u)) { orderStop(state, u); continue; }
+    const casa = costaPropiaCercana(state, iso, u.pos);
+    if (!casa || !orderMove(state, u, casa)) orderMove(state, u, op.port);
   }
-  if (barcos.every((t) => !t.cargo?.length)) {
-    for (const t of barcos) delete t.home;
-    terminar(state, iso);
-  }
+  if (!tropa.some(enElMar)) terminar(state, iso);
 }
 
 function costaPropiaCercana(state, iso, cell) {
@@ -491,15 +423,15 @@ function costaPropiaCercana(state, iso, cell) {
   let km = Infinity;
   for (const p of coastalProvinces(state, iso)) {
     const d = dist(cell, p.id);
-    if (d < km) { km = d; mejor = seaCellOf(p.id); }
+    if (d < km) { km = d; mejor = p.id; }
   }
   return mejor;
 }
 
-function abortar(state, iso, op, barcos) {
-  if (barcos.some((t) => t.cargo?.length)) {
+function abortar(state, iso, op, tropa) {
+  if (tropa.some(enElMar)) {
     op.phase = "regresar";
-    regresar(state, iso, op, barcos);
+    regresar(state, iso, op, tropa);
     return;
   }
   terminar(state, iso);

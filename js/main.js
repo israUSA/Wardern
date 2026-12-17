@@ -1,10 +1,9 @@
 // Arranque, bucle principal e interacción (pan/zoom/selección/órdenes).
-import { initStatic, newGame, S, atWar, declareWar, makePeace, gameDay, unitDef , migrateHp } from "./engine/state.js";
+import { initStatic, newGame, S, atWar, declareWar, makePeace, gameDay, unitDef, migrateSealift, isNaval, controller } from "./engine/state.js";
 import { tick } from "./engine/sim.js";
 import { orderMove, orderStop, neutralBlocker, orderReturnToBase, carrierBerths, orderPatrol, orderAttack, airRangeInfo, canOverfly, orderBoard } from "./engine/movement.js";
 import { mergeUnits, mergeBlocker, detachUnit, dissolveFormation, formationMembers, formationLead, formationName } from "./engine/formations.js";
 import { startAnnex, startBuilding, startRecruit, startResearch, trade, disbandUnit } from "./engine/economy.js";
-import { embark, disembark } from "./engine/naval.js";
 import { launchMissile, strikeWeaponsFor } from "./engine/missiles.js";
 import { canShell, shellUnit, artilleryRange, shellDistance } from "./engine/artillery.js";
 import { fireAirWeapon, landOnCarrier, launchFromCarrier, isCarrierCapable, roeOf } from "./engine/air-combat.js";
@@ -20,7 +19,7 @@ let state = null;
 let renderer = null;
 let endShown = false;
 const ui = {
-  sel: null, hover: null, moveUnitId: null, moveIds: null, disembarkUnit: null,
+  sel: null, hover: null, moveUnitId: null, moveIds: null,
   strike: null, mode: "start", selCountry: null,
   // Selección de ficha en el mapa: la unidad concreta y la pila en la que va
   // (mismas unidades del mismo tipo apiladas en la celda) o, si no hay
@@ -172,7 +171,6 @@ const hooks = {
     ui.mode = "game";
     ui.sel = null;
     ui.moveUnitId = null;
-    ui.disembarkUnit = null;
     clearUnitSel();
     resetClock();
     UI.hideStart();
@@ -194,7 +192,7 @@ const hooks = {
       UI.showStart(false);
       return;
     }
-    state = s;
+    state = migrateSealift(s);
     const offline = await catchUpOffline(state);
     window.__wardern = state; // hook de QA/pruebas automatizadas
     window.__wardernUI = { ui, renderer }; // hook de QA: vista y selecciones
@@ -202,7 +200,6 @@ const hooks = {
     ui.mode = "game";
     ui.sel = null;
     ui.moveUnitId = null;
-    ui.disembarkUnit = null;
     clearUnitSel();
     resetClock();
     UI.hideStart();
@@ -223,13 +220,12 @@ const hooks = {
   async onImport(file) {
     try {
       const s = await Save.importGame(file);
-      state = s;
+      state = migrateSealift(s);
       const offline = await catchUpOffline(state);
       endShown = false;
       ui.mode = "game";
       ui.sel = null;
       ui.moveUnitId = null;
-      ui.disembarkUnit = null;
       clearUnitSel();
       resetClock();
       UI.hideStart();
@@ -256,7 +252,6 @@ const hooks = {
             ui.mode = "start";
             ui.sel = null;
             ui.moveUnitId = null;
-            ui.disembarkUnit = null;
             clearUnitSel();
             UI.showGame();
             UI.showStart(Save.hasSave());
@@ -438,15 +433,6 @@ const hooks = {
     const res = fireAirWeapon(state, ui.radarUnit, weaponId, targetId);
     UI.toast(res.msg);
     updateUI();
-  },
-  onEmbark(unitId) {
-    const res = embark(state, unitId);
-    UI.toast(res.msg);
-    updateUI();
-  },
-  onDisembarkMode(unitId) {
-    ui.disembarkUnit = unitId;
-    UI.toast("Haz clic en una provincia costera adyacente para desembarcar");
   },
   onStrike(unitId) {
     const u = state.units.find((x) => x.id === unitId && !x.dead);
@@ -705,6 +691,14 @@ function moveFailMsg(ids, pid) {
          Muévelo por etapas, saltando de base en base.`
       : `Fuera de alcance: ${r.km} km hasta ahí y el radio de combate es de ${r.radioKm} km.
          A otra base propia sí llegaría, hasta ${Math.round(r.radioKm * C.FERRY_MULT)} km.`;
+  }
+  // Tropa de tierra a otra costa: solo cruza el mar embarcándose en un puerto
+  // propio. Si no tiene ninguno, ese es el motivo, no "sin ruta".
+  const tierra = u && !unitDef(u.type)?.air && !isNaval(u.type) && !S.provinces.get(pid)?.isSea;
+  if (tierra && !S.provinceList.some((p) => !p.isSea && state.provinces[p.id]?.owner === u.owner &&
+      controller(state.provinces[p.id]) === u.owner && (state.provinces[p.id].buildings.puerto || 0) >= 1)) {
+    return `Sin ruta por tierra. Para cruzar el mar, la tropa se embarca en un puerto propio:
+            construye uno en tu costa.`;
   }
   if (!S.provinces.get(pid)?.isSea || !u || !unitDef(u.type)?.air) {
     return "Sin ruta hasta esa provincia";
@@ -996,7 +990,6 @@ function bindInput() {
       ui.moveUnitId = null;
       ui.moveIds = null;
       ui.orderKind = null;
-      ui.disembarkUnit = null;
       if (kind === "attack") tryOrderAttack(ids, renderer.pickUnit(e.clientX, e.clientY), pid);
       else if (pid) (kind === "patrol" ? tryOrderPatrol : tryOrderMove)(ids, pid);
       updateUI();
@@ -1008,17 +1001,6 @@ function bindInput() {
       ui.strike = null;
       if (pid) {
         const res = launchMissile(state, st.unitId, st.weaponId, pid);
-        UI.toast(res.msg);
-      }
-      updateUI();
-      return;
-    }
-
-    if (ui.disembarkUnit) {
-      const tid = ui.disembarkUnit;
-      ui.disembarkUnit = null;
-      if (pid) {
-        const res = disembark(state, tid, pid);
         UI.toast(res.msg);
       }
       updateUI();
@@ -1059,12 +1041,11 @@ function bindInput() {
   canvas.addEventListener("contextmenu", (e) => {
     e.preventDefault();
     // Con un modo de orden abierto, el clic derecho solo lo cancela
-    if (ui.moveUnitId || ui.strike || ui.disembarkUnit) {
+    if (ui.moveUnitId || ui.strike) {
       if (ui.strike) UI.toast("Lanzamiento de misil cancelado");
       ui.moveUnitId = null;
       ui.moveIds = null;
       ui.orderKind = null;
-      ui.disembarkUnit = null;
       ui.strike = null;
       updateUI();
       return;
@@ -1090,7 +1071,6 @@ function bindInput() {
       ui.moveUnitId = null;
       ui.moveIds = null;
       ui.orderKind = null;
-      ui.disembarkUnit = null;
       ui.strike = null;
       clearUnitSel();
       ui.sel = null;

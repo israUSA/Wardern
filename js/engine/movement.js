@@ -1,7 +1,8 @@
 // Movimiento: coste de aristas, pathfinding (Dijkstra) y avance por tick.
-// Reglas por clase de unidad: terrestre solo tierra · naval solo mar · aéreo todo (vuelo).
+// Reglas por clase de unidad: terrestre por tierra, y por mar solo embarcándose
+// en un puerto propio · naval solo mar · aéreo todo (vuelo).
 import * as C from "../data/constants.js";
-import { S, unitDef, isNaval, controller, atWar, log } from "./state.js";
+import { S, unitDef, isNaval, controller, atWar, log, aBordo } from "./state.js";
 // AIR_LOADOUTS se toma del módulo de DATOS, no de air-combat.js: ese importa
 // movement.js y la dependencia circular dejaría la tabla sin inicializar.
 import { CARRIER_CAPACITY, CARRIER_CAPABLE, AIR_LOADOUTS } from "../data/air-combat-data.js";
@@ -10,6 +11,12 @@ import { formationSpeedType } from "./formations.js";
 export function edgeMinutes(unitType, fromP, toP, strait) {
   const d = distKm([fromP.cx, fromP.cy], [toP.cx, toP.cy]);
   const u = unitDef(unitType);
+  // Tropa de tierra en un tramo de mar: va embarcada, a la velocidad del
+  // transporte y sin terreno. Subir a bordo en el puerto cuesta EMBARK_MINUTES.
+  if (u && !u.air && !isNaval(unitType) && (fromP.isSea || toP.isSea)) {
+    const embarque = !fromP.isSea && toP.isSea ? C.EMBARK_MINUTES : 0;
+    return (d / (C.SEALIFT_SPEED * C.MOVE_SPEED_MULT)) * 60 + embarque;
+  }
   const hours = d / ((u?.speed || 20) * C.MOVE_SPEED_MULT);
   const mult = u?.air
     ? 1 // los aéreos ignoran terreno y estrechos
@@ -32,11 +39,20 @@ function edgeInfo(fromId, toId) {
   return e || null;
 }
 
-function canEnter(state, unit, pid) {
+// `porMar`: la tropa de tierra puede embarcarse. Solo desde un puerto propio
+// (`from` es la provincia de la que sale); una vez en el mar, sigue por el mar.
+function canEnter(state, unit, pid, from = null, porMar = false) {
   const cell = S.provinces.get(pid);
   if (isNaval(unit.type)) return !!cell?.isSea;              // barcos: solo mar
   const def = unitDef(unit.type);
-  if (cell?.isSea) return !!def?.air;                        // el mar abierto no tiene dueño
+  if (cell?.isSea) {
+    if (def?.air) return true;                               // el mar abierto no tiene dueño
+    if (!porMar) return false;
+    const origen = S.provinces.get(from);
+    if (origen?.isSea) return true;                          // ya navegando
+    const ps = state.provinces[from];
+    return !!ps && controller(ps) === unit.owner && (ps.buildings?.puerto || 0) >= 1;
+  }
   // Territorio de otro país. Los aparatos que pueden sobrevolar —drones y
   // furtivos, ver canOverfly— entran sin permiso: nadie declara la guerra por
   // algo que no ha visto. Todo lo demás, tropa o aviación convencional,
@@ -172,26 +188,37 @@ export function findPath(state, unit, targetId) {
   const start = unit.pos;
   if (start === targetId) return null;
   if (!S.provinces.has(targetId)) return null;
+  // Tropa de tierra: primero por tierra, y solo si no hay camino, por mar. Así
+  // la búsqueda por el océano (miles de celdas) solo se paga cuando hace falta,
+  // y nadie se embarca para ir a la provincia de al lado. La que ya navega solo
+  // tiene el mar.
+  const def = unitDef(unit.type);
+  const tierra = def && !def.air && !isNaval(unit.type);
+  if (tierra && !aBordo(unit)) return dijkstra(state, unit, targetId, false) || dijkstra(state, unit, targetId, true);
+  return dijkstra(state, unit, targetId, tierra);
+}
 
+function dijkstra(state, unit, targetId, porMar) {
+  const start = unit.pos;
   const dist = new Map([[start, 0]]);
   const prev = new Map();
   const visited = new Set();
-  const pq = [[0, start]];
+  const pq = new Monticulo();
+  pq.push(0, start);
 
-  while (pq.length) {
-    pq.sort((a, b) => a[0] - b[0]);
-    const [d, cur] = pq.shift();
+  while (pq.size) {
+    const [d, cur] = pq.pop();
     if (visited.has(cur)) continue;
     visited.add(cur);
     if (cur === targetId) break;
     for (const e of S.edges.get(cur) || []) {
       if (visited.has(e.to)) continue;
-      if (!canEnter(state, unit, e.to)) continue;
+      if (!canEnter(state, unit, e.to, cur, porMar)) continue;
       const nd = d + edgeMinutes(unit.type, S.provinces.get(cur), S.provinces.get(e.to), e.strait);
       if (nd < (dist.get(e.to) ?? Infinity)) {
         dist.set(e.to, nd);
         prev.set(e.to, cur);
-        pq.push([nd, e.to]);
+        pq.push(nd, e.to);
       }
     }
   }
@@ -204,6 +231,44 @@ export function findPath(state, unit, targetId) {
     cur = prev.get(cur);
   }
   return path;
+}
+
+// Cola de prioridad mínima (montículo binario). Antes era un array reordenado
+// entero en cada paso: con el mar abierto a la tropa, una búsqueda que cruza el
+// océano visita miles de celdas y eso pasaba a ser cuadrático.
+class Monticulo {
+  constructor() { this.a = []; }
+  get size() { return this.a.length; }
+  push(k, v) {
+    const a = this.a;
+    a.push([k, v]);
+    let i = a.length - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (a[p][0] <= a[i][0]) break;
+      [a[p], a[i]] = [a[i], a[p]];
+      i = p;
+    }
+  }
+  pop() {
+    const a = this.a;
+    const top = a[0];
+    const last = a.pop();
+    if (a.length) {
+      a[0] = last;
+      let i = 0;
+      for (;;) {
+        const l = 2 * i + 1, r = l + 1;
+        let m = i;
+        if (l < a.length && a[l][0] < a[m][0]) m = l;
+        if (r < a.length && a[r][0] < a[m][0]) m = r;
+        if (m === i) break;
+        [a[m], a[i]] = [a[i], a[m]];
+        i = m;
+      }
+    }
+    return top;
+  }
 }
 
 // Portaviones propios con plaza libre en `pid` donde ESTA aeronave puede apontar.
@@ -578,7 +643,7 @@ export function tickMovement(state, dt) {
         u.path = [];
         continue;
       }
-      if (u.path.length) u.edgeLeft = startEdgeFor(state, u, u.path[0]);
+      if (u.path.length) siguienteTramo(state, u);
       else if (unitDef(u.type)?.air) landIfCarrier(state, u);
       continue;
     }
@@ -590,7 +655,19 @@ export function tickMovement(state, dt) {
       // mis columnas le pasaban por al lado sin pegar un tiro.
       u.path = [];
     } else if (u.path.length) {
-      u.edgeLeft = startEdgeFor(state, u, u.path[0]);
+      siguienteTramo(state, u);
     }
   }
+}
+
+// La ruta se calculó al dar la orden, y el mundo cambia por el camino: si la
+// paz se firma mientras la tropa navega hacia la costa enemiga, seguir la ruta
+// la haría desembarcar en un país neutral. Cada tramo se revalida al empezarlo;
+// si ya no se puede entrar, la unidad se para donde está.
+function siguienteTramo(state, u) {
+  if (!canEnter(state, u, u.path[0], u.pos, true)) {
+    u.path = [];
+    return;
+  }
+  u.edgeLeft = startEdgeFor(state, u, u.path[0]);
 }

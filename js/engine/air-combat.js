@@ -5,7 +5,7 @@
 // PROVINCIA con munición infinita y cooldown; este gasta misiles de una carga
 // finita y apunta a una unidad. Los vuelos se meten en el MISMO `state.missiles`
 // (marcados con `air: true`) para que el render y el tick de vuelo sean únicos.
-import { S, unitDef, controller, atWar, distKm, log, visibleProvinces, hpFrac, maxHp, intelFor } from "./state.js";
+import { S, unitDef, controller, atWar, distKm, log, visibleProvinces, hpFrac, maxHp, intelFor, combatDef } from "./state.js";
 import { vetLevel } from "./combat.js";
 import { canAfford, pay } from "./economy.js";
 import { carrierBerths, orderPatrol } from "./movement.js";
@@ -183,7 +183,7 @@ export function groundContacts(state, u) {
 function targetEvasion(t) {
   const L = AIR_LOADOUTS[t.type];
   if (L) return L.evasion;
-  const cat = unitDef(t.type)?.category || t.type;
+  const cat = combatDef(t)?.category || t.type;
   return GROUND_EVASION[cat] ?? 0.15;
 }
 
@@ -216,7 +216,9 @@ export function weaponCanTarget(w, target) {
     return air ? null : `${w.nombre} es aire-aire: no ataca blancos de superficie`;
   }
   if (air) return `${w.nombre} es aire-suelo: no ataca aeronaves`;
-  const cat = unitDef(target.type)?.category || target.type;
+  // La tropa embarcada es un transporte a efectos de blanco: el Harpoon la
+  // hunde, el Maverick contra blindados en tierra no le hace nada en el mar
+  const cat = combatDef(target)?.category || target.type;
   if (!w.clases?.includes(cat)) {
     return `${w.nombre} no sirve contra ${cat} (solo ${w.clases?.join(", ")})`;
   }
@@ -333,7 +335,7 @@ function samReaction(state, shooter) {
     if (!atWar(state, shooter.owner, e.owner)) continue;
     const p = S.provinces.get(e.pos);
     if (!p) continue;
-    const cat = unitDef(e.type)?.category || e.type;
+    const cat = combatDef(e)?.category || e.type; // un antiaéreo embarcado no dispara
     let R, pk, dmg;
     if (cat === "antiaereo") {
       R = (SAM_RANGE_KM[e.type] ?? SAM_RANGE_KM.antiaereo) * AIR_RANGE_SCALE;

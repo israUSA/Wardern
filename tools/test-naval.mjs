@@ -23,12 +23,14 @@
 // Sale con código 1 si alguna aserción obligatoria falla.
 // =====================================================================
 import * as C from "../js/data/constants.js";
-import { NAVAL_UNITS, NAVAL_CATEGORIES } from "../js/data/naval-data.js";
+import { NAVAL_UNITS, NAVAL_CATEGORIES, SEALIFT_CATEGORY } from "../js/data/naval-data.js";
 import { NAVAL_AA, AIR_WEAPONS, AIR_LOADOUTS } from "../js/data/air-combat-data.js";
 import { unitDef } from "../js/engine/state.js";
 import { navalAA, navalAAPk } from "../js/engine/air-combat.js";
 
-const CLASES = NAVAL_CATEGORIES.map((c) => c.id);
+// El transporte ya no se recluta, pero sus fichas siguen: son el perfil con el
+// que pelea la tropa embarcada, y su balance se comprueba igual que el resto.
+const CLASES = [...NAVAL_CATEGORIES, SEALIFT_CATEGORY].map((c) => c.id);
 const SUPERFICIE = ["corbeta", "fragata", "destructor", "portaviones", "transporte"];
 const id = (doc, tier, cat) => `${doc}-${tier}-${cat}`;
 
@@ -550,21 +552,18 @@ section("[7] IA naval (js/engine/ai-naval.js, docs/IA.md §Marina)");
     check("una costa enemiga fuera de su radio de maniobra no le hace zarpar",
       mio.path.length === 0, `desde ${costaMex}: ruta de ${mio.path.length} celdas`);
   }
-  // --- un desembarco en marcha manda sobre el programa naval ---
+  // --- el transporte ya no se recluta ---
   {
+    const { availableVariants } = await import("../js/engine/state.js");
     const st = newGame("GRL");
     rico(st, "MEX");
-    const p = conPuerto(st, "MEX"); // su único puerto
+    conPuerto(st, "MEX");
     const P2 = siempre(PERSONALITIES.almirante);
-    st.countries.MEX.aiLanding = { phase: "reunir", port: p.id, troops: [], transports: [] };
-    let n = 0;
-    for (let i = 0; i < 20; i++) if (AN.aiNavalRecruit(st, "MEX", P2, 30)) n++;
-    check("mientras un desembarco reúne, no se ocupan las gradas de SU puerto",
-      n === 0 && enGrada(st).length === 0, `${n} barcos, ${enGrada(st).length} en grada`);
-    // Ya navegando, el puerto vuelve a ser suyo
-    st.countries.MEX.aiLanding.phase = "navegar";
-    check("con la operación ya navegando, el puerto vuelve al programa naval",
-      AN.aiNavalRecruit(st, "MEX", P2, 30), `en grada: ${enGrada(st).map((r) => r.type).join(",")}`);
+    for (let i = 0; i < 20; i++) AN.aiNavalRecruit(st, "MEX", P2, 30);
+    const transportes = enGrada(st).filter((r) => unitDef(r.type)?.category === "transporte").length;
+    check("el transporte ya no se recluta: ni lo ofrece la lista ni lo pide el almirante",
+      availableVariants(st, "MEX", "transporte").length === 0 && !NAVAL_CATEGORIES.some((c) => c.id === "transporte") && transportes === 0,
+      `${availableVariants(st, "MEX", "transporte").length} variantes · ${transportes} en grada`);
   }
   {
     const st = newGame("GRL");
@@ -586,7 +585,9 @@ section("[8] Desembarcos de la IA (js/engine/ai-landing.js, docs/IA.md §Desemba
     await import("../js/engine/state.js");
   const { PERSONALITIES } = await import("../js/data/personalities-data.js");
   const AL = await import("../js/engine/ai-landing.js");
-  const { embark } = await import("../js/engine/naval.js");
+  const { orderMove } = await import("../js/engine/movement.js");
+  const { aBordo, combatDef, hpFrac, migrateSealift } = await import("../js/engine/state.js");
+  const { tickCombat } = await import("../js/engine/combat.js");
   const { battleSet } = await import("../js/engine/combat.js");
   const { aiTickAll } = await import("../js/engine/ai.js");
   const { tick } = await import("../js/engine/sim.js");
@@ -699,18 +700,59 @@ section("[8] Desembarcos de la IA (js/engine/ai-landing.js, docs/IA.md §Desemba
       `${AL.seaNeighbors(st, "USA").length} países al alcance`);
   }
 
-  // --- embarcar solo a la fuerza elegida ---
+  // --- la tropa se embarca sola (docs/NAVAL.md §Mecánicas, punto 5) ---
   {
+    const st = base();
+    declareWar(st, "USA", "VEN");
+    const inf = spawnUnit(st, "USA", "occ-1-infanteria", "usa-florida");
+    const sinPuerto = orderMove(st, inf, "ven-distrito-capital");
+    st.provinces["usa-florida"].buildings.puerto = 1;
+    const conPuertoOk = orderMove(st, inf, "ven-distrito-capital");
+    const mar = inf.path.filter((p) => S.provinces.get(p)?.isSea).length;
+    check("sin puerto propio la tropa no sale al mar; con él, se embarca sola",
+      !sinPuerto && conPuertoOk && mar > 0 && inf.path.at(-1) === "ven-distrito-capital",
+      `sin puerto ${sinPuerto} · con puerto ${conPuertoOk}, ${mar} celdas de mar`);
+  }
+  {
+    // Por tierra cuando hay camino: nadie se embarca para ir al lado
+    const st = conFlorida(base());
+    const inf = spawnUnit(st, "USA", "occ-1-infanteria", "usa-florida");
+    orderMove(st, inf, "usa-alabama");
+    check("con camino por tierra no se embarca aunque tenga puerto",
+      inf.path.length > 0 && inf.path.every((p) => !S.provinces.get(p)?.isSea), inf.path.join(">"));
+  }
+  {
+    const st = conFlorida(base());
+    const carro = spawnUnit(st, "USA", "occ-2-mbt", AL.seaCellOf("usa-florida"));
+    check("en el mar pelea como el transporte de su doctrina y su nivel",
+      aBordo(carro) && combatDef(carro)?.id === "occ-2-transporte", `${combatDef(carro)?.id}`);
+  }
+  {
+    // Vulnerable: un destructor la destroza en el mar, donde en tierra el
+    // fusilero no le habría importado. 12 h de combate en la misma celda.
+    const st = conFlorida(base());
+    declareWar(st, "USA", "VEN");
+    const celda = AL.seaCellOf("usa-florida");
+    const inf = spawnUnit(st, "USA", "occ-1-infanteria", celda);
+    const dd = spawnUnit(st, "VEN", "ori-1-destructor", celda);
+    for (let i = 0; i < 72 && st.units.includes(inf) && !inf.edgeLeft; i++) tickCombat(st, 10);
+    const hundida = !st.units.includes(inf);
+    check("en el mar la tropa es un blanco: un destructor la hunde o la echa",
+      (hundida || !!inf.edgeLeft) && hpFrac(dd) > 0.9,
+      hundida ? `hundida · destructor al ${Math.round(hpFrac(dd) * 100)} %`
+        : `se retira con ${Math.round(hpFrac(inf) * 100)} % · destructor al ${Math.round(hpFrac(dd) * 100)} %`);
+  }
+  {
+    // Partida guardada con un transporte cargado: la carga sigue navegando sola
     const st = conFlorida(base());
     const celda = AL.seaCellOf("usa-florida");
     const t = spawnUnit(st, "USA", "occ-1-transporte", celda);
-    const elegida = spawnUnit(st, "USA", "occ-1-mbt", "usa-florida");
-    const guarnicion = st.units.filter((u) => u.pos === "usa-florida" && u.owner === "USA" && u !== elegida);
-    spawnUnit(st, "USA", "occ-1-infanteria", "usa-florida");
-    embark(st, t.id, new Set([elegida.id]));
-    check("embarcar con lista solo sube a esas unidades, no a la guarnición",
-      t.cargo?.length === 1 && elegida.embarked === t.id && guarnicion.every((u) => !u.embarked),
-      `a bordo ${t.cargo?.length}`);
+    const a = spawnUnit(st, "USA", "occ-1-mbt", "usa-florida");
+    Object.assign(a, { embarked: t.id });
+    t.cargo = [a.id];
+    migrateSealift(st);
+    check("una partida vieja con transporte cargado: la carga queda navegando y el buque desaparece",
+      !st.units.includes(t) && !a.embarked && a.pos === celda && aBordo(a), `tropa en ${a.pos}`);
   }
 
   // --- la guerra en tierra no se lleva la fuerza reservada ---
@@ -742,11 +784,11 @@ section("[8] Desembarcos de la IA (js/engine/ai-landing.js, docs/IA.md §Desemba
       if (st.units.some((u) => u.owner === "USA" && !u.embarked && S.provinces.get(u.pos)?.country === "VEN")) horas = (t + 1) / 2;
     }
     const enVen = st.units.filter((u) => u.owner === "USA" && !u.embarked && S.provinces.get(u.pos)?.country === "VEN");
-    check("EEUU contra Venezuela: construye transporte, embarca, navega y desembarca en menos de 6 días",
+    check("EEUU contra Venezuela: reúne, se embarca sola, navega y desembarca en menos de 6 días",
       horas !== null && enVen.every((u) => op0.troops.includes(u.id)),
       horas !== null ? `${enVen.length} unidades en ${enVen[0].pos} a las ${horas} h` : "no desembarcó");
     const transportes = st.units.filter((u) => u.owner === "USA" && (unitDef(u.type)?.capacity || 0) > 0 && !inicial.has(u.id));
-    check("el transporte lo construyó para la operación", transportes.length >= 1, `${transportes.length} nuevo(s)`);
+    check("sin comprar ningún transporte", transportes.length === 0, `${transportes.length} nuevo(s)`);
   }
 
   // --- segunda oleada y cabeza de playa ---
@@ -756,11 +798,10 @@ section("[8] Desembarcos de la IA (js/engine/ai-landing.js, docs/IA.md §Desemba
     const st = conFlorida(base(pers));
     declareWar(st, "USA", "JAM");
     const celda = AL.seaCellOf("jam-jamaica");
-    const t = spawnUnit(st, "USA", "occ-1-transporte", AL.seaCellOf("usa-florida"));
     const op = {
       phase: "cabeza", enemy: "JAM", target: "jam-jamaica", cell: celda,
       port: "usa-florida", portCell: AL.seaCellOf("usa-florida"),
-      troops: [], landed: [], transports: [t.id], started: st.time, beachAt: st.time, wave: 1,
+      troops: [], landed: [], started: st.time, beachAt: st.time, wave: 1,
     };
     st.countries.USA.aiLanding = op;
     return { st, op };
@@ -798,10 +839,8 @@ section("[8] Desembarcos de la IA (js/engine/ai-landing.js, docs/IA.md §Desemba
   {
     // Al desembarcar NO se cierra la operación: pasa a vigilar la cabeza
     const { st, op } = enJamaica();
-    const tropa = [0, 1].map(() => spawnUnit(st, "USA", "occ-1-mbt", "usa-florida"));
-    const t = st.units.find((u) => u.id === op.transports[0]);
-    embark(st, t.id, new Set(tropa.map((u) => u.id)));
-    t.pos = op.cell; // travesía hecha: el barco ya está sobre la playa
+    // travesía hecha: la tropa ya ha pisado la playa
+    const tropa = [0, 1].map(() => spawnUnit(st, "USA", "occ-1-mbt", "jam-jamaica"));
     Object.assign(op, { phase: "navegar", troops: tropa.map((u) => u.id), landed: undefined });
     st.time += 1;
     avanzar(st);
@@ -813,10 +852,7 @@ section("[8] Desembarcos de la IA (js/engine/ai-landing.js, docs/IA.md §Desemba
   {
     // Y con la última oleada permitida ya gastada, sí se cierra
     const { st, op } = enJamaica();
-    const tropa = [0, 1].map(() => spawnUnit(st, "USA", "occ-1-mbt", "usa-florida"));
-    const t = st.units.find((u) => u.id === op.transports[0]);
-    embark(st, t.id, new Set(tropa.map((u) => u.id)));
-    t.pos = op.cell;
+    const tropa = [0, 1].map(() => spawnUnit(st, "USA", "occ-1-mbt", "jam-jamaica"));
     Object.assign(op, { phase: "navegar", troops: tropa.map((u) => u.id), landed: undefined, wave: C.AI_LANDING_WAVES });
     st.time += 1;
     avanzar(st);
@@ -830,13 +866,12 @@ section("[8] Desembarcos de la IA (js/engine/ai-landing.js, docs/IA.md §Desemba
     const st = conFlorida(base());
     declareWar(st, "USA", "VEN");
     const celda = AL.seaCellOf("usa-florida");
-    const t = spawnUnit(st, "USA", "occ-1-transporte", celda);
     const tropa = [spawnUnit(st, "USA", "occ-1-mbt", "usa-florida"), spawnUnit(st, "USA", "occ-1-mbt", "usa-florida")];
-    embark(st, t.id, new Set(tropa.map((u) => u.id)));
+    for (const u of tropa) orderMove(st, u, "ven-zulia");
     const destino = AL.seaCellOf("ven-zulia");
     st.countries.USA.aiLanding = {
       phase: "navegar", enemy: "VEN", target: "ven-zulia", cell: destino,
-      port: "usa-florida", portCell: celda, troops: tropa.map((u) => u.id), transports: [t.id], started: st.time,
+      port: "usa-florida", portCell: celda, troops: tropa.map((u) => u.id), started: st.time,
     };
     tick(st, 30);
     for (let i = 0; i < 20; i++) tick(st, 30); // ya en camino
@@ -845,7 +880,7 @@ section("[8] Desembarcos de la IA (js/engine/ai-landing.js, docs/IA.md §Desemba
     // Vuelve a la costa PROPIA más cercana, que no tiene por qué ser el puerto
     // de salida (a medio camino de Venezuela suele ser Puerto Rico).
     check("si llega la paz a medio camino, vuelve y desembarca en territorio propio",
-      !st.countries.USA.aiLanding && tropa.every((u) => !u.embarked && st.provinces[u.pos]?.owner === "USA"),
+      !st.countries.USA.aiLanding && tropa.every((u) => !aBordo(u) && st.provinces[u.pos]?.owner === "USA"),
       `operación ${st.countries.USA.aiLanding?.phase ?? "cerrada"} · tropa en ${tropa.map((u) => u.pos).join(",")}`);
   }
 }

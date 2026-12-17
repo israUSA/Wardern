@@ -12,9 +12,8 @@
 // persigue a los barcos que ve. Como las celdas de mar son pequeñas, eso casi
 // siempre significa barcos pegados a su costa o a su propia flota.
 //
-// Lo que NO hace: desembarcos. Los transportes existen, pero una invasión
-// anfibia bien hecha (embarcar, escoltar, elegir playa, desembarcar con
-// superioridad) es otra IA entera; hasta entonces no se reclutan.
+// Lo que NO hace: desembarcos, que van en ai-landing.js. Y no hay transportes
+// que reclutar: la tropa se embarca sola en su puerto (docs/NAVAL.md §Mecánicas, punto 5).
 import * as C from "../data/constants.js";
 import { NAVAL_UNITS } from "../data/naval-data.js";
 import { S, unitDef, isNaval, controller, atWar, hpFrac, distKm } from "./state.js";
@@ -89,15 +88,7 @@ function navalQueued(state, iso) {
 export function aiNavalRecruit(state, iso, P, ownCount) {
   if (!P.navy || Math.random() >= P.navy) return false;
   if (navalUnitsOf(state, iso).length + navalQueued(state, iso) >= fleetCap(state, iso, P, ownCount)) return false;
-  // Un desembarco en marcha manda sobre el programa naval: mientras reúne la
-  // fuerza, las gradas de SU puerto son para el transporte. Llenárselas de
-  // corbetas era lo que dejaba la operación sin barco hasta que caducaba
-  // (medido: 16 días, 1 operación planeada, 0 ejecutadas; Colombia esperando en
-  // el puerto con dos corbetas en grada).
-  const op = state.countries[iso].aiLanding;
-  const reservado = op?.phase === "reunir" ? op.port : null;
   const puerto = coastalProvinces(state, iso).find((p) => {
-    if (p.id === reservado) return false;
     const ps = state.provinces[p.id];
     return ps.buildings.puerto > 0 && (ps.recruits?.length || 0) < C.RECRUIT_SLOTS;
   });

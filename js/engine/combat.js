@@ -1,6 +1,6 @@
 // Combate: batallas por provincia, daño, moral, veteranía, retiradas, captura y eliminación.
 import * as C from "../data/constants.js";
-import { S, unitDef, controller, atWar, log, checkElimination, hpFrac, maxHp } from "./state.js";
+import { S, unitDef, controller, atWar, log, checkElimination, hpFrac, maxHp, combatDef, aBordo } from "./state.js";
 import { edgeMinutes } from "./movement.js";
 import { MISSILES } from "../data/missiles-data.js";
 
@@ -86,7 +86,8 @@ export function tickCombat(state, dt) {
       let enemies = fighting.filter((e) => e.owner !== u.owner && atWar(state, u.owner, e.owner) && !dead.has(e.id));
       if (!enemies.length) continue;
 
-      const A = unitDef(u.type);
+      // combatDef: la tropa embarcada pelea como el transporte que la lleva
+      const A = combatDef(u);
       // ESCUDO DE RETAGUARDIA. Mientras a un país le quede UNA sola unidad de
       // primera línea en pie, su apoyo —artillería y antiaéreos— solo recibe la
       // parte REAR_COVER_DMG del fuego terrestre que le cae encima: está detrás
@@ -108,7 +109,7 @@ export function tickCombat(state, dt) {
       //     una salva de artillería (esa va por missiles.js y no pasa por aquí).
       //     El bombardero y el contrabatería van justo a por la retaguardia, y
       //     esos dos contadores se mantienen enteros.
-      const tapaFrente = !A.air && !isNaval(u.type)
+      const tapaFrente = !A.air && !isNaval(u.type) && !aBordo(u)
         ? new Set(enemies.filter((e) => !esRetaguardia(e.type)).map((e) => e.owner))
         : null;
 
@@ -119,9 +120,9 @@ export function tickCombat(state, dt) {
       if (Math.random() < 0.65) {
         target = enemies.reduce(
           (best, e) => {
-            const ae = unitDef(e.type)?.category || e.type;
-            const ab = unitDef(best.type)?.category || best.type;
-            return ((unitDef(u.type)?.attack[ae] || 0) > (unitDef(u.type)?.attack[ab] || 0) ? e : best);
+            const ae = combatDef(e)?.category || e.type;
+            const ab = combatDef(best)?.category || best.type;
+            return ((A.attack[ae] || 0) > (A.attack[ab] || 0) ? e : best);
           },
           enemies[0]
         );
@@ -129,7 +130,7 @@ export function tickCombat(state, dt) {
         target = enemies[Math.floor(Math.random() * enemies.length)];
       }
 
-      const T = unitDef(target.type);
+      const T = combatDef(target);
       const atkKey = A.category || u.type;
       const tgtKey = T.category || target.type;
       const atkPen = A.terrainAtkPenalty?.[prov.terrain] ?? 1;
@@ -162,7 +163,7 @@ export function tickCombat(state, dt) {
         vetA *
         C.COMBAT_SCALE;
       dmg *= C.DEF_SOFTENER / (C.DEF_SOFTENER + defVal);
-      if (tapaFrente?.has(target.owner) && esRetaguardia(target.type)) dmg *= C.REAR_COVER_DMG;
+      if (tapaFrente?.has(target.owner) && esRetaguardia(target.type) && !aBordo(target)) dmg *= C.REAR_COVER_DMG;
       // El daño va por TIEMPO DE JUEGO, no por tick. Antes era por tick: el
       // combate corría a 4 rondas por segundo real pasara lo que pasara con el
       // reloj, así que cada vez que se tocaba MINUTES_PER_TICK_BASE el combate
@@ -238,23 +239,7 @@ export function tickCombat(state, dt) {
     }
   }
 
-  if (dead.size) {
-    // El hundimiento de un transporte se lleva su carga
-    for (const u of [...dead].map((id) => state.units.find((x) => x.id === id))) {
-      if (u && u.cargo?.length) {
-        for (const cid of u.cargo) {
-          const c = state.units.find((x) => x.id === cid);
-          if (c) {
-            c.dead = true;
-            dead.add(c.id);
-            state.stats.lost[c.owner] = (state.stats.lost[c.owner] || 0) + 1;
-          }
-        }
-        u.cargo = [];
-      }
-    }
-    state.units = state.units.filter((u) => !dead.has(u.id));
-  }
+  if (dead.size) state.units = state.units.filter((u) => !dead.has(u.id));
 
   // Captura de provincias (nunca en el mar)
   for (const [pid, units] of byProv) {
@@ -283,11 +268,14 @@ function captureProvince(state, pid, iso) {
 }
 
 function retreatDest(state, u, pid) {
+  const embarcada = aBordo(u);
   const opts = (S.edges.get(pid) || [])
     .map((e) => S.provinces.get(e.to))
     .filter((p) => {
       if (p.isSea) return isNavalLike(u);
       const ctrl = controller(state.provinces[p.id]);
+      // Embarcada, solo se retira a su costa: huir a la playa enemiga no es huir
+      if (embarcada) return ctrl === u.owner;
       // retirada solo a territorio propio o enemigo (nunca a neutrales)
       return ctrl === u.owner || atWar(state, u.owner, ctrl);
     });
@@ -302,5 +290,5 @@ function retreatDest(state, u, pid) {
 
 import { isNaval } from "./state.js";
 function isNavalLike(u) {
-  return isNaval(u.type);
+  return isNaval(u.type) || aBordo(u);
 }

@@ -21,6 +21,27 @@ export function isNaval(type) {
   return NAVAL_IDS.has(type);
 }
 
+// ¿Es tropa de tierra cruzando el mar por su cuenta? Ya no hay transportes que
+// comprar: la tropa que sale de un puerto propio se embarca sola y navega hasta
+// la otra costa (docs/NAVAL.md §Mecánicas, punto 5). Mientras está en una celda de mar
+// es un blanco naval como cualquier otro.
+export function aBordo(u) {
+  if (!u || u.embarked || isNaval(u.type)) return false;
+  const d = unitDef(u.type);
+  return !!d && !d.air && !!S.provinces.get(u.pos)?.isSea;
+}
+
+// Ficha con la que PELEA una unidad: la suya, salvo la tropa embarcada, que
+// pelea como el transporte de su doctrina y su nivel (ataque casi nulo, defensa
+// de buque de carga). Así la hunden barcos, submarinos, aviones y misiles
+// antibuque con las mismas tablas que ya tenían para el transporte.
+export function combatDef(u) {
+  if (!aBordo(u)) return unitDef(u.type);
+  const d = unitDef(u.type);
+  const doc = d.doctrine === "oriental" ? "ori" : "occ";
+  return unitDef(`${doc}-${Math.min(Math.max(d.tier ?? 1, 1), 3)}-transporte`) || unitDef("occ-1-transporte");
+}
+
 // Variante por categoría disponible para un país (mayor tier desbloqueado con preferencia).
 // `!u.legacy`: las ids planas legacy solo existen para cargar partidas viejas (unitDef),
 // nunca se ofrecen como reclutables — las variantes doctrine×tier las sustituyen.
@@ -519,6 +540,28 @@ export function migrateHp(state) {
     u.hp = Math.max(1, Math.round(maxHp(u.type) * frac));
   }
   state.hpScaled = true;
+  return state;
+}
+
+// Partidas guardadas con transportes (antes de que la tropa se embarcara sola):
+// la carga pasa a navegar por su cuenta en la celda donde estaba el buque, y el
+// buque desaparece. Idempotente: una partida sin transportes no cambia.
+export function migrateSealift(state) {
+  if (!state?.units) return state;
+  const transportes = state.units.filter((u) => unitDef(u.type)?.category === "transporte");
+  if (!transportes.length) return state;
+  const fuera = new Set(transportes.map((t) => t.id));
+  for (const t of transportes) {
+    for (const u of state.units) {
+      if (u.embarked !== t.id) continue;
+      Object.assign(u, { embarked: null, pos: t.pos, path: [], edgeLeft: null, task: null, battleMinutes: 0 });
+    }
+  }
+  state.units = state.units.filter((u) => !fuera.has(u.id));
+  for (const iso in state.countries || {}) {
+    const op = state.countries[iso].aiLanding;
+    if (op) op.transports = [];
+  }
   return state;
 }
 

@@ -27,8 +27,12 @@ export const NAVAL_CATEGORIES = [
   { id: "destructor", name: "Destructor" },
   { id: "submarino", name: "Submarino" },
   { id: "portaviones", name: "Portaviones" },
-  { id: "transporte", name: "Transporte" },
 ];
+// El transporte ya no se recluta: la tropa se embarca sola en su puerto (docs/
+// NAVAL.md §Mecánicas, punto 5). Sus fichas siguen abajo, marcadas `legacy`, porque son
+// el perfil con el que pelea la tropa mientras cruza el mar (combatDef) y para
+// cargar partidas viejas.
+export const SEALIFT_CATEGORY = { id: "transporte", name: "Transporte" };
 export const NAVAL_UNITS = {
   "occ-1-corbeta": {
     id: "occ-1-corbeta", doctrine: "occidental", tier: 1, category: "corbeta",
@@ -71,7 +75,7 @@ export const NAVAL_UNITS = {
     defense: { infanteria: 8, motorizada: 8, mbt: 8, cazatanques: 8, artilleria: 8, antiaereo: 7, caza: 9, bombardero: 9, helicoptero: 9, drone: 11, corbeta: 14, fragata: 13, destructor: 12, submarino: 6, portaviones: 11, transporte: 14 },
   },
   "occ-1-transporte": {
-    id: "occ-1-transporte", doctrine: "occidental", tier: 1, category: "transporte",
+    id: "occ-1-transporte", doctrine: "occidental", tier: 1, category: "transporte", legacy: true,
     name: "USS Newport", icon: "transporte",
     cost: { money: 42000, supplies: 4200, manpower: 850, fuel: 10500 },
     buildHours: 54, hp: 147, speed: 47, minPortLevel: 1, capacity: 3,
@@ -119,7 +123,7 @@ export const NAVAL_UNITS = {
     defense: { infanteria: 9, motorizada: 9, mbt: 9, cazatanques: 9, artilleria: 9, antiaereo: 8, caza: 10, bombardero: 10, helicoptero: 10, drone: 12, corbeta: 15, fragata: 14, destructor: 13, submarino: 7, portaviones: 12, transporte: 16 },
   },
   "occ-2-transporte": {
-    id: "occ-2-transporte", doctrine: "occidental", tier: 2, category: "transporte",
+    id: "occ-2-transporte", doctrine: "occidental", tier: 2, category: "transporte", legacy: true,
     name: "USS Whidbey Island", icon: "transporte",
     cost: { money: 60000, supplies: 6000, manpower: 1200, fuel: 15000 },
     buildHours: 60, hp: 163, speed: 47, minPortLevel: 2, capacity: 3,
@@ -167,7 +171,7 @@ export const NAVAL_UNITS = {
     defense: { infanteria: 11, motorizada: 11, mbt: 11, cazatanques: 11, artilleria: 11, antiaereo: 10, caza: 13, bombardero: 13, helicoptero: 13, drone: 15, corbeta: 19, fragata: 18, destructor: 16, submarino: 9, portaviones: 15, transporte: 20 },
   },
   "occ-3-transporte": {
-    id: "occ-3-transporte", doctrine: "occidental", tier: 3, category: "transporte",
+    id: "occ-3-transporte", doctrine: "occidental", tier: 3, category: "transporte", legacy: true,
     name: "USS San Antonio", icon: "transporte",
     cost: { money: 90000, supplies: 9000, manpower: 1800, fuel: 22500 },
     buildHours: 72, hp: 188, speed: 47, minPortLevel: 3, capacity: 3,
@@ -215,7 +219,7 @@ export const NAVAL_UNITS = {
     defense: { infanteria: 8, motorizada: 8, mbt: 8, cazatanques: 8, artilleria: 8, antiaereo: 7, caza: 9, bombardero: 9, helicoptero: 9, drone: 11, corbeta: 14, fragata: 13, destructor: 12, submarino: 5, portaviones: 11, transporte: 14 },
   },
   "ori-1-transporte": {
-    id: "ori-1-transporte", doctrine: "oriental", tier: 1, category: "transporte",
+    id: "ori-1-transporte", doctrine: "oriental", tier: 1, category: "transporte", legacy: true,
     name: "Alligator (Proy. 1171)", icon: "transporte",
     cost: { money: 42000, supplies: 4200, manpower: 850, fuel: 10500 },
     buildHours: 54, hp: 144, speed: 44, minPortLevel: 1, capacity: 3,
@@ -263,7 +267,7 @@ export const NAVAL_UNITS = {
     defense: { infanteria: 9, motorizada: 9, mbt: 9, cazatanques: 9, artilleria: 9, antiaereo: 8, caza: 10, bombardero: 10, helicoptero: 10, drone: 12, corbeta: 15, fragata: 14, destructor: 13, submarino: 6, portaviones: 12, transporte: 16 },
   },
   "ori-2-transporte": {
-    id: "ori-2-transporte", doctrine: "oriental", tier: 2, category: "transporte",
+    id: "ori-2-transporte", doctrine: "oriental", tier: 2, category: "transporte", legacy: true,
     name: "Ivan Rogov", icon: "transporte",
     cost: { money: 60000, supplies: 6000, manpower: 1200, fuel: 15000 },
     buildHours: 60, hp: 160, speed: 44, minPortLevel: 2, capacity: 3,
@@ -311,7 +315,7 @@ export const NAVAL_UNITS = {
     defense: { infanteria: 11, motorizada: 11, mbt: 11, cazatanques: 11, artilleria: 11, antiaereo: 10, caza: 13, bombardero: 13, helicoptero: 13, drone: 15, corbeta: 19, fragata: 18, destructor: 16, submarino: 8, portaviones: 15, transporte: 20 },
   },
   "ori-3-transporte": {
-    id: "ori-3-transporte", doctrine: "oriental", tier: 3, category: "transporte",
+    id: "ori-3-transporte", doctrine: "oriental", tier: 3, category: "transporte", legacy: true,
     name: "Ivan Gren (Proy. 11711)", icon: "transporte",
     cost: { money: 90000, supplies: 9000, manpower: 1800, fuel: 22500 },
     buildHours: 72, hp: 184, speed: 44, minPortLevel: 3, capacity: 3,
