@@ -8,7 +8,7 @@
 // El alcance es propio de cada variante (`rangoKm` en js/data/units-data.js):
 // un D-30 no bate lo mismo que un 2S35. El ritmo, el daño y el coste salen de
 // las constantes ARTY_* y escalan por tier de la pieza.
-import { S, unitDef, distKmToProvince, atWar, log, visibleProvinces, hpFrac } from "./state.js";
+import { S, unitDef, distKm, distKmToProvince, atWar, log, visibleProvinces, hpFrac, unitGeoPos } from "./state.js";
 import * as C from "../data/constants.js";
 import { canAfford, pay } from "./economy.js";
 
@@ -40,6 +40,18 @@ export function shellDistance(state, u, pid) {
   return distKmToProvince([from.cx, from.cy], to);
 }
 
+// Distancia de la pieza a una FICHA. Quieta, cuenta su provincia, como arriba.
+// En marcha, su punto real en el tramo (unitGeoPos): una columna que pasa junto a
+// la batería se puede batir aunque salga de una provincia lejana, y una que ya
+// se ha alejado no, aunque su provincia de origen quede a tiro.
+export function shellDistanceTo(state, u, t) {
+  if (!t?.edgeLeft || unitDef(t.type)?.air) return shellDistance(state, u, t?.pos);
+  const from = S.provinces.get(u.pos);
+  const at = unitGeoPos(t);
+  if (!from || !at) return Infinity;
+  return distKm([from.cx, from.cy], at);
+}
+
 // Salva contra una ficha concreta. Devuelve { ok, msg } igual que launchMissile.
 export function shellUnit(state, u, target) {
   const rango = artilleryRange(u.type);
@@ -51,7 +63,7 @@ export function shellUnit(state, u, target) {
     return { ok: false, msg: `No estás en guerra con ${S.countries[target.owner].name}` };
   }
   if (target.embarked) return { ok: false, msg: "Va embarcada: no es un blanco batible" };
-  const km = shellDistance(state, u, target.pos);
+  const km = shellDistanceTo(state, u, target);
   if (km > rango) {
     return { ok: false, msg: `Fuera de alcance: ${Math.round(km)} km > ${rango} km de la pieza` };
   }
@@ -79,6 +91,13 @@ export function shellUnit(state, u, target) {
     // La salva vale lo que quede de batería: media batería, media salva. Mismo
     // criterio que el combate en provincia, que ya escalaba por HP.
     danio: (C.ARTY_DAMAGE[tier] || 9) * hpFrac(u), minutesLeft: minutes, total: minutes,
+    // Columna en marcha: la salva cae en su punto del tramo, no en la provincia
+    // de la que salió (missiles.js, impactArtillery). El proyectil vuela a 3.000
+    // km/h, así que en lo que tarda la columna apenas se mueve.
+    aim: target.edgeLeft && {
+      from: target.pos, to: target.edgeLeft.to, at: unitGeoPos(target),
+      t: Math.max(0, Math.min(1, 1 - target.edgeLeft.minutesLeft / (target.edgeLeft.total || 1))),
+    },
   });
   const donde = S.provinces.get(target.pos);
   log(state, `${S.countries[u.owner].name} abre fuego de artillería sobre ${donde?.isSea ? "alta mar" : donde?.name}`, "war");

@@ -1,11 +1,11 @@
 // Arranque, bucle principal e interacción (pan/zoom/selección/órdenes).
 import { initStatic, newGame, S, atWar, declareWar, makePeace, gameDay, unitDef, migrateSealift, isNaval, controller } from "./engine/state.js";
 import { tick } from "./engine/sim.js";
-import { orderMove, orderStop, neutralBlocker, orderReturnToBase, carrierBerths, orderPatrol, orderAttack, airRangeInfo, canOverfly, orderBoard } from "./engine/movement.js";
+import { orderMove, orderAppend, orderStop, neutralBlocker, orderReturnToBase, carrierBerths, orderPatrol, orderAttack, airRangeInfo, canOverfly, orderBoard } from "./engine/movement.js";
 import { mergeUnits, mergeBlocker, detachUnit, dissolveFormation, formationMembers, formationLead, formationName } from "./engine/formations.js";
 import { startAnnex, startBuilding, startRecruit, startResearch, trade, disbandUnit } from "./engine/economy.js";
 import { launchMissile, strikeWeaponsFor } from "./engine/missiles.js";
-import { canShell, shellUnit, artilleryRange, shellDistance } from "./engine/artillery.js";
+import { canShell, shellUnit, artilleryRange, shellDistanceTo } from "./engine/artillery.js";
 import { fireAirWeapon, landOnCarrier, launchFromCarrier, isCarrierCapable, roeOf } from "./engine/air-combat.js";
 import { aiRespondPeace } from "./engine/ai.js";
 import { MapRenderer, hitProvince, inverseMercY } from "./render/renderer.js";
@@ -796,6 +796,20 @@ function tryOrderTo(ids, pid, issue) {
 }
 function tryOrderMove(ids, pid) { tryOrderTo(ids, pid, issueMove); }
 
+// Parada añadida al final de la ruta (Shift + clic): la tropa va por donde tú
+// digas en vez de por el camino más corto. Ver orderAppend en movement.js.
+function issueAppend(ids, pid) {
+  let ok = 0;
+  let n = 0;
+  for (const id of ids) {
+    const u = state.units.find((x) => x.id === id && !x.dead);
+    if (u && orderAppend(state, u, pid)) { ok++; n = u.paradas?.length || 1; }
+  }
+  UI.toast(ok ? `Parada ${n} añadida · Shift + clic para otra · Esc o clic derecho para terminar` : moveFailMsg(ids, pid));
+  updateUI();
+}
+function tryOrderAppend(ids, pid) { tryOrderTo(ids, pid, issueAppend); }
+
 // La artillería ataca SIN moverse: si el blanco le entra en el alcance, dispara
 // desde donde está. Solo las piezas fuera de alcance (y el resto de unidades)
 // salen a por él. Así una batería no pierde su ventaja por pulsar "Atacar".
@@ -820,7 +834,7 @@ function issueAttack(ids, target) {
       // "Atacar" cada vez que termina la recarga.
       u.standing = { kind: "fire", targetId: target.id };
     }
-    else if (shellDistance(state, u, target.pos) > artilleryRange(u.type)) aPie.push(u); // lejos: que se acerque
+    else if (shellDistanceTo(state, u, target) > artilleryRange(u.type)) aPie.push(u); // lejos: que se acerque
     else fallos.push(r.msg); // en alcance pero no puede: recarga, munición, sin vista
   }
 
@@ -838,7 +852,7 @@ function issueAttack(ids, target) {
   const nombre = unitDef(target.type)?.name ?? target.type;
   const partes = [];
   if (salvas.length) {
-    const km = Math.round(shellDistance(state, salvas[0], target.pos));
+    const km = Math.round(shellDistanceTo(state, salvas[0], target));
     partes.push(salvas.length > 1
       ? `${salvas.length} piezas baten a ${nombre} hasta nueva orden`
       : `Fuego sobre ${nombre} a ${km} km, sin moverse · seguirá tirando`);
@@ -974,6 +988,11 @@ function bindInput() {
     dragging = false;
     canvas.classList.remove("dragging");
     if (moved) return;
+    // Solo el botón izquierdo selecciona. El derecho es la orden de movimiento
+    // (contextmenu, más abajo): si pasara también por aquí, al soltarlo se
+    // seleccionaba lo que hubiera en el destino y la orden se le daba a esa
+    // ficha, o a ninguna.
+    if (e.button !== 0) return;
 
     const w = renderer.s2w(e.clientX, e.clientY);
     const pid = hitProvince(w[0], inverseMercY(w[1]));
@@ -987,6 +1006,12 @@ function bindInput() {
     if (ui.moveUnitId) {
       const ids = ui.moveIds?.length ? ui.moveIds : [ui.moveUnitId];
       const kind = ui.orderKind;
+      // Shift + clic en modo Mover: añade una parada y deja el modo abierto
+      // para encadenar la siguiente
+      if (e.shiftKey && pid && (!kind || kind === "move")) {
+        tryOrderAppend(ids, pid);
+        return;
+      }
       ui.moveUnitId = null;
       ui.moveIds = null;
       ui.orderKind = null;
@@ -1056,8 +1081,9 @@ function bindInput() {
     if (!u || u.owner !== state.player || u.embarked) return;
     const w = renderer.s2w(e.clientX, e.clientY);
     const pid = hitProvince(w[0], inverseMercY(w[1]));
-    if (!pid || pid === u.pos) return;
-    tryOrderMove([u.id], pid);
+    if (!pid || (pid === u.pos && !e.shiftKey)) return;
+    // Shift + clic derecho: parada más en la ruta que ya lleva
+    (e.shiftKey ? tryOrderAppend : tryOrderMove)([u.id], pid);
   });
 
   window.addEventListener("keydown", (e) => {

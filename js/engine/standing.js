@@ -14,7 +14,7 @@
 import * as C from "../data/constants.js";
 import { S, unitDef, atWar, log } from "./state.js";
 import { orderPatrol } from "./movement.js";
-import { shellUnit, artilleryRange, shellDistance } from "./artillery.js";
+import { shellUnit, artilleryRange, shellDistanceTo } from "./artillery.js";
 import { rearmBlocker, rearmStatus, autoEngage, airLoadout, roeOf } from "./air-combat.js";
 
 export function tickStanding(state, dt) {
@@ -73,7 +73,7 @@ function tickFireStanding(state, u) {
   // en batería.
   if (u.edgeLeft || u.path.length) return parar(null);
   if (t.embarked || !atWar(state, u.owner, t.owner)) return parar(`${nombre} alto el fuego`);
-  if (shellDistance(state, u, t.pos) > artilleryRange(u.type)) {
+  if (shellDistanceTo(state, u, t) > artilleryRange(u.type)) {
     return parar(`${nombre} deja de tirar: el blanco sale de su alcance`);
   }
   if ((u.artyCd || 0) > 0) return;

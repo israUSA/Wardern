@@ -1,6 +1,6 @@
 // Motor de misiles (docs/MISSILES.md): golpes manuales, cooldowns y vuelos.
 // El daño es plano: ni terreno, ni fortaleza, ni defensa lo mitigan.
-import { S, unitDef, controller, atWar, distKm, log, visibleProvinces } from "./state.js";
+import { S, unitDef, controller, atWar, distKm, log, visibleProvinces, unitGeoPos } from "./state.js";
 import { MISSILES } from "../data/missiles-data.js";
 import * as C from "../data/constants.js";
 import { canAfford, pay } from "./economy.js";
@@ -105,7 +105,7 @@ function impact(state, m) {
   // Marca visual del impacto. Vive en el estado (no en el render) porque el
   // render no sabe cuándo desaparece un misil: solo ve la lista de vuelos.
   state.fx = state.fx || [];
-  state.fx.push({ pid: m.toId, t: state.time });
+  state.fx.push({ pid: m.toId, t: state.time, aim: m.aim || undefined });
   // Guiado contra unidad: lo resuelve el motor de combate aéreo (Pk, evasión,
   // pérdida de enganche). Los golpes contra provincia siguen abajo.
   if (m.air) {
@@ -158,9 +158,16 @@ function impact(state, m) {
 function impactArtillery(state, m) {
   const to = S.provinces.get(m.toId);
   if (!to) return;
-  const enemigos = state.units.filter(
-    (x) => x.pos === m.toId && !x.embarked && !x.dead && atWar(state, m.owner, x.owner)
-  );
+  // Contra una columna en marcha la salva bate un punto del tramo: le toca a lo
+  // que esté a menos de ARTY_HIT_KM de ahí, vaya en marcha o no. Contra tropa
+  // quieta, a toda la provincia, como siempre.
+  const enemigos = state.units.filter((x) => {
+    if (x.embarked || x.dead || !atWar(state, m.owner, x.owner)) return false;
+    if (!m.aim) return x.pos === m.toId;
+    if (unitDef(x.type)?.air) return false;
+    const at = unitGeoPos(x);
+    return !!at && distKm(at, m.aim.at) <= C.ARTY_HIT_KM;
+  });
   if (!enemigos.length) return;
   const blanco = enemigos.find((x) => x.id === m.targetUnitId);
   let bajas = 0;

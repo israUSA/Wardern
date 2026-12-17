@@ -755,3 +755,24 @@ sus aviones de guarnición, como si fueran fusileros.
 - [x] `tools/test-naval.mjs` §8, 76 PASS (sección reescrita sin transportes, 9
       nuevas); `test-variants.mjs` 140 PASS
 
+### v1.24 — Contacto en los cruces, rutas con paradas y punto de captura (2026-12-17)
+
+- [x] **Propuesta descartada: dividir las provincias en hexágonos.** Habría que rehacer
+      rutas, combate, IA, dibujo y partidas guardadas, y no arregla lo que se quería:
+      dos tropas en hexágonos vecinos tampoco se tocan. Lo que sí lo arregla es el
+      contacto por distancia, sobre el mapa de siempre
+- [x] **Contacto en un cruce**: todas las rutas pasan por los centros de provincia.
+      Al llegar a un centro, la tropa enemiga que acaba de salir de él (a menos de
+      `CONTACT_KM` = 50 km) queda alcanzada, vuelve y se pelea ahí. Antes la que
+      salía y la que llegaba se cruzaban sin tocarse (el choque de frente en el
+      mismo tramo ya existía). En 2 partidas × 8 días con tres guerras: 3 alcances
+- [x] **Rutas con paradas**: Shift + clic (modo Mover) o Shift + clic derecho añade
+      una parada; la ruta se dibuja desde donde va la ficha, con las paradas numeradas
+- [x] **Punto de captura**: punto rojo en el centro de la provincia seleccionada
+- [x] **La artillería bate columnas en marcha** por su punto real del tramo: la que
+      se aleja sale de alcance aunque su provincia de origen siga a tiro, y la salva
+      cae sobre la columna (`ARTY_HIT_KM` = 15 km), no en el centro de su provincia
+- [x] Arreglado: el clic derecho pasaba también por la selección del clic izquierdo
+      y la orden se perdía si había tropa propia en el destino
+- [x] `tools/test-variants.mjs` §9, 146 PASS (6 nuevas); `test-naval.mjs` 76 PASS
+

@@ -17,7 +17,7 @@
 //   [6] Reclutamiento e investigación (recruitBlocker REAL)        (assert f)
 //   [7] Smoke E2E: mapa real + newGame + ticks del motor
 //   [8] Fuego a distancia de los bots, solo contra lo que ven
-//   [9] Encuentros en ruta: quien se cruza con el enemigo, pelea
+//   [9] Encuentros en ruta, cruces, paradas y artillería contra columnas
 //  [10] Órdenes permanentes: patrulla en bucle y fuego constante
 //  [11] Órdenes de la IA en tierra: la tarea sobrevive a orderMove
 //  [12] Apoyo aéreo cercano de los bots: su aviación cubre el frente
@@ -728,6 +728,79 @@ try {
     for (let i = 0; i < 400; i++) avanzar(st, 5);
     check("un avión y una columna que se cruzan NO chocan (el avión sobrevuela)",
       A.pos === "gtm-alta-verapaz" && B.pos === "mex-chiapas", `avión en ${A.pos}, columna en ${B.pos}`);
+  }
+  // --- caminos distintos que pasan por el mismo centro ---
+  // Guatemala sale de Alta Verapaz hacia Ciudad de Guatemala justo cuando México
+  // llega a Alta Verapaz desde Chiapas: cada uno por su tramo. Antes se cruzaban
+  // sin tocarse; ahora la que acaba de salir queda alcanzada y pelean ahí.
+  const cruce = (kmFuera) => {
+    const st = limpio();
+    declareWar(st, "MEX", "GTM");
+    const A = spawnUnit(st, "MEX", "occ-1-infanteria", "mex-chiapas");
+    const B = spawnUnit(st, "GTM", "occ-1-infanteria", "gtm-alta-verapaz");
+    orderMove(st, B, "gtm-guatemala");
+    orderMove(st, A, "gtm-alta-verapaz");
+    const largo = 118; // Alta Verapaz → Guatemala, km entre centros
+    B.edgeLeft.minutesLeft = B.edgeLeft.total * (1 - kmFuera / largo);
+    A.edgeLeft.minutesLeft = 1; // a punto de llegar
+    avanzar(st, 5);
+    tickCombat(st, 5);
+    return { st, A, B };
+  };
+  {
+    const { st, A, B } = cruce(30);
+    check("la columna que llega a un centro alcanza a la enemiga que acaba de salir de él",
+      A.pos === "gtm-alta-verapaz" && B.pos === "gtm-alta-verapaz" && !B.edgeLeft && hayBatalla(st),
+      `México en ${A.pos} · Guatemala en ${B.pos}${B.edgeLeft ? " (sigue en marcha)" : ""} · batalla ${hayBatalla(st)}`);
+  }
+  {
+    const { st, B } = cruce(80);
+    check(`la que ya se ha alejado más de ${C.CONTACT_KM} km sigue su camino`,
+      !!B.edgeLeft && B.edgeLeft.to === "gtm-guatemala" && !hayBatalla(st), `Guatemala hacia ${B.edgeLeft?.to ?? "parada"}`);
+  }
+
+  // --- ruta con paradas (Shift + clic) ---
+  {
+    const { orderAppend } = await import("../js/engine/movement.js");
+    const st = limpio();
+    const corta = spawnUnit(st, "MEX", "occ-1-infanteria", "mex-distrito-federal");
+    const mia = spawnUnit(st, "MEX", "occ-1-infanteria", "mex-distrito-federal");
+    orderMove(st, corta, "mex-sonora");
+    orderMove(st, mia, "mex-veracruz");
+    const ok = orderAppend(st, mia, "mex-sonora");
+    const pasa = new Set();
+    for (let i = 0; i < 3000 && (mia.path.length || mia.edgeLeft); i++) { avanzar(st, 10); pasa.add(mia.pos); }
+    check("con una parada la tropa pasa por ella en vez de ir por el camino más corto",
+      ok && !corta.path.includes("mex-veracruz") && pasa.has("mex-veracruz") && mia.pos === "mex-sonora",
+      `camino corto por Veracruz: ${corta.path.includes("mex-veracruz")} · la mía pasa: ${pasa.has("mex-veracruz")} · acaba en ${mia.pos}`);
+    const aire = spawnUnit(st, "MEX", "occ-1-caza", "mex-distrito-federal");
+    orderMove(st, aire, "mex-puebla");
+    check("la aviación no admite paradas (su radio se mide desde la base)", !orderAppend(st, aire, "mex-veracruz"));
+  }
+
+  // --- la artillería bate columnas por su punto real ---
+  {
+    const { shellUnit } = await import("../js/engine/artillery.js");
+    const { tickMissiles } = await import("../js/engine/missiles.js");
+    const disparo = (t) => {
+      const st = limpio();
+      declareWar(st, "MEX", "GTM");
+      st.countries.MEX.resources.supplies = 1e6;
+      const pieza = spawnUnit(st, "MEX", "occ-1-artilleria", "mex-chiapas"); // 300 km de alcance
+      const col = spawnUnit(st, "GTM", "occ-1-mbt", "gtm-alta-verapaz");
+      declareWar(st, "GTM", "HND"); // para que pueda entrar en Honduras
+      orderMove(st, col, "hnd-cortes"); // se aleja de la pieza
+      col.edgeLeft.minutesLeft = col.edgeLeft.total * (1 - t);
+      return { st, r: shellUnit(st, pieza, col), col };
+    };
+    const lejos = disparo(0.9);
+    check("una columna que ya se ha alejado queda fuera de alcance aunque su provincia de origen esté a tiro",
+      !lejos.r.ok && /alcance/.test(lejos.r.msg), lejos.r.msg);
+    const cerca = disparo(0.1);
+    const hp0 = cerca.col.hp;
+    for (let i = 0; i < 30; i++) tickMissiles(cerca.st, 1);
+    check("cerca, la salva cae sobre la columna en marcha",
+      cerca.r.ok && cerca.col.hp < hp0 && !!cerca.col.edgeLeft, `${cerca.r.msg} · ${Math.round(hp0)} → ${Math.round(cerca.col.hp)} HP`);
   }
 } catch (e) {
   check("encuentros en ruta sin excepciones", false, e.stack);

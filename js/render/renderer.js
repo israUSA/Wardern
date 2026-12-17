@@ -416,14 +416,18 @@ export class MapRenderer {
         ctx.setLineDash([]);
       }
 
-      // Ruta de la unidad en modo movimiento
-      if (ui.moveUnitId) {
-        const u = state.units.find((x) => x.id === ui.moveUnitId);
-        if (u && (u.path.length || u.edgeLeft)) {
-          const ids = [u.pos, ...u.path];
-          const pts = ids.map((id) => S.provinces.get(id)).filter(Boolean).map((p) => this.w2s(p.pcx, p.pcy));
-          if (pts.length >= 2) drawOrderPath(ctx, pts);
-        }
+      // Ruta de la unidad en modo movimiento, o de la propia seleccionada. Sale
+      // de donde va la ficha (en mitad del tramo si está en marcha) y marca con
+      // su número cada parada que le queda (Shift + clic, ver orderAppend).
+      const rutaId = ui.moveUnitId || ui.selUnit;
+      const ru = rutaId && state.units.find((x) => x.id === rutaId && !x.dead);
+      if (ru && (ru.owner === state.player || ui.moveUnitId) && (ru.path.length || ru.edgeLeft)) {
+        const p0 = S.provinces.get(ru.pos);
+        const p1 = ru.edgeLeft && S.provinces.get(ru.edgeLeft.to);
+        const t0 = p1 ? Math.max(0, Math.min(1, 1 - ru.edgeLeft.minutesLeft / (ru.edgeLeft.total || 1))) : 0;
+        const inicio = p1 ? [p0.pcx + (p1.pcx - p0.pcx) * t0, p0.pcy + (p1.pcy - p0.pcy) * t0] : [p0.pcx, p0.pcy];
+        const pts = [this.w2s(...inicio), ...ru.path.map((id) => S.provinces.get(id)).filter(Boolean).map((p) => this.w2s(p.pcx, p.pcy))];
+        if (pts.length >= 2) drawOrderPath(ctx, pts);
       }
 
       // Unidades estilo CoN: pilas dispersas alrededor del centro de la provincia
@@ -687,7 +691,7 @@ export class MapRenderer {
             const p = S.provinces.get(f.pid);
             if (!p || (vis && !vis.has(f.pid))) continue;
             const edad = Math.max(0, Math.min(1, (state.time - f.t) / FX_MINUTES));
-            const [fx, fy] = this.w2s(p.pcx, p.pcy);
+            const [fx, fy] = this.w2s(...puntoBlanco(f.aim, p));
             const tam = (unitSize * 1.1) * (0.5 + edad * 1.1); // se expande
             ctx.save();
             ctx.globalAlpha = 1 - edad * edad;                 // se apaga al final
@@ -706,6 +710,54 @@ export class MapRenderer {
         drawBattleMarker(ctx, sx, sy - 20, timeMs);
       }
 
+      // Paradas de la ruta (Shift + clic), numeradas y por ENCIMA de las fichas:
+      // la parada es el centro de una provincia, justo donde se apilan.
+      if (ru && (ru.owner === state.player || ui.moveUnitId)) {
+        const paradas = (ru.paradas || []).filter((id) => ru.path.includes(id));
+        if (paradas.length > 1) {
+          ctx.save();
+          ctx.font = "bold 10px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          paradas.forEach((id, i) => {
+            const p = S.provinces.get(id);
+            const [x, y] = this.w2s(p.pcx, p.pcy);
+            ctx.fillStyle = "rgba(20,24,30,0.9)";
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(x, y, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = "#ffffff";
+            ctx.fillText(String(i + 1), x, y + 0.5);
+          });
+          ctx.restore();
+        }
+      }
+
+      // Punto de captura de la provincia seleccionada: su centro. Ahí van y
+      // vienen todas las rutas, ahí se pelea y la provincia cambia de manos
+      // cuando tu tropa llega a él sin nadie enemigo plantado.
+      const selP = ui.sel && S.provinces.get(ui.sel);
+      if (selP && !selP.isSea) {
+        const [x, y] = this.w2s(selP.pcx, selP.pcy);
+        const pulso = 1 + 0.25 * Math.sin(timeMs / 300);
+        ctx.save();
+        ctx.fillStyle = "rgba(230,40,40,0.25)";
+        ctx.beginPath();
+        ctx.arc(x, y, 9 * pulso, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#e62828";
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
       // Misiles en vuelo: estela punteada desde el lanzador y cabeza brillante
       if (state.missiles?.length) {
         for (const m of state.missiles) {
@@ -714,7 +766,7 @@ export class MapRenderer {
           if (!a || !b) continue;
           const t = Math.max(0, Math.min(1, 1 - m.minutesLeft / (m.total || 1)));
           const [ax, ay] = this.w2s(a.pcx, a.pcy);
-          const [bx, by] = this.w2s(b.pcx, b.pcy);
+          const [bx, by] = this.w2s(...puntoBlanco(m.aim, b));
           const sx = ax + (bx - ax) * t;
           const sy = ay + (by - ay) * t;
           ctx.strokeStyle = "rgba(255,150,70,0.65)";
@@ -1277,4 +1329,13 @@ export function hitProvince(lon, lat) {
 export function inverseMercY(y) {
   const a = Math.exp((-y * Math.PI) / 180);
   return ((2 * Math.atan(a) - Math.PI / 2) * 180) / Math.PI;
+}
+
+// Punto proyectado donde cae un disparo. Contra una columna en marcha es su punto
+// del tramo (`aim`, ver artillery.js); si no, el centro de la provincia.
+function puntoBlanco(aim, prov) {
+  const a = aim && S.provinces.get(aim.from);
+  const b = aim && S.provinces.get(aim.to);
+  if (!a || !b) return [prov.pcx, prov.pcy];
+  return [a.pcx + (b.pcx - a.pcx) * aim.t, a.pcy + (b.pcy - a.pcy) * aim.t];
 }

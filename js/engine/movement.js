@@ -306,6 +306,28 @@ export function orderMove(state, unit, targetId) {
   // Una orden nueva manda sobre la permanente: si la unidad tenía fuego
   // constante o patrulla en bucle (ver js/engine/standing.js), se acaba aquí.
   unit.standing = null;
+  unit.paradas = [targetId];
+  return true;
+}
+
+// Ruta a tu gusto: añade una parada al FINAL de la ruta que ya lleva. El tramo
+// nuevo se calcula desde donde acaba la ruta actual, así que la tropa pasa por
+// cada parada en orden en vez de ir por el camino más corto al destino final.
+// Sin ruta en curso es una orden de movimiento normal. Solo superficie: la
+// aviación tiene su radio de acción, que se mide desde la base, no por etapas.
+export function orderAppend(state, unit, targetId) {
+  if (unitDef(unit.type)?.air) return false;
+  const fin = unit.path.at(-1);
+  if (!fin) return orderMove(state, unit, targetId);
+  if (fin === targetId) return false;
+  const cell = S.provinces.get(targetId);
+  if (!cell || (cell.isSea && !isNaval(unit.type)) || (!cell.isSea && isNaval(unit.type))) return false;
+  const tramo = findPath(state, { ...unit, pos: fin, edgeLeft: null, path: [] }, targetId);
+  if (!tramo?.length) return false;
+  unit.path.push(...tramo);
+  unit.paradas = [...(unit.paradas || [fin]), targetId];
+  unit.task = null;
+  unit.standing = null;
   return true;
 }
 
@@ -328,6 +350,7 @@ export function orderStop(state, unit) {
   unit.path = unit.edgeLeft ? [unit.edgeLeft.to] : [];
   unit.task = null;
   unit.standing = null;
+  unit.paradas = null;
   return true;
 }
 
@@ -618,6 +641,28 @@ function chequearChoques(state) {
   }
 }
 
+// Contacto en un cruce. Todas las rutas van de centro a centro de provincia, así
+// que dos tropas por caminos DISTINTOS solo se acercan al pasar por el mismo
+// centro. Sin esta regla, la que salía de una provincia y la enemiga que llegaba
+// a ella se cruzaban sin tocarse, cada una por su camino. Ahora, al llegar a un
+// centro, la enemiga que acaba de irse de ahí (a menos de CONTACT_KM) queda
+// alcanzada: vuelve al centro y las dos pelean en esa provincia.
+function alcanzarSalientes(state, u) {
+  if (unitDef(u.type)?.category === "drone") return;
+  const aqui = S.provinces.get(u.pos);
+  for (const e of state.units) {
+    if (e === u || !e.edgeLeft || e.pos !== u.pos || e.dead || e.embarked) continue;
+    if (unitDef(e.type)?.category === "drone" || !chocan(state, u, e)) continue;
+    const hacia = S.provinces.get(e.edgeLeft.to);
+    const km = (1 - e.edgeLeft.minutesLeft / e.edgeLeft.total) * distKm([aqui.cx, aqui.cy], [hacia.cx, hacia.cy]);
+    if (km > C.CONTACT_KM) continue;
+    e.edgeLeft = null;
+    e.path = [];
+    e.paradas = null;
+    log(state, `${unitDef(u.type)?.name} de ${S.countries[u.owner].name} alcanza a ${unitDef(e.type)?.name} de ${S.countries[e.owner].name} en ${aqui.isSea ? "alta mar" : aqui.name}`, "war");
+  }
+}
+
 export function tickMovement(state, dt) {
   chequearChoques(state);
   for (const u of state.units) {
@@ -628,6 +673,8 @@ export function tickMovement(state, dt) {
     u.pos = u.edgeLeft.to;
     u.edgeLeft = null;
     u.path.shift();
+    if (u.paradas?.[0] === u.pos) u.paradas.shift();
+    if (!unitDef(u.type)?.air) alcanzarSalientes(state, u);
     // Se limpia la tarea de la IA (defend/attack) en CADA salto, no solo al
     // llegar — así vuelve a evaluar la situación en la provincia intermedia.
     // Las órdenes del jugador que duran varios saltos son la excepción: la

@@ -6,7 +6,7 @@ import { startBuilding, startRecruitCategory, startResearch, startAnnex, canAffo
 import { orderMove, findPath } from "./movement.js";
 import { battleSet } from "./combat.js";
 import { strikeWeaponsFor, launchMissile } from "./missiles.js";
-import { canShell, shellUnit, artilleryRange, shellDistance } from "./artillery.js";
+import { canShell, shellUnit, artilleryRange, shellDistance, shellDistanceTo } from "./artillery.js";
 import { aiAirCombat, aiAirSupport, rearmStatus } from "./air-combat.js";
 import { aiNaval, aiNavalRecruit, navalBase, wantedPortLevel, buyShortfall } from "./ai-naval.js";
 import { aiLanding, landingUnitIds, seaNeighbors, seaEnemies, forwardPortSite } from "./ai-landing.js";
@@ -591,7 +591,7 @@ function artilleryTarget(state, iso, u, vis) {
   for (const e of state.units) {
     if (e.dead || e.embarked || e.owner === iso || !vis.strong.has(e.pos)) continue;
     if (unitDef(e.type)?.air || isNaval(e.type) || !atWar(state, iso, e.owner)) continue;
-    if (shellDistance(state, u, e.pos) > alcance) continue;
+    if (shellDistanceTo(state, u, e) > alcance) continue;
     const valor = hpFrac(e) * (unitDef(e.type)?.cost.money || 5000);
     if (valor > mejor) { mejor = valor; blanco = e; }
   }

@@ -170,6 +170,9 @@ export const OVERSTACK_PENALTY = 0.08;     // −8% potencia por unidad extra
 // solo el ritmo y el castigo, por tier de la pieza.
 export const ARTY_COOLDOWN_MIN = 45;                 // minutos de juego entre salvas
 export const ARTY_DAMAGE = { 1: 9, 2: 13, 3: 18 };   // HP al blanco por salva
+// Salva contra una columna en marcha: bate lo que esté a menos de estos km del
+// punto del tramo donde se apuntó (artillery.js, missiles.js).
+export const ARTY_HIT_KM = 15;
 export const ARTY_SPLASH = 0.35;                     // parte del daño al resto de la celda
 export const ARTY_COST = { 1: 320, 2: 480, 3: 700 }; // supplies por salva
 export const ARTY_SHELL_KMH = 3000;                  // velocidad del proyectil en vuelo
@@ -205,6 +208,10 @@ export const MOVE_SPEED_MULT = 1.5;
 // esta velocidad (la del transporte t1, km/h), pagando EMBARK_MINUTES al subir.
 export const SEALIFT_SPEED = 47;
 export const EMBARK_MINUTES = 120;
+// Contacto en un cruce (movement.js, alcanzarSalientes): al llegar al centro de
+// una provincia, la tropa enemiga que acaba de salir de ahí y no ha pasado de
+// estos km queda alcanzada y vuelve a pelear. Una columna tarda en despegarse.
+export const CONTACT_KM = 50;
 
 // Patrulla aérea (docs/AIR-COMBAT.md): tiempo que un avión aguanta dando vueltas
 // sobre el punto elegido antes de volver solo a base. 8 h de juego: a 1× con el

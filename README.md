@@ -52,8 +52,10 @@ misma partida.
   Los botones bloqueados dicen el motivo exacto al pasar el cursor.
 - **Reclutar:** cada fila muestra el sprite de la unidad real. Las aeronaves exigen
   Base aérea en ESA provincia; los barcos, Puerto del tier correspondiente.
-- **Mover:** botón **Mover** → clic en destino (clic derecho cancela). **Mover todas (N)**
-  manda la guarnición entera. Las unidades viajan orientadas a su rumbo y muestran
+- **Mover:** botón **Mover** → clic en destino (clic derecho cancela), o con la unidad
+  seleccionada, **clic derecho** en el destino. **Shift + clic** (o Shift + clic derecho)
+  añade una **parada** al final de la ruta: la tropa pasa por cada parada en orden, en
+  vez de ir por el camino más corto. **Mover todas (N)** manda la guarnición entera. Las unidades viajan orientadas a su rumbo y muestran
   "Llega en Xh Ym". **Desbandar** (ficha de unidad) licencia el excedente y deja de
   pagar su mantenimiento (sin reembolso).
 - **Mercado (botón 💱):** compra o vende suministros y combustible con dinero a precio
@@ -61,8 +63,9 @@ misma partida.
   país con el que estás en guerra; clic en la bandera te lleva a su capital.
 - **Aviones** orbitan su base en patrulla visual; los **drones** (MQ-9, Orlan…) revelan
   un círculo de visión (700/1100/1500 km según tier, ver docs/RECONOCIMIENTO.md).
-- **Marina:** el transporte **Embarca** hasta 3 unidades desde costa con puerto,
-  cruza el mar celda a celda y **Desembarca** para invadir costas.
+- **Marina:** no hay transportes que comprar. Manda tropa de tierra a otra costa y se
+  **embarca sola** en un puerto propio, cruza el mar y desembarca en la playa. En el mar
+  pelea como un transporte: sin escolta, cualquier buque de guerra la hunde.
 - **Misiles (botón 🚀 Misil):** destructores (Tomahawk, 1.200 km), fragatas T3
   (Harpoon antibuque), artillería t2+ (salva MLRS, 350 km) y bombardero T3 (misil de
   crucero, 1.000 km). Clic en el objetivo → vuela → impacto. Sin reconocimiento del
@@ -70,8 +73,15 @@ misma partida.
 - **Inteligencia de guerra (2 niveles):** en tus provincias, con tus tropas dentro o
   bajo círculo de dron ves las unidades enemigas exactas; solo con frontera las ves
   como contactos **"?"** sin identificar.
-- **Combate:** automático al compartir provincia con enemigo en guerra; retirada
-  automática con HP < 30 o moral baja; veteranía ▲▲▲ por experiencia.
+- **Captura y combate:** todas las rutas van de centro a centro de provincia. El
+  centro es el **punto de captura** (punto rojo al seleccionar la provincia): la tuya
+  la toma al llegar a él si no hay enemigo plantado. El combate es automático al
+  compartir provincia con el enemigo, y las tropas en marcha no se escapan: dos
+  columnas en el mismo tramo chocan, y si llegas a un centro del que una enemiga
+  acaba de salir (a menos de 50 km), la alcanzas y pelean ahí. Retirada automática
+  con HP < 30 o moral baja; veteranía ▲▲▲ por experiencia.
+- **Artillería:** dispara a distancia sin moverse (⚔ Atacar) y alcanza también a las
+  columnas en marcha, medidas por su punto real en el camino.
 - **Combustible:** las regiones petroleras se marcan con una gota negra (Texas,
   Alberta, Campeche/Tabasco, Maracaibo, pre-sal, Vaca Muerta…). Sin región petrolera
   tu capital produce una base mínima. Las flotas y el mantenimiento consumen fuel.
