@@ -21,6 +21,7 @@ import { formationSummary, domainOf, mergeBlocker, MAX_MEMBERS } from "../engine
 import { airRangeKm, canOverfly } from "../engine/movement.js";
 import { buildingCost, canAfford } from "../engine/economy.js";
 import { drawUnitSymbol } from "../render/symbols.js";
+import { spriteReady } from "../render/sprite-cache.js";
 import { ANNEX_COST } from "../data/constants.js";
 
 let hooks = null;
@@ -49,14 +50,24 @@ const $ = (id) => document.getElementById(id);
 // Devuelve true solo si reconstruyó; quien llama debe volver a enganchar los
 // listeners únicamente en ese caso, o los duplicaría.
 function setPanelHTML(panel, key, html) {
-  if (panel.__key === key && panel.__html === html) return false;
+  if (panel.__key === key && panel.__html === html) {
+    redrawPendingIcons(panel);
+    return false;
+  }
   // Con un contador en pantalla (una obra en curso, por ejemplo) el texto sí
   // cambia cada minuto de juego, así que la comparación de arriba no basta para
   // proteger el click. Si el puntero está encima de un botón, el jugador está a
   // punto de pulsarlo: se aplaza la reescritura hasta que lo suelte. El panel se
   // refresca 4 veces por segundo, así que en cuanto el puntero se mueva se
   // aplica sola; lo único que se pospone es el texto, nunca una acción.
-  if (panel.querySelector("button:hover")) return false;
+  // Solo cuando la CLAVE es la misma: si cambia (otra pestaña, otra categoría,
+  // otra provincia) es el jugador quien lo ha pedido, y el puntero está justo
+  // encima del botón que acaba de pulsar. Antes la guarda frenaba también eso,
+  // y el cambio no se veía hasta mover el ratón fuera del botón.
+  if (panel.__key === key && panel.querySelector("button:hover")) {
+    redrawPendingIcons(panel);
+    return false;
+  }
   panel.__key = key;
   panel.__html = html;
   panel.innerHTML = html;
@@ -222,9 +233,21 @@ export function showMarketPanel(state, onTrade) {
 // Dibuja TODOS los canvas de icono del panel con nitidez: el canvas se rasteriza
 // a devicePixelRatio (si no, el navegador lo estira y se ve pixelado en pantallas
 // con escala 125-150%) y el sprite se centra según el tamaño lógico de cada uno.
-function drawPanelIcons(panel) {
+// Un icono cuyo dibujo aún se estaba cargando sale como símbolo OTAN (la caja
+// con la X). Como el panel solo se reescribe si cambia su texto, se quedaba así
+// para siempre. Se marca y se repinta en cuanto el dibujo esté listo.
+function redrawPendingIcons(panel) {
+  if (!panel.querySelector("canvas[data-pendiente]")) return;
+  drawPanelIcons(panel, true);
+}
+
+function drawPanelIcons(panel, soloPendientes = false) {
   const dpr = window.devicePixelRatio || 1;
-  panel.querySelectorAll("canvas[data-symbol]").forEach((cv) => {
+  panel.querySelectorAll(soloPendientes ? "canvas[data-pendiente]" : "canvas[data-symbol]").forEach((cv) => {
+    const listo = !!spriteReady(cv.dataset.symbol, cv.dataset.color, cv.dataset.variant);
+    if (soloPendientes && !listo) return;
+    if (listo) delete cv.dataset.pendiente;
+    else cv.dataset.pendiente = "1";
     const w = parseInt(cv.getAttribute("width"), 10) || 34;
     const h = parseInt(cv.getAttribute("height"), 10) || 28;
     cv.style.width = w + "px";
@@ -456,17 +479,23 @@ export function updateProvincePanel(state, selId, moveUnitId) {
     if (gradasLlenas) {
       html += `<div class="garrison-note">Las ${C.RECRUIT_SLOTS} gradas están ocupadas. En cuanto salga una unidad se libera sitio.</div>`;
     }
-    // Las categorías, como fichas: 60 variantes de una tirada eran diez pantallas
-    // de rueda para llegar a los barcos. Se abre una y se ven sus tres tiers.
+    // Las categorías, como casillas con el dibujo de la unidad: 60 variantes de
+    // una tirada eran diez pantallas de rueda para llegar a los barcos. Se abre
+    // una y se ven sus tres tiers como tarjetas.
     const coastalP = (S.edges.get(selId) || []).some((e) => S.provinces.get(e.to)?.isSea);
+    const color = S.countries[iso].color;
+    const corto = { "Tanque (MBT)": "Tanque" };
     const cats = [
-      ...UNIT_CATEGORIES.map((c) => ({ ...c, label: c.name + (c.air ? " ✈" : "") })),
-      ...(coastalP ? NAVAL_CATEGORIES.map((c) => ({ ...c, label: "⚓ " + c.name })) : []),
-    ].filter((c) => doctrineVariants(state, iso, c.id).length);
+      ...UNIT_CATEGORIES.map((c) => ({ ...c, label: corto[c.name] || c.name, marca: c.air ? "✈" : "" })),
+      ...(coastalP ? NAVAL_CATEGORIES.map((c) => ({ ...c, label: c.name, marca: "⚓" })) : []),
+    ].map((c) => ({ ...c, vs: doctrineVariants(state, iso, c.id) })).filter((c) => c.vs.length);
     if (!cats.some((c) => c.id === ppCat)) ppCat = cats[0]?.id ?? null;
-    html += `<div class="pp-cats">${cats.map((c) =>
-      `<button class="pp-catchip${c.id === ppCat ? " active" : ""}" data-ppcat="${c.id}">${c.label}</button>`
-    ).join("")}</div>`;
+    html += `<div class="rc-cats">${cats.map((c) => {
+      const muestra = c.vs[0];
+      return `<button class="rc-cat${c.id === ppCat ? " active" : ""}" data-ppcat="${c.id}" title="${c.name}">
+        <canvas width="38" height="30" data-symbol="${muestra.icon}" data-variant="${muestra.id}" data-color="${color}"></canvas>
+        <span>${c.label}</span>${c.marca ? `<i>${c.marca}</i>` : ""}</button>`;
+    }).join("")}</div>`;
 
     const rowsFor = (variants) => {
       for (const u of variants) {
@@ -495,15 +524,21 @@ export function updateProvincePanel(state, selId, moveUnitId) {
           if (r.fuel < (u.cost.fuel || 0)) falta.push(`${C.fmtInt(u.cost.fuel - r.fuel)} combustible`);
           why.push("Recursos insuficientes: faltan " + falta.join(", "));
         }
-        html += `<div class="build-row"><canvas width="42" height="34" style="flex-shrink:0" data-symbol="${u.icon}" data-variant="${u.id}" data-color="${state.countries[iso].color}"></canvas><div>${u.name} <span class="cost">T${tier} · ${C.fmtInt(u.cost.money)}$ · ${C.fmtInt(u.cost.supplies)} sum · ${C.fmtInt(u.cost.manpower)} MO · ${etaText(u.buildHours * 60 * C.BUILD_TIME_MULT)}${req}</span></div>
-          <button class="btn small" data-recruit="${u.id}" ${lockedTier || lockedBase || lockedPort || gradasLlenas || !afford ? "disabled" : ""} ${why.length ? `title="${why.join("&#10;")}"` : ""}>Reclutar</button></div>`;
+        const bloqueada = lockedTier || lockedBase || lockedPort;
+        const coste = (ico, v, falta) => `<span class="rc-c${falta ? " falta" : ""}">${ICONS[ico]}${C.fmtInt(v)}</span>`;
+        html += `<div class="rc-card${bloqueada ? " locked" : ""}" ${why.length ? `title="${why.join("&#10;")}"` : ""}>
+          <canvas width="70" height="54" data-symbol="${u.icon}" data-variant="${u.id}" data-color="${color}"></canvas>
+          <div class="rc-info">
+            <div class="rc-name">${u.name}<span class="rc-tier t${tier}">T${tier}</span></div>
+            <div class="rc-costs">${coste("money", u.cost.money, r.money < u.cost.money)}${coste("supplies", u.cost.supplies, r.supplies < u.cost.supplies)}${coste("manpower", u.cost.manpower, r.manpower < u.cost.manpower)}<span class="rc-c">⏱ ${etaText(u.buildHours * 60 * C.BUILD_TIME_MULT)}</span></div>
+            ${req ? `<div class="rc-lock">${req.replace(/^ · /, "")}</div>` : ""}
+          </div>
+          <button class="rc-btn" data-recruit="${u.id}" ${bloqueada || gradasLlenas || !afford ? "disabled" : ""}>Reclutar</button>
+        </div>`;
       }
     };
     const abierta = cats.find((c) => c.id === ppCat);
-    if (abierta) {
-      html += `<div class="pp-cat">${abierta.label}</div>`;
-      rowsFor(doctrineVariants(state, iso, abierta.id));
-    }
+    if (abierta) rowsFor(abierta.vs);
     return html;
   }
 

@@ -1,10 +1,10 @@
 :root {
-  --bg: #0e1216;
+  --bg: #0f1012;
   --sea: #2e5f8a;
-  --panel: #151c24ee;
-  --panel-border: #2a3642;
-  --text: #d8dee6;
-  --text-dim: #8a97a5;
+  --panel: #17181aee;
+  --panel-border: #34363a;
+  --text: #e6e3dc;
+  --text-dim: #9a9da3;
   --accent: #d9a441;
   --danger: #e05545;
   --ok: #5fae6f;
@@ -36,7 +36,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 .cc-stats b { color: var(--text); }
 .cc-diff-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-dim); margin-bottom: 5px; }
 .cc-diff { display: flex; gap: 5px; margin-bottom: 12px; }
-.cc-diff button { flex: 1; background: #223041; color: var(--text-dim); border: 1px solid #3a4c60; border-radius: 4px; padding: 5px 0; font-size: 12px; cursor: pointer; font-family: var(--font); }
+.cc-diff button { flex: 1; background: #2a2c30; color: var(--text-dim); border: 1px solid #46494e; border-radius: 4px; padding: 5px 0; font-size: 12px; cursor: pointer; font-family: var(--font); }
 .cc-diff button:hover { color: var(--text); }
 .cc-diff button.active { background: var(--accent); color: #1a1408; border-color: #e8bd66; font-weight: 700; }
 .cc-diff-desc { font-size: 11px; color: var(--text-dim); margin: -6px 0 12px; min-height: 14px; }
@@ -44,8 +44,8 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 .start-actions .hint { color: var(--text-dim); font-size: 13px; margin-top: 10px; text-shadow: 0 1px 6px #000c; }
 
 /* ---- Botones ---- */
-.btn { background: #223041; color: var(--text); border: 1px solid #3a4c60; border-radius: 5px; padding: 9px 18px; font-size: 14px; cursor: pointer; font-family: var(--font); }
-.btn:hover { background: #2c3f55; }
+.btn { background: #2a2c30; color: var(--text); border: 1px solid #46494e; border-radius: 5px; padding: 9px 18px; font-size: 14px; cursor: pointer; font-family: var(--font); }
+.btn:hover { background: #35383d; }
 .btn.primary { background: var(--accent); color: #1a1408; border-color: #e8bd66; font-weight: 700; }
 .btn.primary:hover { background: #e6b355; }
 .btn.danger { background: #5d2a24; border-color: #7d3a32; }
@@ -69,20 +69,20 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 .tb-time { display: flex; align-items: center; gap: 12px; }
 #tb-date { font-size: 13px; color: var(--text-dim); min-width: 150px; }
 .tb-speeds { display: flex; gap: 4px; }
-.tb-speeds button { background: #223041; color: var(--text-dim); border: 1px solid #3a4c60; border-radius: 4px; width: 34px; height: 26px; cursor: pointer; font-size: 11px; }
+.tb-speeds button { background: #2a2c30; color: var(--text-dim); border: 1px solid #46494e; border-radius: 4px; width: 34px; height: 26px; cursor: pointer; font-size: 11px; }
 .tb-speeds button.active { background: var(--accent); color: #1a1408; font-weight: 700; }
 .tb-menu { display: flex; gap: 6px; }
-.tb-menu button { background: transparent; color: var(--text-dim); border: 1px solid #3a4c60; border-radius: 4px; padding: 5px 10px; font-size: 12px; cursor: pointer; font-family: var(--font); }
-.tb-menu button:hover { color: var(--text); background: #223041; }
+.tb-menu button { background: transparent; color: var(--text-dim); border: 1px solid #46494e; border-radius: 4px; padding: 5px 10px; font-size: 12px; cursor: pointer; font-family: var(--font); }
+.tb-menu button:hover { color: var(--text); background: #2a2c30; }
 
 /* ---- Paneles ---- */
 .panel { position: absolute; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; backdrop-filter: blur(6px); z-index: 5; }
 /* Ancho fijo salvo en ventanas estrechas (el juego dentro de un panel lateral),
    donde el panel se ceñía a 316 px y se salía de la pantalla. */
-#province-panel { left: 12px; top: 58px; width: min(316px, calc(100vw - 24px)); max-height: calc(100% - 70px); display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+#province-panel { left: 12px; top: 58px; width: min(344px, calc(100vw - 24px)); max-height: calc(100% - 70px); display: flex; flex-direction: column; overflow: hidden; padding: 0; }
 #event-log { right: 12px; top: 58px; width: 280px; max-height: 260px; overflow-y: auto; padding: 10px 12px; font-size: 12px; }
 .log-entry { padding: 3px 0; border-bottom: 1px solid #ffffff08; color: var(--text-dim); line-height: 1.4; }
-.log-entry .t { color: #5d6b7a; font-size: 10px; margin-right: 6px; }
+.log-entry .t { color: #6b6e73; font-size: 10px; margin-right: 6px; }
 .log-entry.war { color: var(--danger); }
 .log-entry.good { color: var(--ok); }
 .log-entry.info { color: var(--accent); }
@@ -120,6 +120,32 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 .pp-catchip:hover { color: var(--text); background: #ffffff14; }
 .pp-catchip.active { color: #17202a; background: var(--accent); border-color: var(--accent); font-weight: 600; }
 
+/* ---- Reclutar: casillas de categoría y tarjetas de unidad ---- */
+.rc-cats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 10px; }
+.rc-cat { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px 4px; background: #ffffff06; border: 1px solid #ffffff10; border-radius: 6px; color: var(--text-dim); font-family: var(--font); font-size: 9.5px; cursor: pointer; transition: background .12s, border-color .12s; }
+.rc-cat canvas { width: 38px; height: 30px; }
+.rc-cat span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-cat i { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: 9px; opacity: .7; }
+.rc-cat:hover { background: #ffffff10; color: var(--text); }
+.rc-cat.active { background: linear-gradient(#d9a44126, #d9a4410a); border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 1px #d9a44133, 0 2px 10px #d9a4411f; }
+.rc-card { display: flex; align-items: center; gap: 10px; padding: 8px; margin-bottom: 6px; background: linear-gradient(90deg, #ffffff0a, #ffffff03); border: 1px solid #ffffff0d; border-radius: 8px; }
+.rc-card canvas { flex-shrink: 0; width: 70px; height: 54px; background: radial-gradient(circle, #ffffff12, #ffffff00 70%); border-radius: 6px; }
+.rc-info { flex: 1; min-width: 0; }
+.rc-name { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+.rc-tier { font-size: 9px; font-weight: 700; letter-spacing: .5px; padding: 1px 5px; border-radius: 3px; background: #ffffff14; color: var(--text-dim); }
+.rc-tier.t2 { background: #5fae6f2e; color: #8fd69c; }
+.rc-tier.t3 { background: #d9a44133; color: var(--accent); }
+.rc-costs { display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 4px; font-size: 11px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.rc-c { display: inline-flex; align-items: center; gap: 3px; }
+.rc-c svg { width: 11px; height: 11px; opacity: .8; }
+.rc-c.falta { color: var(--danger); }
+.rc-lock { margin-top: 3px; font-size: 10.5px; color: var(--accent); }
+.rc-btn { flex-shrink: 0; align-self: stretch; min-width: 66px; background: var(--accent); color: #1a1408; border: 0; border-radius: 6px; font-family: var(--font); font-size: 12px; font-weight: 700; cursor: pointer; transition: filter .12s; }
+.rc-btn:hover:not(:disabled) { filter: brightness(1.12); }
+.rc-btn:disabled { background: #ffffff10; color: #ffffff40; cursor: not-allowed; }
+.rc-card.locked { opacity: .55; }
+.rc-card.locked canvas { filter: grayscale(1); }
+
 .pp-sub { font-size: 12px; color: var(--text-dim); margin-bottom: 10px; line-height: 1.6; }
 .pp-sub b { color: var(--text); }
 .pp-section { margin-top: 12px; }
@@ -153,7 +179,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 /* ---- Interruptores de cabina (fuego automático de una ficha) ----
    Palanca real: chapa negra, etiqueta grabada encima, tuerca cromada y varilla
    con bola. Arriba = automático, abajo = a mano. */
-.roe-panel { display: flex; gap: 8px; background: linear-gradient(#171c22, #0e1216); border: 1px solid #000; box-shadow: inset 0 1px 0 #ffffff14, 0 1px 3px #0008; border-radius: 5px; padding: 8px 6px 6px; }
+.roe-panel { display: flex; gap: 8px; background: linear-gradient(#1b1c1f, #0f1012); border: 1px solid #000; box-shadow: inset 0 1px 0 #ffffff14, 0 1px 3px #0008; border-radius: 5px; padding: 8px 6px 6px; }
 .cockpit { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; background: transparent; border: 0; padding: 2px 0 0; cursor: pointer; font-family: var(--font); }
 .cockpit:disabled { cursor: default; opacity: .45; }
 .ck-label { font-size: 9px; letter-spacing: 2px; color: #cfd8e2; text-shadow: 0 1px 0 #000; }
@@ -205,7 +231,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 .up-hint { font-size: 10px; color: var(--text-dim); margin-top: 6px; line-height: 1.5; }
 .up-stack { margin-top: 10px; border-top: 1px solid #ffffff10; padding-top: 8px; }
 .up-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0 7px; }
-.up-chip { background: #223041; color: var(--text-dim); border: 1px solid #3a4c60; border-radius: 4px; padding: 2px 7px; font-size: 11px; cursor: pointer; font-family: var(--font); font-variant-numeric: tabular-nums; }
+.up-chip { background: #2a2c30; color: var(--text-dim); border: 1px solid #46494e; border-radius: 4px; padding: 2px 7px; font-size: 11px; cursor: pointer; font-family: var(--font); font-variant-numeric: tabular-nums; }
 .up-chip:hover { color: var(--text); }
 .up-chip.active { background: var(--accent); color: #1a1408; border-color: #e8bd66; font-weight: 700; }
 
@@ -240,7 +266,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 .rp-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .rp-title { font-size: 14px; font-weight: 700; }
 .rp-modes { display: flex; gap: 6px; margin-bottom: 8px; }
-.rp-mode { flex: 1; background: #223041; color: var(--text-dim); border: 1px solid #3a4c60; border-radius: 4px; padding: 4px 6px; font-size: 11px; cursor: pointer; font-family: var(--font); }
+.rp-mode { flex: 1; background: #2a2c30; color: var(--text-dim); border: 1px solid #46494e; border-radius: 4px; padding: 4px 6px; font-size: 11px; cursor: pointer; font-family: var(--font); }
 .rp-mode.active { background: #16412c; border-color: #3f8f63; color: #9ff0c0; }
 .rp-scope { position: relative; width: 208px; margin: 0 auto 10px; border-radius: 50%; overflow: hidden; border: 1px solid #2f6a4a; }
 .rp-scope canvas { display: block; }
@@ -250,7 +276,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
   animation: rp-spin 3.6s linear infinite; }
 @keyframes rp-spin { to { transform: rotate(360deg); } }
 .rp-weapons { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
-.rp-wchip { background: #223041; color: var(--text-dim); border: 1px solid #3a4c60; border-radius: 4px; padding: 3px 8px; font-size: 11px; cursor: pointer; font-family: var(--font); }
+.rp-wchip { background: #2a2c30; color: var(--text-dim); border: 1px solid #46494e; border-radius: 4px; padding: 3px 8px; font-size: 11px; cursor: pointer; font-family: var(--font); }
 .rp-wchip b { color: var(--text); font-variant-numeric: tabular-nums; }
 .rp-wchip.active { background: var(--accent); color: #1a1408; border-color: #e8bd66; }
 .rp-wchip.active b { color: #1a1408; }
@@ -275,7 +301,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 
 /* ---- Modal ---- */
 #modal { position: absolute; inset: 0; background: #0009; display: flex; align-items: center; justify-content: center; z-index: 70; }
-.modal-box { background: #1a222c; border: 1px solid var(--panel-border); border-radius: 10px; padding: 24px; width: 420px; max-width: 90%; }
+.modal-box { background: #1c1d20; border: 1px solid var(--panel-border); border-radius: 10px; padding: 24px; width: 420px; max-width: 90%; }
 .modal-box h3 { margin-bottom: 12px; font-size: 18px; }
 .modal-box #modal-body { font-size: 14px; color: var(--text-dim); line-height: 1.6; margin-bottom: 18px; }
 .modal-buttons { display: flex; gap: 10px; justify-content: flex-end; }

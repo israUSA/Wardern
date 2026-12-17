@@ -51,7 +51,7 @@ function svgText(path) {
 export function spriteReady(icon, color, variant) {
   const key = (variant || icon) + "|" + (color || "");
   const img = cache.get(key);
-  if (img && img.complete && img.naturalWidth > 0) return img;
+  if (img?.tagName === "CANVAS") return img;
   if (!img && !cache.has(key)) loadSprite(icon, color, key, variant);
   return null;
 }
@@ -61,7 +61,7 @@ export function spriteReady(icon, color, variant) {
 export function buildingReady(key, color) {
   const ck = "b:" + key + "|" + (color || "");
   const img = cache.get(ck);
-  if (img && img.complete && img.naturalWidth > 0) return img;
+  if (img?.tagName === "CANVAS") return img;
   if (!img && !cache.has(ck)) {
     const path = SPRITES.edificios?.[key];
     if (path) buildFromPath(path, ck, color);
@@ -74,7 +74,7 @@ export function buildingReady(key, color) {
 export function flatReady(tabla, key) {
   const ck = tabla + ":" + key;
   const img = cache.get(ck);
-  if (img && img.complete && img.naturalWidth > 0) return img;
+  if (img?.tagName === "CANVAS") return img;
   if (!img && !cache.has(ck)) {
     const path = SPRITES[tabla]?.[key];
     if (path) buildFromPath(path, ck, null);
@@ -122,7 +122,35 @@ function buildImage(txt, key, color) {
     svg = svg.replace("<svg", `<svg width="${size}" height="${sizeH}"`);
   }
   const img = new Image();
-  img.onerror = () => cache.delete(key); // reintento en el siguiente frame
-  img.src = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  img.onerror = () => { URL.revokeObjectURL(url); cache.delete(key); }; // reintento en el siguiente frame
+  img.onload = () => {
+    URL.revokeObjectURL(url);
+    cache.set(key, rasterizar(img));
+  };
+  img.src = url;
   cache.set(key, img);
+}
+
+// RENDIMIENTO. Una Image que viene de un SVG se vuelve a rasterizar en CADA
+// drawImage: con 500 fichas en el mapa el dibujo pasaba de 0,8 ms sin unidades
+// a 53 ms con ellas, y a 109 ms con zoom (más píxeles que rasterizar). Se pasa
+// UNA vez a un lienzo de mapa de bits y se dibuja ese, que es una copia de
+// píxeles. RASTER_PX es el lado largo: de sobra para la ficha más grande en
+// pantalla, incluso con zoom y en pantallas de alta densidad.
+const RASTER_PX = 160;
+function rasterizar(img) {
+  const w0 = img.naturalWidth || RASTER_PX;
+  const h0 = img.naturalHeight || RASTER_PX;
+  const k = RASTER_PX / Math.max(w0, h0);
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w0 * k));
+  c.height = Math.max(1, Math.round(h0 * k));
+  const g = c.getContext("2d");
+  g.imageSmoothingQuality = "high";
+  g.drawImage(img, 0, 0, c.width, c.height);
+  // Mismos nombres que una Image: hay quien lee la proporción del dibujo
+  c.naturalWidth = c.width;
+  c.naturalHeight = c.height;
+  return c;
 }
