@@ -9,7 +9,7 @@ import { strikeWeaponsFor, launchMissile } from "./missiles.js";
 import { canShell, shellUnit, artilleryRange, shellDistance } from "./artillery.js";
 import { aiAirCombat, aiAirSupport, rearmStatus } from "./air-combat.js";
 import { aiNaval, aiNavalRecruit, navalBase, wantedPortLevel, buyShortfall } from "./ai-naval.js";
-import { aiLanding, landingUnitIds, seaNeighbors } from "./ai-landing.js";
+import { aiLanding, landingUnitIds, seaNeighbors, seaEnemies, forwardPortSite } from "./ai-landing.js";
 
 export function aiTickAll(state) {
   const battles = battleSet(state);
@@ -90,6 +90,15 @@ function aiEconomy(state, iso, vis) {
 
   const base = navalBase(state, iso);
   const portLevel = wantedPortLevel(state, iso, P);
+  // En guerra con alguien a quien solo se llega por mar, el puerto es URGENTE
+  // para cualquier carácter que desembarque, no solo para el almirante: sin él
+  // no hay desembarco posible. Medido: Venezuela no llegaba a tener puerto en
+  // 16 días de guerra con EEUU, y México, Colombia y Cuba lo tenían entre el
+  // día 6 y el 15 —la base suele ser la capital, la provincia con más obras, y
+  // el puerto iba casi al final de su lista—. Y si desde su base no alcanza
+  // ninguna playa, uno avanzado en la costa más cercana al enemigo.
+  const guerraPorMar = seaEnemies(state, iso, P).length > 0;
+  const avanzado = guerraPorMar ? forwardPortSite(state, iso, P) : null;
   for (const p of own) {
     const ps = state.provinces[p.id];
     if (ps.queue) continue;
@@ -101,7 +110,11 @@ function aiEconomy(state, iso, vis) {
     // puerto no llegaba a empezarse (medido: 1 barco en 8 días).
     const quierePuerto =
       coastal && p.id === base?.id && ps.buildings.puerto < portLevel && r.money > 60000 * (1 - P.navy);
-    if (quierePuerto && P.navy >= C.AI_NAVY_PRIORITY) {
+    if (p.id === avanzado?.id && !ps.buildings.puerto && r.money > 60000 * (1 - P.navy)) {
+      buyShortfall(state, iso, buildingCost("puerto", 0));
+      if (startBuilding(state, p.id, "puerto")) continue;
+    }
+    if (quierePuerto && (P.navy >= C.AI_NAVY_PRIORITY || guerraPorMar)) {
       // El almirante compra los suministros que falten para la obra: sin
       // puerto no hay marina, y es lo primero que se le acaba a un bot.
       buyShortfall(state, iso, buildingCost("puerto", ps.buildings.puerto));

@@ -4,8 +4,9 @@
 // fases. Se guarda en state.countries[iso].aiLanding —viaja con el guardado— y
 // cada chequeo de IA la hace avanzar un paso:
 //
-//   planear   elegir la playa: provincia costera enemiga, al alcance de su base
-//             naval, con la defensa más floja que conozca. Elegir la fuerza.
+//   planear   elegir la playa: provincia costera enemiga, al alcance de alguno
+//             de sus puertos, la de MÁS VALOR (puntos de victoria; la capital,
+//             doble) entre las que su fuerza pueda tomar. Elegir la fuerza.
 //   reunir    traer o construir los transportes al puerto, y la fuerza a la
 //             provincia del puerto. Cuando están todos, embarcar.
 //   navegar   transportes y escolta hacia la celda de la playa. Al llegar,
@@ -27,7 +28,7 @@ import { S, unitDef, isNaval, controller, atWar, hpFrac, distKm, log } from "./s
 import { orderMove, findPath, edgeMinutes } from "./movement.js";
 import { embark, disembark } from "./naval.js";
 import { startRecruitCategory, canAfford } from "./economy.js";
-import { coastalProvinces, buyShortfall, navalUnitsOf } from "./ai-naval.js";
+import { coastalProvinces, buyShortfall, navalUnitsOf, navalBase } from "./ai-naval.js";
 import { NAVAL_UNITS } from "../data/naval-data.js";
 
 const potencia = (u) => hpFrac(u) * ((unitDef(u.type)?.cost.money || 5000) / 5000);
@@ -66,6 +67,70 @@ export function landingPorts(state, iso) {
     (p) => (state.provinces[p.id].buildings.puerto || 0) >= 1 && seaCellOf(p.id)
   );
 }
+
+// Enemigos a los que solo se llega por mar (o, al almirante, todos: él
+// desembarca también de flanco). Vacío si su carácter no desembarca.
+export function seaEnemies(state, iso, P) {
+  if (!P.landings) return [];
+  return state.countries[iso].wars.filter((e) => P.flank || !landBorderWith(state, iso, e));
+}
+
+// Costeras enemigas con celda de mar al lado: las playas posibles
+const costaDe = (state, enemy) =>
+  S.provinceList.filter((p) => !p.isSea && controller(state.provinces[p.id]) === enemy && seaCellOf(p.id));
+
+// Puerto avanzado: si desde ninguno de sus puertos alcanza una playa del
+// enemigo, la costera propia más cercana a su costa (si queda a alcance). El
+// bot hace un solo puerto, en su base naval, y desde ahí muchas guerras quedan
+// fuera de los 3.000 km: medido, EEUU (base en Washington) no llegaba nunca a
+// Venezuela, ni Brasil a Cuba. Con Florida, sí. null si no hace falta o no hay.
+export function forwardPortSite(state, iso, P) {
+  // Su base naval cuenta como puerto aunque aún no lo tenga: ese lo levanta
+  // aiEconomy de todas formas, y no hace falta otro si desde ahí ya llega.
+  const puertos = [...landingPorts(state, iso), navalBase(state, iso)].filter(Boolean);
+  // Solo costa a la que su tropa llegue ANDANDO: si no, salía Puerto Rico como
+  // puerto avanzado de EEUU contra Venezuela, una isla a la que no se llega.
+  const aPie = tierraConectada(state, iso);
+  const propias = coastalProvinces(state, iso).filter((p) => seaCellOf(p.id) && aPie.has(p.id));
+  let mejor = null;
+  let km = Infinity;
+  for (const enemy of seaEnemies(state, iso, P)) {
+    const costa = costaDe(state, enemy);
+    const alcanza = (q) => costa.some((p) => distKm([q.cx, q.cy], [p.cx, p.cy]) <= C.AI_NAVAL_RANGE_KM);
+    if (!costa.length || puertos.some(alcanza)) continue; // ya llega a esta guerra
+    for (const q of propias) {
+      for (const p of costa) {
+        const d = distKm([q.cx, q.cy], [p.cx, p.cy]);
+        if (d < km) { km = d; mejor = q; }
+      }
+    }
+  }
+  return km <= C.AI_NAVAL_RANGE_KM ? mejor : null;
+}
+
+// Provincias propias unidas por tierra (o estrecho) a su capital
+function tierraConectada(state, iso) {
+  const propia = (pid) => {
+    const ps = state.provinces[pid];
+    return ps && !S.provinces.get(pid)?.isSea && controller(ps) === iso;
+  };
+  const inicio =
+    S.provinceList.find((p) => p.capital && p.country === iso && propia(p.id)) ||
+    S.provinceList.find((p) => propia(p.id));
+  const vistas = new Set();
+  if (!inicio) return vistas;
+  const cola = [inicio.id];
+  vistas.add(inicio.id);
+  while (cola.length) {
+    for (const e of S.edges.get(cola.pop()) || []) {
+      if (!vistas.has(e.to) && propia(e.to)) { vistas.add(e.to); cola.push(e.to); }
+    }
+  }
+  return vistas;
+}
+
+// Lo que vale una playa: sus puntos de victoria, el doble si es la capital
+const valorPlaya = (p) => (p.vp || 1) * (p.capital ? 2 : 1);
 
 const tipoTransporte = (state, iso) =>
   `${state.countries[iso].doctrine === "oriental" ? "ori" : "occ"}-1-transporte`;
@@ -158,10 +223,15 @@ export function planLanding(state, iso, vis, P, battles) {
       } else {
         def = DEFENSA_SUPUESTA();
       }
-      playas.push({ enemy, pid: p.id, celda, km, def, puerto });
+      playas.push({ enemy, pid: p.id, celda, km, def, puerto, valor: valorPlaya(p) });
     }
   }
-  playas.sort((a, b) => a.def - b.def || a.km - b.km);
+  // La de más valor primero; a igual valor, la más floja y luego la más cerca.
+  // Antes era solo la más floja: el bot acababa desembarcando en una costa
+  // perdida que no le daba nada. Con la playa más valiosa primero, la fuerza
+  // que se arma abajo es la que pida ESA defensa, y si ni con todo la toma,
+  // pasa a la siguiente.
+  playas.sort((a, b) => b.valor - a.valor || a.def - b.def || a.km - b.km);
 
   const libresT = navalUnitsOf(state, iso).filter((u) => esTransporte(u) && !u.cargo?.length).length;
   let rutasProbadas = 0;

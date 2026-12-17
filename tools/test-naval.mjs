@@ -582,7 +582,7 @@ section("[7] IA naval (js/engine/ai-naval.js, docs/IA.md §Marina)");
 // ---------------------------------------------------------------------
 section("[8] Desembarcos de la IA (js/engine/ai-landing.js, docs/IA.md §Desembarcos)");
 {
-  const { newGame, spawnUnit, declareWar, makePeace, intelFor, S, unitDef } =
+  const { newGame, spawnUnit, declareWar, makePeace, intelFor, S, unitDef, distKm } =
     await import("../js/engine/state.js");
   const { PERSONALITIES } = await import("../js/data/personalities-data.js");
   const AL = await import("../js/engine/ai-landing.js");
@@ -633,6 +633,50 @@ section("[8] Desembarcos de la IA (js/engine/ai-landing.js, docs/IA.md §Desemba
     const op = plan(st, "almirante");
     check("elige el puerto que alcanza la playa, no el de más nivel",
       op?.port === "usa-florida", `puerto ${op?.port}`);
+  }
+  {
+    // La playa por su valor, no por lo floja: entre las que puede tomar y le
+    // quedan a travesía, la de más puntos de victoria (la capital, doble).
+    const st = conFlorida(base());
+    declareWar(st, "USA", "VEN");
+    const op = plan(st, "almirante");
+    const valor = (p) => (p.vp || 1) * (p.capital ? 2 : 1);
+    const florida = S.provinces.get("usa-florida");
+    const alcance = S.provinceList.filter((p) => !p.isSea && p.country === "VEN" && AL.seaCellOf(p.id) &&
+      distKm([florida.cx, florida.cy], [p.cx, p.cy]) <= C.AI_NAVAL_RANGE_KM &&
+      AL.sailHours(st, "USA", AL.seaCellOf("usa-florida"), AL.seaCellOf(p.id)) <= C.AI_LANDING_SAIL_HOURS);
+    const max = Math.max(...alcance.map(valor));
+    const elegida = op && S.provinces.get(op.target);
+    check("elige la playa de más valor a su alcance, no la más floja",
+      !!elegida && valor(elegida) === max,
+      `${op?.target ?? "sin plan"} vale ${elegida ? valor(elegida) : "—"} · la mejor a su alcance ${max}`);
+  }
+  {
+    // Puerto avanzado: desde su base (California) no llega a Venezuela; la
+    // costa propia más cercana a la que se llega andando es Florida, no Puerto
+    // Rico, que es isla.
+    const st = base("equilibrado");
+    declareWar(st, "USA", "VEN");
+    const sitio = AL.forwardPortSite(st, "USA", PERSONALITIES.equilibrado);
+    check("sin playa a alcance desde su base, pide puerto avanzado en su costa más cercana a pie",
+      sitio?.id === "usa-florida", `${sitio?.id ?? "ninguno"}`);
+    st.provinces["usa-florida"].buildings.puerto = 1;
+    check("con ese puerto ya hecho no pide otro",
+      AL.forwardPortSite(st, "USA", PERSONALITIES.equilibrado) === null);
+  }
+  {
+    // En guerra por mar, el puerto es lo primero de la lista también para un
+    // carácter que no es el almirante. Venezuela: base en Caracas, la capital.
+    const st = newGame("GRL");
+    for (const i in st.countries) if (i !== "GRL") st.countries[i].personality = "tortuga";
+    st.countries.VEN.personality = "equilibrado";
+    Object.assign(st.countries.VEN.resources, { money: 1e6, supplies: 1e5, fuel: 1e5, manpower: 1e5 });
+    for (const p of S.provinceList) if (!p.isSea && st.provinces[p.id].owner === "VEN") st.provinces[p.id].queue = null;
+    declareWar(st, "VEN", "USA");
+    aiTickAll(st);
+    const obra = st.provinces["ven-distrito-capital"].queue;
+    check("en guerra por mar, el bot que desembarca levanta puerto antes que nada",
+      obra?.type === "puerto", `en su base: ${obra?.type ?? "nada"}`);
   }
   {
     const st = conFlorida(base("equilibrado"));
