@@ -1,0 +1,28 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Fotos de referencia</title>
+<!-- Hoja de contactos de Wikimedia Commons. Solo lectura.
+  ?buscar=m109 howitzer|d-30   -> categorías que existen y cuántas fotos tienen
+  ?c=M109|M109A6 Paladin       -> miniaturas numeradas (y subcategorías abajo)
+  ?c=...&ver=4,5,46            -> esas fotos, en grande -->
+<style>body{margin:0;background:#222;color:#eee;font:12px system-ui}#g{display:grid;gap:2px}#g div{position:relative}#g img{width:100%;display:block;object-fit:contain}b::before{content:attr(data-n)}b{position:absolute;left:0;top:0;background:#ff0;color:#000;padding:0 3px}p{margin:4px}</style>
+<div id="g"></div><p id="t">cargando</p><script>
+const q=new URLSearchParams(location.search),g=document.getElementById("g"),t=document.getElementById("t");
+const api=async p=>(await fetch("https://commons.wikimedia.org/w/api.php?"+new URLSearchParams({format:"json",origin:"*",action:"query",...p}))).json();
+(async()=>{
+  if(q.get("buscar")){
+    const R=await Promise.all(q.get("buscar").split("|").map(b=>api({generator:"search",gsrsearch:b,gsrnamespace:14,gsrlimit:30,prop:"categoryinfo"})));
+    t.innerText=R.map((r,i)=>"## "+q.get("buscar").split("|")[i]+"\n"+(Object.values(r.query?.pages??{}).filter(p=>p.categoryinfo?.files).sort((a,b)=>a.index-b.index).slice(0,8).map(p=>`${p.title.slice(9)} (${p.categoryinfo.files})`).join(" | ")||"nada")).join("\n");return;
+  }
+  const big=q.get("ver")?.split(",").map(Number),w=big?960:250,fotos=[],sub=[];
+  for(const c of q.get("c").split("|")){
+    const [f,s]=await Promise.all([api({generator:"categorymembers",gcmtitle:"Category:"+c,gcmtype:"file",gcmlimit:100,prop:"imageinfo",iiprop:"url|mime",iiurlwidth:w}),api({list:"categorymembers",cmtitle:"Category:"+c,cmtype:"subcat",cmlimit:60})]);
+    const im=Object.values(f.query?.pages??{}).filter(p=>/^image/.test(p.imageinfo?.[0].mime)).sort((a,b)=>a.title<b.title?-1:1);
+    sub.push(`${c}: ${im.length} fotos desde la ${fotos.length}. Sub: ${s.query.categorymembers.map(x=>x.title.slice(9)).join(" | ")}`);
+    fotos.push(...im.map(p=>({u:p.imageinfo[0].thumburl,n:p.title.slice(5)})));
+  }
+  const L=big??[...fotos.keys()].slice(0,96),cols=big?Math.min(3,L.length):Math.max(8,Math.ceil(Math.sqrt(L.length*1.6)));
+  const alto=big?Math.floor(690/Math.ceil(L.length/cols)):Math.floor(690/Math.ceil(L.length/cols));
+  g.style.gridTemplateColumns=`repeat(${cols},1fr)`;
+  g.innerHTML=L.map(i=>`<div><b data-n="${i}"></b><img src="${fotos[i]?.u}" style="height:${Math.min(alto,big?700:140)}px"></div>`).join("");
+  t.innerText=sub.join("\n")+(big?"\n"+L.map(i=>i+" "+fotos[i]?.n).join("\n"):"");
+})().catch(e=>t.innerText="error: "+e);
+</script>
