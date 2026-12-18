@@ -47,8 +47,10 @@ export class MapRenderer {
 
   resize() {
     const dpr = window.devicePixelRatio || 1;
-    this.w = this.cv.clientWidth || window.innerWidth;
-    this.h = this.cv.clientHeight || window.innerHeight;
+    // Una pestaña abierta en segundo plano mide 0×0: con un tamaño de reserva el
+    // dibujo no da error en cada fotograma y la cámara no se pierde al mostrarla
+    this.w = this.cv.clientWidth || window.innerWidth || 1280;
+    this.h = this.cv.clientHeight || window.innerHeight || 720;
     this.cv.width = Math.round(this.w * dpr);
     this.cv.height = Math.round(this.h * dpr);
     this.dpr = dpr;
