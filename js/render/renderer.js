@@ -1369,7 +1369,7 @@ const AIR_RANGE_COLOR = {
 const CATEGORY_ICON_SCALE = {
   bombardero: 1.22,
   drone: 0.78,
-  helicoptero: 0.92,
+  helicoptero: 1.1, // con rotor y cola el cuerpo ocupa poco: menos y no se lee
 };
 
 function deckScale(size) {

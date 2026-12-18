@@ -866,5 +866,7 @@ Medido en una partida de 10 días con 405 unidades, gráfica integrada (Iris Xe)
 - [x] Aviones redibujados con su planta real y sus colores: B-52G, B-21, Tu-22M2, Tu-22M3,
       Tu-160M, F-16A, F/A-18E, F-22, F-35A, MiG-23, Su-27, Su-57 y los siete drones. El F-35 y el RQ-190
       ya tienen dibujo propio, y los rusos llevan estrella roja en cada ala
+- [x] Helicópteros redibujados sobre planos a escala: AH-1F, AH-64A, AH-64E, Mi-24D, Mi-28N y
+      Mi-28NM. El radar sobre el rotor lo lleva el Mi-28NM, no el Mi-28N
 - [x] Cambiar el tamaño de la ventana ya no devuelve la cámara al mapa entero
 - [ ] Más escenarios: Guerra del Pacífico (Chile contra Perú y Bolivia), Gran Colombia
