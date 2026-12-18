@@ -54,7 +54,7 @@ arena `#bfae86`; verde ruso `#75805a`, oscuro `#62705a`; Apache `#3d403c`; F-35 
 | Librería | `lib2d.py` | `lib3d.py` |
 | Orientación | morro al norte; el juego lo gira | 3/4 fijo, proa arriba a la derecha; no gira |
 | Escala | la que llene el lienzo (12–16 px/m) | 20,9 px/m; menos solo si no cabe (anótalo en `docs/ARTE.md`) |
-| Ejemplos | `f35.py`, `f18.py`, `helicopteros.py`, `drones.py` | `motorizados.py` (con `soldado` y `bulto`), `tanques.py`, `artilleria.py`, `cazatanques.py`, `antiaereos.py` |
+| Ejemplos | `f35.py`, `f18.py`, `helicopteros.py`, `drones.py` | `motorizados.py` (con `soldado` y `bulto`), `tanques.py`, barcos: `destructores.py`; `artilleria.py`, `cazatanques.py`, `antiaereos.py` |
 
 Lienzo 256×256, prefijo de ids único por archivo, y nota de cabecera con nombre, escala e identidad.
 
@@ -74,6 +74,13 @@ que se llama**: de lejos a cerca (babor, popa-proa según tape, techo; lo de est
 - `t.mueve=(dx,dy,dz)` desplaza lo que venga después (una torre entera)
 - `t.giros=[("y",radianes,(pivote))]` inclina lo que venga después (cañones, rampas); `[]` lo quita
 - `guarda("v-occ-2-x.svg", t.svg(nota, [(x,y)… sombra en el suelo]))`
+
+### Barcos (también `lib3d.py`; ejemplo `destructores.py`)
+`t=mar(px_por_metro,prefijo)` pone la cámara naval (elevación 45°) y exagera manga y alto: se escribe en metros
+reales. `p=casco(t,D,c,cubierta)` hace casco, cubiertas, escalones y espuma con cuadernas
+`(x cubierta, x flotación, media manga cubierta, ídem flotación, altura)`, de popa a proa; `p(x,z)` sirve a
+`numero` y `estrella`. Todo lo demás, de **proa a popa**. En `destructores.py` hay piezas para copiar:
+`mastil`, `chimenea`, `radar`, `bola`, `celdas`, `mk45`, `redonda`, `heli`, `ojos`, `puerta`, `lancha`.
 
 ### `lib2d.py`
 `d=D(px_por_metro, margen_arriba, prefijo)`; puntos `(x desde el eje, y desde el morro)` en metros, solo la

@@ -19,12 +19,12 @@ def quat(p,eje,ang,piv):
     return (x+piv[0],y+piv[1],z+piv[2])
 class T:
     def __init__(s,k,ox,oy,pre,ink):  # ox=None: se centra solo
-        s.auto=ox is None; s.mueve=(0,0,0); s.bb=[]; ox=ox or 0; oy=oy or 0; s.k=k;s.ox=ox;s.oy=oy;s.p=pre;s.ink=ink;s.o=[];s.sil=[];s.gr={};s.giros=[]
+        s.auto=ox is None; s.mueve=(0,0,0); s.esc=(1,1,1); s.V=V; s.cam=(.244,.459,.87); s.bb=[]; ox=ox or 0; oy=oy or 0; s.k=k;s.ox=ox;s.oy=oy;s.p=pre;s.ink=ink;s.o=[];s.sil=[];s.gr={};s.giros=[]
     def w(s,p):
         for g in s.giros[::-1]: p=quat(p,*g)
-        return tuple(a+b for a,b in zip(p,s.mueve))
+        return tuple((a+b)*e for a,b,e in zip(p,s.mueve,s.esc))
     def pr(s,p):
-        x,y,z=s.w(p); q=(round(s.ox+s.k*(.883*x+.469*y),1),round(s.oy+s.k*(-.244*x+.459*y-.87*z),1)); s.bb.append(q); return q
+        x,y,z=s.w(p); q=(round(s.ox+s.k*(.883*x+.469*y),1),round(s.oy+s.k*(-s.cam[0]*x+s.cam[1]*y-s.cam[2]*z),1)); s.bb.append(q); return q
     def d(s,pts,z=True): return "M"+"L".join("%g %g"%s.pr(p) for p in pts)+("Z" if z else "")
     def g(s,c,f):
         a,b=tono(c,f+.09),tono(c,f-.1); key=(a,b)
@@ -44,7 +44,7 @@ class T:
             nn=cr(sb(q[1],q[0]),sb(q[2],q[1]))
             if dt(nn,nn)<1e-9: continue
             if dt(nn,sb(ce,mw))<0: F=F[::-1]; nn=tuple(-a for a in nn)
-            if dt(n3(nn),V)>.01: vis.append((dt(ce,V),j,F))
+            if dt(n3(nn),s.V)>.01: vis.append((dt(ce,s.V),j,F))
         for _,j,F in sorted(vis,key=lambda t:t[0]):
             s.cara(F,tapa if (tapa and j<2) else c,borde if (j<2 or borde!="cil") else 0,plano=plano) if borde!="cil" else s.cara(F,(tapa or c) if j<2 else c,.7 if j<2 else 0,plano=j>1)
     def caja(s,x0,x1,y0,y1,z0,z1,c,dx0=0,dx1=0,dy=0,**k):  # dx/dy: cuánto se mete arriba
@@ -123,7 +123,7 @@ def domo(t,x,y,P,c,ex=1,n=30):
         for i in range(n):
             F=[A[i],A[(i+1)%n],B[(i+1)%n],B[i]]; m=tuple(sum(p[k] for p in F)/4 for k in range(3)); nn=cr(sb(F[1],F[0]),sb(F[2],F[1]))
             if dt(nn,(m[0]-x,m[1]-y,0))<0: F=F[::-1]; nn=tuple(-a for a in nn)
-            if dt(nn,V)>0: C.append((dt(m,V),F))
+            if dt(nn,t.V)>0: C.append((dt(m,t.V),F))
         for _,F in sorted(C): t.cara(F,c,0,plano=True)
     t.cara(an(*P[-1]),c,.5)
     def p(X,z):
@@ -136,5 +136,36 @@ def numero(t,txt,p,x,z,h,c="#f2f2ea",w=2):
     S={"0":"abcdefa","1":"bc","2":"abged","3":"abgcd","5":"afgcd","6":"afedcg","7":"abc","4":"fgbc","8":"abcdefag","9":"gfabcd"}
     E={"a":((0,2),(1,2)),"b":((1,2),(1,1)),"c":((1,1),(1,0)),"d":((0,0),(1,0)),"e":((0,0),(0,1)),"f":((0,1),(0,2)),"g":((0,1),(1,1))}
     for i,n in enumerate(txt): t.lin(*[[p(x+(i*.85+a*.5)*h,z+b*h/2) for a,b in E[s]] for s in S[n]],c=c,o=1,w=w)
+def mar(k,pre,ink="#20272d",manga=1.6,alto=1.45):
+    """Lienzo con la cámara naval (elevación 45°). Se trabaja en metros reales; manga y alto se exageran solos."""
+    t=T(k,None,None,pre,ink); t.V=(-.332,.624,.707); t.cam=(.332,.624,.707); t.esc=(1,manga,alto); return t
+def casco(t,D,c,cub,fondo="#7c2f2a"):
+    """Casco por cuadernas, de popa a proa: (x en cubierta, x en flotación, media manga en cubierta, ídem en flotación, altura).
+    Repetir una cuaderna con otra altura hace un escalón. Espuma incluida. Devuelve p(x,z) sobre el costado de estribor."""
+    L=D[-1][1]; W=[(xw,hw) for _,xw,_,hw,_ in D]
+    h=W[0][1]; x0=W[0][0]+1
+    t.plana([(x0,-h,0),(x0-7,-h*.9,0),(x0-12,-h*.45,0),(x0-9,0,0),(x0-13,h*.5,0),(x0-8,h*1.05,0),(x0,h*1.1,0)],"#dcebf5",.4)   # estela
+    t.plana([(x0,-h*.7,0),(x0-6,-h*.3,0),(x0-4,h*.1,0),(x0-8,h*.6,0),(x0,h,0)],"#ffffff",.75)
+    t.plana([(x,y,0) for x,y in W]+[(x-2,y+1.3+2.2*(x/L)**3*(1 if i<len(W)-2 else .35),0) for i,(x,y) in reversed(list(enumerate(W)))],"#f2f8fb",.85)
+    for a,b in zip(D,D[1:]):
+        if a[1]==b[1] and a[4]!=b[4]: continue
+        F=lambda u,v:[(a[1]+(a[0]-a[1])*u,a[3]+(a[2]-a[3])*u,a[4]*u),(a[1]+(a[0]-a[1])*v,a[3]+(a[2]-a[3])*v,a[4]*v),(b[1]+(b[0]-b[1])*v,b[3]+(b[2]-b[3])*v,b[4]*v),(b[1]+(b[0]-b[1])*u,b[3]+(b[2]-b[3])*u,b[4]*u)]
+        q=F(0,1); n=n3(cr(sb(t.w(q[1]),t.w(q[0])),sb(t.w(q[2]),t.w(q[1])))); n=n if n[1]>0 else tuple(-v for v in n); f=.62+.5*max(0,dt(n,LUZ))
+        t.cara(q,c,0,f=f,plano=True); t.plana(F(0,.13),fondo)
+    x,xw,hb,hw,z=D[0]; t.cara([(xw,-hw,0),(xw,hw,0),(x,hb,z),(x,-hb,z)],c,.7,f=.8,plano=True)
+    seg=[[D[0]]]
+    for a,b in zip(D,D[1:]):
+        if a[1]==b[1] and a[4]!=b[4]: seg.append([b])
+        else: seg[-1].append(b)
+    for i in range(len(seg)-1,-1,-1):
+        g=seg[i]; t.cara([(d[0],-d[2],d[4]) for d in g]+[(d[0],d[2],d[4]) for d in g[::-1]],cub,.8,f=1,plano=True)
+        if i:
+            a,b=seg[i-1][-1],g[0]
+            if b[4]>a[4]: t.cara([(b[0],-b[2],a[4]),(b[0],b[2],a[4]),(b[0],b[2],b[4]),(b[0],-b[2],b[4])],c,.7,f=.8,plano=True)
+    t.lin([(d[0],d[2],d[4]) for d in D],c="#ffffff",o=.35,w=.9); t.lin([(d[1],d[3],0) for d in D],o=.7,w=.9)
+    def p(X,zz):
+        for a,b in zip(D,D[1:]):
+            if a[0]<b[0] and a[0]<=X<=b[0]: r=(X-a[0])/(b[0]-a[0]); hb,hw,z=(a[i]+(b[i]-a[i])*r for i in (2,3,4)); return (X,hw+(hb-hw)*zz/z+.05,zz)
+    return p
 out=sys.argv[1]
 def guarda(n,h): open(out+"/"+n,"w",encoding="utf8",newline="\n").write(h)

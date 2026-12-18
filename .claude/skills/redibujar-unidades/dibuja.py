@@ -8,7 +8,7 @@ if sys.argv[1]=="--limpia":
     sys.exit()
 g=sys.argv[1]; dest=sys.argv[3] if "--a" in sys.argv else "assets/sprites"
 src=open(f"{aq}/generadores/{g}.py",encoding="utf8").read()
-lib="lib3d.py" if "T(" in src and "t.svg(" in src else "lib2d.py"
+lib="lib3d.py" if "t.svg(" in src else "lib2d.py"
 sys.argv=["x",dest]; hechos=[]
 ns={"__name__":"gen"}; exec(compile(open(f"{aq}/{lib}",encoding="utf8").read(),lib,"exec"),ns)
 orig=ns["guarda"]; ns["guarda"]=lambda n,h:(X.parseString(h.encode("utf8")),orig(n,h),hechos.append(n))
