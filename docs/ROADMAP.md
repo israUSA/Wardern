@@ -776,3 +776,17 @@ sus aviones de guarnición, como si fueran fusileros.
       y la orden se perdía si había tropa propia en el destino
 - [x] `tools/test-variants.mjs` §9, 146 PASS (6 nuevas); `test-naval.mjs` 76 PASS
 
+
+### v1.25 — Rendimiento y rediseño de los paneles (2026-12-18)
+
+- [x] **Mapa ~30 veces más rápido**: los dibujos SVG se rasterizan una vez a un lienzo.
+      Con 484 fichas, de 53 a 1,9 ms por fotograma (con zoom, de 109 a 2,4)
+- [x] **Pestañas al instante**: la guarda que no reescribe el panel bajo el ratón ya no
+      frena los cambios que pide el jugador; y los iconos pendientes se repintan al cargar
+- [x] **Paleta grafito y oro** en lugar del azul pizarra
+- [x] **Una sola tarjeta para todo** (`.rc-card`): Reclutar, Obras (con el dibujo del
+      edificio y el nivel por tramos), trabajos en curso, Tropas, Alta mar, anexión,
+      diplomacia e Investigación. `unitCard` en `panels.js` pinta cualquier unidad
+- [x] Ficha de unidad: dibujo grande, datos en casillas y órdenes en dos columnas
+- [x] Arreglado: la barra de vida de las listas contaba sobre 100 y no sobre la vida
+      máxima de cada unidad (un destructor a 61 de 202 salía al 61 %)

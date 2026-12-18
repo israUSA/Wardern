@@ -21,7 +21,7 @@ import { formationSummary, domainOf, mergeBlocker, MAX_MEMBERS } from "../engine
 import { airRangeKm, canOverfly } from "../engine/movement.js";
 import { buildingCost, canAfford } from "../engine/economy.js";
 import { drawUnitSymbol } from "../render/symbols.js";
-import { spriteReady } from "../render/sprite-cache.js";
+import { buildingReady, spriteReady } from "../render/sprite-cache.js";
 import { ANNEX_COST } from "../data/constants.js";
 
 let hooks = null;
@@ -243,8 +243,12 @@ function redrawPendingIcons(panel) {
 
 function drawPanelIcons(panel, soloPendientes = false) {
   const dpr = window.devicePixelRatio || 1;
-  panel.querySelectorAll(soloPendientes ? "canvas[data-pendiente]" : "canvas[data-symbol]").forEach((cv) => {
-    const listo = !!spriteReady(cv.dataset.symbol, cv.dataset.color, cv.dataset.variant);
+  panel.querySelectorAll(soloPendientes ? "canvas[data-pendiente]" : "canvas[data-symbol], canvas[data-building]").forEach((cv) => {
+    const edificio = cv.dataset.building;
+    const img = edificio
+      ? buildingReady(edificio, cv.dataset.color)
+      : spriteReady(cv.dataset.symbol, cv.dataset.color, cv.dataset.variant);
+    const listo = !!img;
     if (soloPendientes && !listo) return;
     if (listo) delete cv.dataset.pendiente;
     else cv.dataset.pendiente = "1";
@@ -257,10 +261,52 @@ function drawPanelIcons(panel, soloPendientes = false) {
     const g = cv.getContext("2d");
     g.scale(dpr, dpr);
     g.imageSmoothingQuality = "high";
+    if (edificio) {
+      if (!img) return;
+      const k = Math.min(w / img.width, h / img.height) * 0.9;
+      g.drawImage(img, (w - img.width * k) / 2, (h - img.height * k) / 2, img.width * k, img.height * k);
+      return;
+    }
     drawUnitSymbol(g, cv.dataset.symbol, w / 2, h / 2, Math.round(Math.min(w, h) * 0.74), cv.dataset.color, {
       variant: cv.dataset.variant,
     });
   });
+}
+
+// Un coste con su icono; en rojo lo que no te alcanza.
+const costChip = (ico, v, falta) =>
+  `<span class="rc-c${falta ? " falta" : ""}">${ICONS[ico]}${C.fmtInt(v)}</span>`;
+
+const unitCanvas = (def, color, w, h) =>
+  `<canvas width="${w}" height="${h}" data-symbol="${def.icon}" data-variant="${def.id}" data-color="${color}"></canvas>`;
+
+// Tarjeta de una unidad, la misma en Tropas, en el mar de al lado y en Alta mar.
+// Pinchar la tarjeta abre la ficha; los botones conservan lo suyo.
+function unitCard(state, u, { moveUnitId = null, ordenes = false, nota = "" } = {}) {
+  const un = unitDef(u.type);
+  if (!un) return "";
+  const mine = u.owner === state.player;
+  const pais = S.countries[u.owner];
+  const vet = vetLevel(u);
+  const max = maxHp(u.type);
+  const pct = Math.max(0, Math.min(100, (u.hp / max) * 100));
+  // La tropa que cruza el mar se dibuja como el transporte que la lleva
+  const dibujo = aBordo(u) ? combatDef(u) : un;
+  const sub = [mine ? "" : `<span style="color:${pais.color}">${pais.name}</span>`, aBordo(u) ? "embarcada" : "", nota]
+    .filter(Boolean).join(" · ");
+  const acts = ordenes && mine
+    ? `<button class="btn small primary" data-move="${u.id}" ${moveUnitId === u.id ? "disabled" : ""}>Mover</button>${u.edgeLeft ? "" : strikeButtonsFor(state, u)}`
+    : "";
+  return `<div class="rc-card tr-card" data-unit="${u.id}" title="Abrir la ficha de la unidad">
+    ${unitCanvas(dibujo, pais.color, 54, 42)}
+    <div class="rc-info">
+      <div class="rc-name">${un.name}${un.tier ? `<span class="rc-tier t${un.tier}">T${un.tier}</span>` : ""}${vet ? `<span class="up-chev">${"▲".repeat(vet)}</span>` : ""}</div>
+      ${sub ? `<div class="tr-sub">${sub}</div>` : ""}
+      <div class="tr-hp"><span class="tr-bar"><i style="width:${pct}%;background:${hpColor(pct)}"></i></span>
+        <span title="Vida">${Math.round(u.hp)}/${max}</span><span title="Moral">${Math.round((u.morale ?? 1) * 100)} %</span></div>
+    </div>
+    ${acts ? `<div class="tr-acts">${acts}</div>` : ""}
+  </div>`;
 }
 
 // Botón de golpe con misiles en filas de unidad propia (docs/MISSILES.md)
@@ -301,25 +347,11 @@ export function updateProvincePanel(state, selId, moveUnitId) {
   // Celda de mar: panel mínimo con las naves ancladas
   if (p.isSea) {
     const units = unitsIn(state, selId).filter((u) => !u.embarked);
-    let html = `<div class="pp-head"><span class="pp-name">⚓ Alta mar</span></div>`;
+    let html = `<div class="pp-head"><span class="pp-name">Alta mar</span></div>`;
     html += `<div class="pp-body"><div class="pp-sub">Sector naval · las flotas viajan entre celdas de mar.</div>`;
     html += `<div class="pp-section"><h4>Flota (${units.length})</h4>`;
     if (!units.length) html += `<div class="garrison-note">Sin naves a la vista.</div>`;
-    for (const u of units) {
-      const un = unitDef(u.type);
-      const isMine = u.owner === state.player;
-      const strike = isMine && !u.edgeLeft ? strikeButtonsFor(state, u) : "";
-      // La tropa que cruza el mar se dibuja como el transporte que la lleva
-      const barco = aBordo(u) ? combatDef(u) : un;
-      html += `<div class="unit-row" data-unit="${u.id}">
-        <canvas width="56" height="45" style="flex-shrink:0" data-symbol="${barco.icon}" data-variant="${barco.id}" data-color="${S.countries[u.owner].color}"></canvas>
-        <div>${un.name}${aBordo(u) ? ` <span class="cost">· embarcada</span>` : ""}${isMine ? "" : ` (${S.countries[u.owner].name})`}
-          <div class="hpbar"><div style="width:${Math.max(0, u.hp)}%"></div></div>
-        </div>
-        <span class="uhp">${Math.round(u.hp)} HP</span>
-        ${isMine ? `<button class="btn small" data-move="${u.id}" ${moveUnitId === u.id ? "disabled" : ""}>Mover</button>${strike}` : ""}
-      </div>`;
-    }
+    for (const u of units) html += unitCard(state, u, { moveUnitId, ordenes: true });
     html += `</div></div>`;
     if (!setPanelHTML(panel, `mar:${selId}:${moveUnitId}`, html)) return;
     drawPanelIcons(panel);
@@ -329,7 +361,7 @@ export function updateProvincePanel(state, selId, moveUnitId) {
     panel.querySelectorAll("[data-strike]").forEach((b) =>
       b.addEventListener("click", () => hooks.onStrike(parseInt(b.dataset.strike, 10)))
     );
-    panel.querySelectorAll(".unit-row[data-unit]").forEach((row) =>
+    panel.querySelectorAll(".tr-card[data-unit]").forEach((row) =>
       row.addEventListener("click", (e) => {
         if (e.target.closest("button")) return;
         hooks.onSelectUnit(parseInt(row.dataset.unit, 10));
@@ -361,12 +393,12 @@ export function updateProvincePanel(state, selId, moveUnitId) {
       <span class="pp-name">${p.name}</span>
       <span class="pp-owner" style="color:${ownerC.color}">${flagSpan(ps.owner, ownerC.color)}${ownerC.name}</span>
     </div>
-    <div class="pp-chips">
-      <span class="pp-chip">${C.TERRAIN_NAMES[p.terrain] || p.terrain}</span>
-      ${p.capital ? `<span class="pp-chip star">★ Capital</span>` : ""}
-      <span class="pp-chip">👥 ${(p.pop / 1e6).toFixed(1)} M</span>
-      <span class="pp-chip" title="Puntos de victoria">🏆 ${p.vp}</span>
-    </div>
+    <div class="pp-meta">${[
+      C.TERRAIN_NAMES[p.terrain] || p.terrain,
+      p.capital ? `<b class="star">★ Capital</b>` : "",
+      `${(p.pop / 1e6).toFixed(1)} M hab.`,
+      `<span title="Puntos de victoria">${p.vp} PV</span>`,
+    ].filter(Boolean).join("<i>·</i>")}</div>
     <div class="pp-prod" title="Producción por hora de juego">
       ${C.RES_INFO.map(({ key, name }) =>
         `<div class="pp-res" title="${name} por hora">${ICONS[key] || ""}<b>${C.fmtInt(prod[key])}</b></div>`
@@ -385,11 +417,16 @@ export function updateProvincePanel(state, selId, moveUnitId) {
         : C.BUILDINGS[q.type].name;
     const pct = Math.round((1 - q.minutesLeft / q.total) * 100);
     // miniatura del sprite de la unidad en construcción (variante real)
-    const thumb = esUnidad
-      ? `<canvas width="42" height="34" data-symbol="${unitDef(q.type)?.icon}" data-variant="${q.type}" data-color="${S.countries[state.player].color}"></canvas>`
-      : "";
-    return `<div class="queue-box">${thumb}<div>${label} — ${etaText(q.minutesLeft)} restantes
-      <div class="progress"><div style="width:${pct}%"></div></div></div></div>`;
+    const colorMio = S.countries[state.player].color;
+    const thumb = esUnidad && unitDef(q.type)
+      ? unitCanvas(unitDef(q.type), colorMio, 54, 42)
+      : C.BUILDINGS[q.type]
+        ? `<canvas width="54" height="42" data-building="${q.type}" data-color="${colorMio}"></canvas>`
+        : "";
+    return `<div class="rc-card job">${thumb}<div class="rc-info">
+      <div class="rc-name">${label}<span class="job-pct">${pct} %</span></div>
+      <div class="progress"><div style="width:${pct}%"></div></div>
+      <div class="tr-sub">Quedan ${etaText(q.minutesLeft)}</div></div></div>`;
   };
   // Lo que se está construyendo en una provincia AJENA no es pública: hace falta
   // inteligencia fuerte (un dron, tropa al lado) para verla, igual que las
@@ -406,8 +443,9 @@ export function updateProvincePanel(state, selId, moveUnitId) {
   if (occupiedByMe && !ps.queue) {
     const cost = ANNEX_COST(p.pop);
     resumen += `<div class="pp-section"><h4>Integración</h4>
-      <div class="build-row"><div>Anexionar <span class="cost">${C.fmtInt(cost)}$ · 5 días</span></div>
-      <button class="btn small" id="pp-annex" ${state.countries[state.player].resources.money >= cost ? "" : "disabled"}>Anexionar</button></div></div>`;
+      <div class="rc-card"><div class="rc-info"><div class="rc-name">Anexionar</div>
+        <div class="rc-costs">${costChip("money", cost, state.countries[state.player].resources.money < cost)}<span class="rc-c">⏱ 5 días</span></div></div>
+      <button class="rc-btn" id="pp-annex" ${state.countries[state.player].resources.money >= cost ? "" : "disabled"}>Anexionar</button></div></div>`;
   }
   // Diplomacia con el controlador extranjero
   if (ctrl !== state.player) {
@@ -417,8 +455,8 @@ export function updateProvincePanel(state, selId, moveUnitId) {
     // de la partida.
     const P = personalityOf(state, ctrl);
     resumen += `<div class="pp-section"><h4>Diplomacia — ${S.countries[ctrl].name}</h4>
-      <div class="diplo-pers" title="${P.desc}"><span class="diplo-pers-ico">${P.icon}</span> <b>${P.name}</b>
-        <div class="diplo-pers-desc">${P.desc}</div></div>
+      <div class="rc-card diplo-pers" title="${P.desc}"><span class="diplo-pers-ico">${P.icon}</span>
+        <div class="rc-info"><div class="rc-name">${P.name}</div><div class="diplo-pers-desc">${P.desc}</div></div></div>
       <div class="diplo-row">
         ${war
           ? `<button class="btn small" id="pp-peace">Proponer paz</button>`
@@ -435,10 +473,15 @@ export function updateProvincePanel(state, selId, moveUnitId) {
     const hasCoast = (S.edges.get(selId) || []).some((e) => S.provinces.get(e.to)?.isSea);
     for (const [key, b] of Object.entries(C.BUILDINGS)) {
       const level = (ps.buildings[key] || 0);
-      const pips = `<span class="pp-pips" title="Nivel ${level} de ${b.max}">${"●".repeat(level)}${"○".repeat(b.max - level)}</span>`;
+      // Nivel como tramos de una barra: de un vistazo, cuánto hay y cuánto cabe
+      const niveles = `<div class="ob-lv" title="Nivel ${level} de ${b.max}">${Array.from({ length: b.max }, (_, i) => `<i${i < level ? ' class="on"' : ""}></i>`).join("")}</div>`;
+      const tarjeta = (cls, abajo, boton) => `<div class="rc-card ${cls}">
+          <canvas width="62" height="50" data-building="${key}" data-color="${S.countries[state.player].color}"></canvas>
+          <div class="rc-info"><div class="rc-name">${b.name}</div>${niveles}
+            <div class="tr-sub">${b.desc}</div>${abajo}</div>${boton}</div>`;
       if (key === "puerto" && !hasCoast) {
-        construir += `<div class="build-row"><div>${b.name} ${pips}<span class="cost">Requiere costa</span></div>
-          <button class="btn small" disabled title="🔒 ${b.name}: esta provincia no tiene salida al mar">Construir</button></div>`;
+        construir += tarjeta("locked", `<div class="rc-lock">Requiere costa</div>`,
+          `<button class="rc-btn" disabled title="${b.name}: esta provincia no tiene salida al mar">Construir</button>`);
         continue;
       }
       const maxed = level >= b.max;
@@ -460,9 +503,10 @@ export function updateProvincePanel(state, selId, moveUnitId) {
         if (r.supplies < cost.supplies) falta.push(`${C.fmtInt(cost.supplies - r.supplies)} suministros`);
         why = "Recursos insuficientes: faltan " + falta.join(", ");
       }
-      construir += `<div class="build-row"><div>${b.name} ${pips}
-          <span class="cost">${maxed ? "nivel máximo" : `${C.fmtInt(cost.money)}$${cost.supplies ? " + " + C.fmtInt(cost.supplies) + " sum" : ""}`} · ${b.desc}</span></div>
-        <button class="btn small" data-build="${key}" ${maxed || obraOcupada || !afford ? "disabled" : ""} ${why ? `title="${why}"` : ""}>${maxed ? "Máx" : "Construir"}</button></div>`;
+      const abajo = maxed ? "" : `<div class="rc-costs">${costChip("money", cost.money, r.money < cost.money)}${
+        cost.supplies ? costChip("supplies", cost.supplies, r.supplies < cost.supplies) : ""}</div>`;
+      construir += tarjeta("", abajo,
+        `<button class="rc-btn" data-build="${key}" ${maxed || obraOcupada || !afford ? "disabled" : ""} ${why ? `title="${why}"` : ""}>${maxed ? "Máx." : level ? "Mejorar" : "Construir"}</button>`);
     }
     if (ps.queue) construir = `<div class="pp-section">${trabajo(ps.queue)}</div>` + construir;
   }
@@ -525,12 +569,11 @@ export function updateProvincePanel(state, selId, moveUnitId) {
           why.push("Recursos insuficientes: faltan " + falta.join(", "));
         }
         const bloqueada = lockedTier || lockedBase || lockedPort;
-        const coste = (ico, v, falta) => `<span class="rc-c${falta ? " falta" : ""}">${ICONS[ico]}${C.fmtInt(v)}</span>`;
         html += `<div class="rc-card${bloqueada ? " locked" : ""}" ${why.length ? `title="${why.join("&#10;")}"` : ""}>
           <canvas width="70" height="54" data-symbol="${u.icon}" data-variant="${u.id}" data-color="${color}"></canvas>
           <div class="rc-info">
             <div class="rc-name">${u.name}<span class="rc-tier t${tier}">T${tier}</span></div>
-            <div class="rc-costs">${coste("money", u.cost.money, r.money < u.cost.money)}${coste("supplies", u.cost.supplies, r.supplies < u.cost.supplies)}${coste("manpower", u.cost.manpower, r.manpower < u.cost.manpower)}<span class="rc-c">⏱ ${etaText(u.buildHours * 60 * C.BUILD_TIME_MULT)}</span></div>
+            <div class="rc-costs">${costChip("money", u.cost.money, r.money < u.cost.money)}${costChip("supplies", u.cost.supplies, r.supplies < u.cost.supplies)}${costChip("manpower", u.cost.manpower, r.manpower < u.cost.manpower)}<span class="rc-c">⏱ ${etaText(u.buildHours * 60 * C.BUILD_TIME_MULT)}</span></div>
             ${req ? `<div class="rc-lock">${req.replace(/^ · /, "")}</div>` : ""}
           </div>
           <button class="rc-btn" data-recruit="${u.id}" ${bloqueada || gradasLlenas || !afford ? "disabled" : ""}>Reclutar</button>
@@ -552,7 +595,7 @@ export function updateProvincePanel(state, selId, moveUnitId) {
   // Mover toda la guarnición propia de golpe (las paradas; las que viajan siguen su ruta)
   const movable = units.filter((u) => u.owner === state.player && !u.edgeLeft);
   if (movable.length > 1) {
-    tropas += `<button class="btn small" id="pp-move-all" style="margin-bottom:8px" title="Elige el destino para las ${movable.length} unidades paradas">Mover todas (${movable.length})</button>`;
+    tropas += `<button class="rc-btn tr-all" id="pp-move-all" title="Elige el destino para las ${movable.length} unidades paradas">Mover todas (${movable.length})</button>`;
   }
   if (!anyIntel) tropas += `<div class="garrison-note">Sin inteligencia: provincia fuera de tu zona de visión.</div>`;
   else if (desconocidos > 0) {
@@ -560,19 +603,9 @@ export function updateProvincePanel(state, selId, moveUnitId) {
   }
   if (anyIntel && !units.length) tropas += `<div class="garrison-note">Sin unidades.</div>`;
   for (const u of shownUnits) {
-    const un = unitDef(u.type);
-    if (!un) continue;
-    const isMine = u.owner === state.player;
-    const color = S.countries[u.owner].color;
-    const vet = vetLevel(u);
-    tropas += `<div class="unit-row" data-unit="${u.id}">
-      <canvas width="56" height="45" style="flex-shrink:0" data-symbol="${un.icon}" data-variant="${u.type}" data-color="${color}"></canvas>
-      <div>${un.name}${vet ? ` <span style="color:#ffe9a0">${"▲".repeat(vet)}</span>` : ""}${isMine ? "" : ` <span style="color:${color}">(${S.countries[u.owner].name})</span>`}
-        <div class="hpbar"><div style="width:${Math.max(0, u.hp)}%"></div></div>
-      </div>
-      <span class="uhp">${Math.round(u.hp)} HP · ${Math.round(u.morale * 100)}%</span>
-      ${isMine && !u.edgeLeft ? `<button class="btn small" data-move="${u.id}" ${moveUnitId === u.id ? "disabled" : ""}>Mover</button>${strikeButtonsFor(state, u)}` : ""}
-    </div>`;
+    tropas += unitCard(state, u, {
+      moveUnitId, ordenes: !u.edgeLeft, nota: u.edgeLeft && u.owner === state.player ? "en marcha" : "",
+    });
   }
 
   // Flota en las celdas de mar adyacentes. Los barcos se botan AL MAR, no dentro
@@ -590,20 +623,7 @@ export function updateProvincePanel(state, selId, moveUnitId) {
     }
     if (flota.length) {
       tropas += `<div class="pp-section"><h4>Mar adyacente (${flota.length})</h4>`;
-      for (const u of flota) {
-        const un = unitDef(u.type);
-        if (!un) continue;
-        const color = S.countries[u.owner].color;
-        const mine2 = u.owner === state.player;
-        tropas += `<div class="unit-row" data-unit="${u.id}">
-          <canvas width="56" height="45" style="flex-shrink:0" data-symbol="${un.icon}" data-variant="${u.type}" data-color="${color}"></canvas>
-          <div>${un.name}${mine2 ? "" : ` <span style="color:${color}">(${S.countries[u.owner].name})</span>`}
-            <div class="cost">⚓ fondeado en alta mar</div>
-            <div class="hpbar"><div style="width:${Math.max(0, u.hp)}%"></div></div>
-          </div>
-          <span class="uhp">${Math.round(u.hp)} HP</span>
-        </div>`;
-      }
+      for (const u of flota) tropas += unitCard(state, u, { nota: "en alta mar" });
       tropas += `</div>`;
     }
   }
@@ -612,10 +632,10 @@ export function updateProvincePanel(state, selId, moveUnitId) {
   // pasar por los diez edificios y las sesenta variantes de tierra. Cada cosa en
   // la suya, y el panel no crece más que su caja.
   const pestanas = [
-    { id: "resumen", ico: "📋", label: "Resumen", badge: enObra.length ? "⏳" : "" },
-    mine ? { id: "construir", ico: "🏗", label: "Obras", badge: ps.queue ? "⏳" : "" } : null,
-    mine ? { id: "reclutar", ico: "⚔", label: "Reclutar", badge: `${enGradas}/${C.RECRUIT_SLOTS}` } : null,
-    { id: "tropas", ico: "🛡", label: "Tropas", badge: units.length + flota.length || "" },
+    { id: "resumen", ico: ICONS.flag, label: "Resumen", badge: enObra.length || "" },
+    mine ? { id: "construir", ico: ICONS.build, label: "Obras", badge: ps.queue ? 1 : "" } : null,
+    mine ? { id: "reclutar", ico: ICONS.war, label: "Reclutar", badge: `${enGradas}/${C.RECRUIT_SLOTS}` } : null,
+    { id: "tropas", ico: ICONS.unit, label: "Tropas", badge: units.length + flota.length || "" },
   ].filter(Boolean);
   if (ppProv !== selId) { ppTab = "resumen"; ppProv = selId; } // provincia nueva, pestaña de siempre
   if (!pestanas.some((t) => t.id === ppTab)) ppTab = "resumen";
@@ -660,7 +680,7 @@ export function updateProvincePanel(state, selId, moveUnitId) {
     b.addEventListener("click", () => hooks.onStrike(parseInt(b.dataset.strike, 10)))
   );
   // La fila entera abre la ficha de la unidad; los botones internos conservan lo suyo.
-  panel.querySelectorAll(".unit-row[data-unit]").forEach((row) =>
+  panel.querySelectorAll(".tr-card[data-unit]").forEach((row) =>
     row.addEventListener("click", (e) => {
       if (e.target.closest("button")) return;
       hooks.onSelectUnit(parseInt(row.dataset.unit, 10));
@@ -970,7 +990,7 @@ export function updateUnitPanel(state, ui) {
   const meta = [CAT_NAMES[T.category] || T.category, T.tier ? `T${T.tier}` : null, doc].filter(Boolean).join(" · ");
 
   let html = `<div class="up-head">
-      <canvas width="60" height="52" data-symbol="${T.icon}" data-variant="${u.type}" data-color="${color}"></canvas>
+      ${unitCanvas(T, color, 84, 66)}
       <div class="up-title">
         <span class="up-name">${T.name}${T.air ? " ✈" : ""}${isNaval(u.type) ? " ⚓" : ""}</span>
         <span class="up-sub" style="color:${color}">${flagSpan(u.owner, color)}${S.countries[u.owner].name}</span>
@@ -1005,7 +1025,7 @@ export function updateUnitPanel(state, ui) {
   html += `<div class="up-stats">
       <div><span>Velocidad</span><b>${velReal ? velReal.toLocaleString("es-ES") + " km/h" : aBordo(u) ? `${C.SEALIFT_SPEED} km/h (en el mar)` : T.speed + " km/h"}</b></div>
       ${velReal ? `<div title="El mapa no está a escala de vuelo: este es el ritmo con el que cruza provincias"><span>Ritmo en mapa</span><b>${T.speed}</b></div>` : ""}
-      <div><span>Captura provincias</span><b>${T.captures ? "sí" : "no"}</b></div>
+      <div><span>Captura</span><b>${T.captures ? "sí" : "no"}</b></div>
       ${navalAA(u.type) ? `<div title="Alcance al que su misil de zona engancha a un avión atacante. La cifra es la probabilidad de tocarlo; la furtividad del atacante la recorta"><span>Antiaéreo propio</span><b>${navalAA(u.type).km} km · ${Math.round(navalAA(u.type).pk * 100)} %</b></div>
       <div title="Probabilidad de DERRIBAR un misil que ya viene hacia el buque. Es la última barrera: Phalanx, Kashtan, ESSM"><span>Intercepta misiles</span><b>${Math.round(navalAA(u.type).ciws * 100)} %</b></div>` : isNaval(u.type) ? `<div title="Un submarino no dispara a aeronaves ni sumergido ni en superficie: es su gran vulnerabilidad"><span>Antiaéreo propio</span><b>ninguno</b></div>` : ""}
       ${!airLoadout(u.type) && scoutRangeKm(u.type) ? `<div title="Descubre unidades enemigas a esta distancia aunque el territorio no sea tuyo. El círculo verde del mapa lo enseña"><span>Reconocimiento</span><b>${scoutRangeKm(u.type)} km</b></div>` : ""}
@@ -1573,17 +1593,19 @@ export function showResearchPanel(state, onResearch) {
   const iso = state.player;
   const c = state.countries[iso];
   const doc = DOCTRINES[c.doctrine];
-  let body = `<p>Doctrina: <b style="color:var(--accent)">${doc?.name ?? c.doctrine}</b> — define las variantes de tus unidades. Cada tier desbloquea equipos más modernos.</p>`;
+  let body = `<p style="margin-bottom:12px">Doctrina: <b style="color:var(--accent)">${doc?.name ?? c.doctrine}</b> — define las variantes de tus unidades. Cada tier desbloquea equipos más modernos.</p>`;
   for (const tier of TIERS) {
     const done = c.researchedTier >= tier.id;
     const active = c.researchQueue?.tier === tier.id;
     const next = tier.id === (c.researchedTier ?? 1) + 1;
     let status;
-    if (done) status = `✔ Investigado`;
-    else if (active) status = `En curso: ${Math.ceil(c.researchQueue.minutesLeft / 1440)} días restantes`;
-    else status = `${C.fmtInt(tier.researchCost.money)}$ · ${C.fmtInt(tier.researchCost.supplies)} sumin · ${tier.researchDays} días`;
-    body += `<div class="build-row"><div><b>T${tier.id} · ${tier.name}</b><div class="cost">${status}</div></div>
-      <button class="btn small" data-research="${tier.id}" ${done || active || !next ? "disabled" : ""}>${done ? "✔" : active ? "…" : next ? "Investigar" : "🔒"}</button></div>`;
+    if (done) status = `<div class="tr-sub">Investigado</div>`;
+    else if (active) status = `<div class="tr-sub">Quedan ${Math.ceil(c.researchQueue.minutesLeft / 1440)} días</div>`;
+    else status = `<div class="rc-costs">${costChip("money", tier.researchCost.money, c.resources.money < tier.researchCost.money)}${
+      costChip("supplies", tier.researchCost.supplies, c.resources.supplies < tier.researchCost.supplies)}<span class="rc-c">⏱ ${tier.researchDays} días</span></div>`;
+    body += `<div class="rc-card${done || active || next ? "" : " locked"}"><span class="rs-tier t${tier.id}">T${tier.id}</span>
+      <div class="rc-info"><div class="rc-name">${tier.name}</div>${status}</div>
+      <button class="rc-btn" data-research="${tier.id}" ${done || active || !next ? "disabled" : ""}>${done ? "Listo" : active ? "En curso" : next ? "Investigar" : "Bloqueado"}</button></div>`;
   }
   showModal("Investigación y doctrina", body, [{ label: "Cerrar" }]);
   document.querySelectorAll("[data-research]").forEach((b) =>
