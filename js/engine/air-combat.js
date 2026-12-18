@@ -14,7 +14,9 @@ import {
   AIR_WEAPONS, AIR_LOADOUTS, GROUND_EVASION, SAM_RANGE_KM, SAM_PK, SAM_DAMAGE,
   PK_RANGE_CURVE, PK_VET_BONUS, REARM_MIN_AEROBASE, AIR_RANGE_SCALE,
   SAM_RADAR, CARRIER_CAPACITY, CARRIER_CAPABLE, NAVAL_AA, NAVAL_AA_DAMAGE,
+  squadronSize, deckUsed,
 } from "../data/air-combat-data.js";
+import { HUECOS, MAR, armasDe, firmaDe, cargaDe } from "../data/cargas-data.js";
 
 // ---------- Escala y distancias ----------
 
@@ -53,7 +55,7 @@ export function radarRangeKm(u) {
 export function ensureAmmo(u) {
   const L = AIR_LOADOUTS[u?.type];
   if (!L) return null;
-  if (!u.ammo) u.ammo = { ...L.armas };
+  if (!u.ammo) u.ammo = { ...armasDe(u) };
   return u.ammo;
 }
 
@@ -62,10 +64,11 @@ export function airWeapons(u) {
   const L = AIR_LOADOUTS[u?.type];
   if (!L) return [];
   const ammo = ensureAmmo(u);
-  return Object.keys(L.armas).map((id) => ({
+  const armas = armasDe(u);
+  return Object.keys(armas).map((id) => ({
     weapon: AIR_WEAPONS[id],
     left: ammo[id] ?? 0,
-    total: L.armas[id],
+    total: armas[id],
   }));
 }
 
@@ -81,7 +84,7 @@ export function bearingDeg(a, b) {
 
 // Firma radar del blanco: 0 = avión normal, 1 = invisible.
 export function rcsOf(u) {
-  return AIR_LOADOUTS[u?.type]?.rcs || 0;
+  return firmaDe(u); // la carga cuenta: armas por fuera, adiós furtividad
 }
 
 // A qué distancia ve ESTE sensor a ESE blanco. La furtividad recorta el alcance
@@ -151,7 +154,7 @@ export function groundContacts(state, u) {
   const L = AIR_LOADOUTS[u?.type];
   const from = S.provinces.get(u?.pos);
   if (!L || !from) return [];
-  const rangos = Object.keys(L.armas)
+  const rangos = Object.keys(armasDe(u))
     .map((id) => AIR_WEAPONS[id])
     .filter((w) => w?.tipo === "as")
     .map((w) => effRange(w));
@@ -232,7 +235,7 @@ export function fireAirWeapon(state, unitId, weaponId, targetUnitId) {
   const w = AIR_WEAPONS[weaponId];
   if (!u || !w) return { ok: false, msg: "Arma no disponible" };
   const L = AIR_LOADOUTS[u.type];
-  if (!L || !(weaponId in L.armas)) return { ok: false, msg: "Este avión no porta esa arma" };
+  if (!L || !(weaponId in armasDe(u))) return { ok: false, msg: "Este avión no porta esa arma" };
   if (u.edgeLeft) return { ok: false, msg: "El avión está en tránsito: debe estar en su sector para disparar" };
 
   const ammo = ensureAmmo(u);
@@ -442,12 +445,78 @@ export function rearmBlocker(state, u) {
   return null;
 }
 
+// Primera arma con raíles por llenar, o undefined
+function armaQueFalta(u) {
+  const ammo = ensureAmmo(u);
+  const armas = armasDe(u);
+  return Object.keys(armas).find((id) => (ammo[id] || 0) < armas[id]);
+}
+
+// ---------- Cambio de carga (js/data/cargas-data.js) ----------
+
+// Misiles desmontados que el país ya pagó, por arma
+export function enAlmacen(state, iso, id) {
+  return state.countries[iso]?.almacen?.[id] || 0;
+}
+
+// Lo que falta por montar para llegar a `armas`: minutos y dinero
+export function costeDeCarga(state, u, armas = armasDe(u)) {
+  const ammo = ensureAmmo(u);
+  const r = { misiles: 0, minutos: 0, money: 0, supplies: 0 };
+  for (const id in armas) {
+    const n = Math.max(0, armas[id] - (ammo[id] || 0));
+    const pagar = Math.max(0, n - enAlmacen(state, u.owner, id));
+    r.misiles += n;
+    r.minutos += n * AIR_WEAPONS[id].rearmeMin;
+    r.money += pagar * AIR_WEAPONS[id].coste.money;
+    r.supplies += pagar * AIR_WEAPONS[id].coste.supplies;
+  }
+  return r;
+}
+
+// Cambia la carga de una unidad. Los misiles comunes se quedan en su raíl, los
+// que sobran vuelven al almacén del país y los que faltan los monta tickRearm uno
+// a uno, con el tiempo y el precio de cualquier rearme. Vale igual en una base
+// que a bordo: el que decide dónde se puede es rearmBlocker.
+export function setCarga(state, u, carga) {
+  const H = HUECOS[u?.type];
+  if (!H || carga?.length !== H.huecos.length || carga.some((o, i) => !H.huecos[i].op[o])) {
+    return { ok: false, msg: "Esa carga no vale para este avión" };
+  }
+  const veto = rearmBlocker(state, u);
+  if (veto) return { ok: false, msg: `No se pueden cambiar las armas. ${veto}` };
+  const antes = ensureAmmo(u);
+  u.carga = [...carga];
+  const armas = armasDe(u);
+  u.ammo = {};
+  for (const id in armas) u.ammo[id] = Math.min(antes[id] || 0, armas[id]);
+  const almacen = (state.countries[u.owner].almacen ||= {});
+  for (const id in antes) {
+    const sobra = antes[id] - (u.ammo[id] || 0);
+    if (sobra > 0) almacen[id] = (almacen[id] || 0) + sobra;
+  }
+  u.rearmT = 0;
+  return { ok: true, ...costeDeCarga(state, u) };
+}
+
+// Guardados anteriores a los huecos: la dotación de serie del F-35 y del Su-57
+// cambió, así que se ajusta la munición a lo que hoy les cabe.
+export function migrateCargas(state) {
+  for (const u of state?.units || []) {
+    if (!u.ammo || u.carga || !HUECOS[u.type]) continue;
+    const armas = armasDe(u);
+    if (Object.keys(u.ammo).every((id) => u.ammo[id] <= (armas[id] || 0))) continue;
+    const viejo = u.ammo;
+    u.ammo = {};
+    for (const id in armas) u.ammo[id] = Math.min(armas[id], viejo[id] ?? armas[id]);
+  }
+  return state;
+}
+
 // Estado de rearme para la interfaz: qué arma se está reponiendo y cuánto falta.
 export function rearmStatus(state, u) {
-  const L = AIR_LOADOUTS[u?.type];
-  if (!L) return null;
-  const ammo = ensureAmmo(u);
-  const falta = Object.keys(L.armas).find((id) => (ammo[id] || 0) < L.armas[id]);
+  if (!AIR_LOADOUTS[u?.type]) return null;
+  const falta = armaQueFalta(u);
   if (!falta) return { completo: true };
   const blocker = rearmBlocker(state, u);
   const w = AIR_WEAPONS[falta];
@@ -457,7 +526,7 @@ export function rearmStatus(state, u) {
     completo: false,
     weapon: w,
     minutosRestantes: restante,
-    sinRecursos: !canAfford(state, u.owner, w.coste),
+    sinRecursos: !enAlmacen(state, u.owner, falta) && !canAfford(state, u.owner, w.coste),
   };
 }
 
@@ -469,8 +538,7 @@ export function tickRearm(state, dt) {
     if (u.dead) continue;
     const L = AIR_LOADOUTS[u.type];
     if (!L) continue; // los embarcados en portaviones SÍ rearman (rearmBlocker decide)
-    const ammo = ensureAmmo(u);
-    const falta = Object.keys(L.armas).find((id) => (ammo[id] || 0) < L.armas[id]);
+    const falta = armaQueFalta(u);
     if (!falta) {
       u.rearmT = 0;
       continue;
@@ -482,11 +550,13 @@ export function tickRearm(state, dt) {
     const w = AIR_WEAPONS[falta];
     u.rearmT = (u.rearmT || 0) + dt;
     if (u.rearmT < w.rearmeMin) continue;
-    if (!pay(state, u.owner, w.coste)) {
+    // Primero lo que sobró de un cambio de carga: ya está pagado
+    if (enAlmacen(state, u.owner, falta)) state.countries[u.owner].almacen[falta]--;
+    else if (!pay(state, u.owner, w.coste)) {
       u.rearmT = w.rearmeMin; // listo para cargar en cuanto haya recursos
       continue;
     }
-    ammo[falta] = (ammo[falta] || 0) + 1;
+    u.ammo[falta] = (u.ammo[falta] || 0) + 1;
     u.rearmT -= w.rearmeMin;
   }
 }
@@ -539,15 +609,15 @@ export function landOnCarrier(state, aircraftId, carrierId) {
   if (u.embarked) return { ok: false, msg: "Ya está embarcada" };
   if (u.edgeLeft || c.edgeLeft) return { ok: false, msg: "Avión y portaviones deben estar detenidos" };
   if (u.pos !== c.pos) return { ok: false, msg: "El avión debe volar hasta el sector del portaviones" };
-  const aboard = aircraftAboard(state, c).length;
+  const aboard = deckUsed(state, c.id);
   const cap = CARRIER_CAPACITY[c.type];
-  if (aboard >= cap) return { ok: false, msg: `Cubierta llena (${aboard}/${cap})` };
+  if (aboard + squadronSize(u.type) > cap) return { ok: false, msg: `Cubierta llena (${aboard}/${cap})` };
 
   u.embarked = c.id;
   u.path = [];
   u.edgeLeft = null;
   log(state, `${unitDef(u.type)?.name} toma cubierta en ${unitDef(c.type)?.name}`, "info");
-  return { ok: true, msg: `Apontaje completado (${aboard + 1}/${cap})` };
+  return { ok: true, msg: `Apontaje completado (${aboard + squadronSize(u.type)}/${cap})` };
 }
 
 // Despegue: el aparato aparece en el sector donde esté el buque AHORA, que es lo
@@ -575,6 +645,31 @@ export function aiAirCombat(state, iso) {
   for (const u of state.units) {
     if (u.owner !== iso) continue;
     autoEngage(state, u);
+  }
+}
+
+// Los bots también eligen carga, con una regla corta: si su marina o sus radares
+// ven barcos enemigos, hasta un tercio de sus cazas con huecos, los que estén
+// posados en una base, pasan a la carga antibuque. El resto sigue con la de serie.
+export function aiCargas(state, iso, vis) {
+  if (!state.countries[iso]?.wars.length) return;
+  let barcos = 0;
+  const cazas = [];
+  for (const u of state.units) {
+    if (u.dead || u.embarked) continue;
+    if (u.owner === iso) {
+      if (HUECOS[u.type]) cazas.push(u);
+    } else if (NAVAL_AA[u.type] && atWar(state, iso, u.owner) && vis.union.has(u.pos)) barcos++;
+  }
+  if (!barcos || !cazas.length) return;
+  const esMar = (u) => cargaDe(u).join() === HUECOS[u.type].misiones[MAR].join();
+  let faltan = Math.min(barcos, Math.ceil(cazas.length / 3)) - cazas.filter(esMar).length;
+  for (const u of cazas) {
+    if (faltan <= 0) return;
+    if (esMar(u) || u.task || u.path.length || rearmBlocker(state, u)) continue;
+    const carga = HUECOS[u.type].misiones[MAR];
+    if (!canAfford(state, iso, costeDeCarga(state, u, armasDe({ type: u.type, carga })))) continue;
+    if (setCarga(state, u, carga).ok) faltan--;
   }
 }
 
@@ -708,9 +803,8 @@ export function aiAirSupport(state, iso, vis) {
   const util = [];
   for (const u of listos) {
     const ammo = ensureAmmo(u);
-    const L = AIR_LOADOUTS[u.type];
-    const as = maxRange(L, ammo, "as") > 0;
-    const aa = maxRange(L, ammo, "aa") > 0;
+    const as = maxRange(u, ammo, "as") > 0;
+    const aa = maxRange(u, ammo, "aa") > 0;
     if (as || aa) util.push({ u, as, aa, usado: false });
   }
 
@@ -757,14 +851,13 @@ export const roeOf = (u) => u.roe || ROE_DEFECTO;
 // Devuelve true si ha disparado.
 export function autoEngage(state, u, roe = { aire: true, tierra: true }) {
   if (u.dead || u.edgeLeft || u.embarked) return false;
-  const L = AIR_LOADOUTS[u.type];
-  if (!L) return false;
+  if (!AIR_LOADOUTS[u.type]) return false;
   const ammo = ensureAmmo(u);
 
   // 1) Amenaza aérea primero: un caza enemigo cerca es lo más urgente.
   // El alcance se calcula ANTES de escanear: un avión con los raíles vacíos no
   // recorre la lista de unidades (barato ahora, imprescindible a 400 unidades).
-  const rAA = roe.aire ? maxRange(L, ammo, "aa") : 0;
+  const rAA = roe.aire ? maxRange(u, ammo, "aa") : 0;
   if (rAA > 0) {
     const aire = radarContacts(state, u).filter((c) => c.km <= rAA);
     const disparo = aire.length ? mejorDisparo(state, u, ammo, aire, "aa") : null;
@@ -775,7 +868,7 @@ export function autoEngage(state, u, roe = { aire: true, tierra: true }) {
   }
 
   // 2) Si no hay aire, castigar superficie
-  const rAS = roe.tierra ? maxRange(L, ammo, "as") : 0;
+  const rAS = roe.tierra ? maxRange(u, ammo, "as") : 0;
   if (rAS > 0) {
     const suelo = groundContacts(state, u).filter((c) => c.km <= rAS);
     const disparo = suelo.length ? mejorDisparo(state, u, ammo, suelo, "as") : null;
@@ -787,9 +880,9 @@ export function autoEngage(state, u, roe = { aire: true, tierra: true }) {
   return false;
 }
 
-function maxRange(L, ammo, tipo) {
+function maxRange(u, ammo, tipo) {
   let max = 0;
-  for (const id of Object.keys(L.armas)) {
+  for (const id of Object.keys(armasDe(u))) {
     const w = AIR_WEAPONS[id];
     if (!w || w.tipo !== tipo || (ammo[id] || 0) <= 0) continue;
     if (effRange(w) > max) max = effRange(w);
@@ -803,7 +896,7 @@ function mejorDisparo(state, u, ammo, contactos, tipo) {
   let best = null;
   let bestScore = 0;
   for (const c of contactos) {
-    for (const id of Object.keys(AIR_LOADOUTS[u.type].armas)) {
+    for (const id of Object.keys(armasDe(u))) {
       const w = AIR_WEAPONS[id];
       if (!w || w.tipo !== tipo || (ammo[id] || 0) <= 0) continue;
       if (c.km > effRange(w)) continue;

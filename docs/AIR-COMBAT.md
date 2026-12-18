@@ -66,7 +66,7 @@ la mecánica central: ves al enemigo acercarse mucho antes de poder hacer nada.
 | F-16A (APG-66) | 300 km | AIM-9L, 72 km | 228 km |
 | F/A-18E (APG-73) | 600 km | AIM-120C, 420 km | 180 km |
 | F-22 (APG-77 AESA) | 1.000 km | AIM-120C, 420 km | 580 km |
-| F-35A (APG-81 AESA) | 800 km | AIM-120C, 420 km | 380 km |
+| F-35C (APG-81 AESA) | 800 km | AIM-120C, 420 km | 380 km |
 | MiG-23 (Sapfir-23) | 220 km | R-23, 140 km | 80 km |
 | Su-27 (N001) | 440 km | R-27, 280 km | 160 km |
 | Su-57 (N036) | 960 km | R-77, 440 km | 520 km |
@@ -88,10 +88,10 @@ Ejemplos (la tabla completa está en `AIR_LOADOUTS`):
 | F-16A | 4× AIM-9L + 2× AGM-65 |
 | F/A-18E | 4× AIM-120C + 2× AIM-9X + 4× AGM-65 + 2× AGM-88 |
 | F-22 Raptor | 6× AIM-120C + 2× AIM-9X + 2× GBU-31 (carga interna) |
-| F-35A Lightning II | 4× AIM-120C + 2× GBU-31 (bahía interna, config. furtiva) |
+| F-35C Lightning II | 2× AIM-120C + 2× GBU-31 (bahía interna, config. furtiva) |
 | MiG-23 | 2× R-23 + 4× R-60 |
 | Su-27 | 6× R-27 + 4× R-73 + 2× Kh-25 |
-| Su-57 | 4× R-77 + 2× R-73 + 2× Kh-31P (carga interna) |
+| Su-57 | 2× R-77 + 2× R-73 + 2× Kh-58UShKE (carga interna) |
 | AH-64 Apache | 16× Hellfire |
 | AH-64E Guardian | 16× Hellfire + 2× Stinger |
 | MQ-9 Reaper / Orion | 4× Hellfire / 4× Ataka |
@@ -195,7 +195,7 @@ dos problemas distintos y un avión puede ser bueno en uno y malo en el otro:
 | B-21 Raider | 0,88 | 120 km | 0,68 |
 | B-2 Spirit | 0,82 | 180 km | 0,62 |
 | F-22 Raptor | 0,80 | 200 km | 0,65 |
-| F-35A | 0,78 | 220 km | 0,60 |
+| F-35C | 0,78 | 220 km | 0,60 |
 | Su-57 | 0,62 | 380 km | 0,42 |
 | MQ-9 / Orion | 0,25 | 750 km | 0,35 |
 | F/A-18E | 0,15 | 850 km | 0,20 |
@@ -240,9 +240,12 @@ soviéticos nunca tuvieron un ala comparable a la estadounidense—:
 
 | Occidental | Plazas | Oriental | Plazas |
 |---|---|---|---|
-| USS Kitty Hawk (t1) | 3 | Kiev, Proy. 1143 (t1) | 2 |
-| USS Nimitz (t2) | 4 | Kuznetsov (t2) | 3 |
-| USS Gerald R. Ford (t3) | 6 | Shtorm, Proy. 23000 (t3) | 5 |
+| USS Kitty Hawk (t1) | 40 | Kiev, Proy. 1143 (t1) | 20 |
+| USS Nimitz (t2) | 50 | Kuznetsov (t2) | 30 |
+| USS Gerald R. Ford (t3) | 60 | Shtorm, Proy. 23000 (t3) | 50 |
+
+Las plazas son **aeronaves**. Una unidad es un escuadrón: 10 cazas, o 5 drones
+(`squadronSize`). El F-35 y el Su-57 de serie llevan lo que de verdad les cabe por dentro.
 
 **Solo operan desde cubierta** los aparatos con gancho y alas plegables
 (`CARRIER_CAPABLE`): F/A-18E, F-35 y RQ-190 en occidente; Su-27 (→ Su-33),
@@ -275,6 +278,34 @@ flotante. Solo con el buque detenido: si está navegando no hay ciclo de vuelo.
 La lista a bordo se resuelve recorriendo `embarked` (`aircraftAboard`) en vez de
 guardar un array en el buque: una sola fuente de verdad, imposible que se
 desincronicen, y los guardados viejos no necesitan campo nuevo.
+
+## 10b. Cargas a elegir
+
+Los cuatro cazas de cubierta (F/A-18E, F-35C, Su-27 y Su-57) eligen sus armas por
+**huecos**, en tierra y a bordo, con el mismo editor (`js/ui/group-panel.js`). La
+tabla de huecos, misiones y explicaciones está en `js/data/cargas-data.js`.
+
+- `u.carga` guarda la opción de cada hueco. Sin ella, la unidad lleva la dotación de
+  serie, que coincide siempre con una de las misiones (lo comprueba `test-naval.mjs`).
+- Las armas de una unidad se preguntan con `armasDe(u)` y su firma con `firmaDe(u)`,
+  **nunca** con `AIR_LOADOUTS[tipo]`: dos F-35C pueden llevar cosas distintas.
+- Cambiar (`setCarga`) exige lo mismo que rearmar: base propia, o a bordo con el buque
+  parado. Lo común se queda puesto, lo que falta lo monta `tickRearm` pagándolo, y lo
+  que sobra va al **almacén** del país (`countries[iso].almacen`), que se usa antes de pagar.
+- Con armas por fuera el F-35C baja a `RCS_ARMAS_FUERA`: lo ven y ya no puede
+  sobrevolar países neutrales sin declararles la guerra.
+- Las cargas propias se guardan en `state.cargas[tipo][nombre]`.
+- Los bots pasan hasta un tercio de estos cazas a antibuque si ven barcos enemigos (`aiCargas`).
+
+| Arma nueva | Contra | Alcance real usado | Daño | $ |
+|---|---|---|---|---|
+| AGM-84 Harpoon / Kh-35 | barcos | 120 km | 80 | 8.000 |
+| JSM | barcos, antiaéreos, artillería, motorizada | 110 km | 75 | 9.000 |
+| AGM-158C LRASM | barcos | 200 km | 130 | 12.000 |
+| Kh-31A | barcos | 70 km | 75 | 8.000 |
+| AARGM-ER / Kh-58UShKE | antiaéreos | 150 km | 65 | 7.000 / 6.000 |
+
+Los alcances van recortados respecto a los publicados: con la escala ×4 cruzarían medio continente.
 
 ## 10. Compatibilidad con guardados
 
@@ -309,7 +340,7 @@ Lo decide `canOverfly()` en `movement.js`:
 | B-21 Raider | 0.88 | sí |
 | B-2 Spirit | 0.82 | sí |
 | F-22 Raptor | 0.80 | sí |
-| F-35A | 0.78 | sí |
+| F-35C | 0.78 | sí |
 | Su-57 | — | sí |
 | Drones (todos) | — | sí |
 | Tu-160M | 0.15 | **no** |
@@ -706,7 +737,7 @@ terrestres. Probabilidad de que un destructor t2 toque a cada aparato:
 |---|---|
 | B-52G | 52 % |
 | F/A-18E | 44 % |
-| F-35A | 14 % |
+| F-35C | 14 % |
 | F-22 Raptor | 13 % |
 | B-2 Spirit | 12 % |
 | B-21 Raider | 9 % |

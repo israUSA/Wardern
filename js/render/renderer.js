@@ -3,7 +3,7 @@ import { S, atWar, visibleProvinces, intel, unitDef, controller, scoutRangeKm, a
 import { DRONE_VISION_KM } from "../data/missiles-data.js";
 import { strikeWeaponsFor } from "../engine/missiles.js";
 import { radarRangeKm } from "../engine/air-combat.js";
-import { CARRIER_CAPACITY, AIR_WEAPONS } from "../data/air-combat-data.js";
+import { CARRIER_CAPACITY, AIR_WEAPONS, squadronSize } from "../data/air-combat-data.js";
 import { vetLevel } from "../engine/combat.js";
 import { drawUnitSymbol, drawBattleMarker, drawOrderPath } from "./symbols.js";
 import { buildingReady, flatReady } from "./sprite-cache.js";
@@ -555,7 +555,7 @@ export class MapRenderer {
       const aboardBy = new Map();
       for (const u of state.units) {
         if (u.dead || !u.embarked || !unitDef(u.type)?.air) continue;
-        aboardBy.set(u.embarked, (aboardBy.get(u.embarked) || 0) + 1);
+        aboardBy.set(u.embarked, (aboardBy.get(u.embarked) || 0) + squadronSize(u.type));
       }
       const groups = new Map(); // pid → [unidades]
       const movingUnits = [];
@@ -1064,7 +1064,7 @@ export class MapRenderer {
     ctx.translate(x, y);
     ctx.scale(k, k);
 
-    rrect(ctx, -15, -7, 30, 14, 4);
+    rrect(ctx, -22, -7, 44, 14, 4);
     ctx.fillStyle = aboard ? "rgba(16,40,58,0.92)" : "rgba(12,16,20,0.78)";
     ctx.fill();
     ctx.strokeStyle = aboard ? "rgba(127,212,255,0.85)" : "rgba(159,176,192,0.45)";
@@ -1072,7 +1072,7 @@ export class MapRenderer {
     ctx.stroke();
 
     // Avioncito visto en planta, mirando arriba: fuselaje, alas y estabilizador
-    const px = -8.5;
+    const px = -14.5;
     ctx.fillStyle = aboard ? "#7fd4ff" : "#6d7a86";
     ctx.beginPath();
     ctx.moveTo(px, -4.5);
@@ -1089,7 +1089,7 @@ export class MapRenderer {
     ctx.fillStyle = aboard ? "#dff1ff" : "#9fb0c0";
     ctx.font = "bold 9px monospace";
     ctx.textAlign = "center";
-    ctx.fillText(`${aboard}/${cap}`, 5.5, 3.5);
+    ctx.fillText(`${aboard}/${cap}`, 5, 3.5);
     ctx.restore();
   }
 

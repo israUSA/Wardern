@@ -35,7 +35,8 @@ unit.formation = "f3" | null
 …más un contador `state.formationSeq` para no repetir identificadores.
 
 **Todo lo demás se deriva cada vez que se consulta**: el nombre, quién manda, la
-velocidad, si puede capturar. No se guarda ningún nombre en el estado. La razón
+velocidad, si puede capturar. No se guarda ningún nombre en el estado, salvo el de
+los grupos de portaviones (abajo). La razón
 es que así el nombre nunca miente: al desacoplar una unidad la formación se
 renombra sola, sin código de mantenimiento y sin riesgo de que el estado guardado
 y la composición real se separen.
@@ -128,7 +129,10 @@ Ejemplos reales del motor:
 
 En el mar manda el buque mayor, no cuántos son. Estas reglas pisan al conteo:
 
-- con **portaviones** → **Grupo de Batalla**, sean los que sean
+- con **un portaviones** → **Grupo de Ataque 1, 2…**; con **dos o más** → **1.ª Flota,
+  2.ª Flota…** El jugador puede ponerles nombre. Número y nombre se guardan en el propio
+  portaviones (`numGrupo`, `nombreGrupo`, `numFlota`, `nombreFlota`), así viajan con él;
+  los de flota se borran al separarse (`carrierGroupName`)
 - **solo submarinos** → **Manada de Submarinos**
 - con **transporte** → escalón + **Anfibia/Anfibio** (p. ej. *División Naval Anfibia*)
 

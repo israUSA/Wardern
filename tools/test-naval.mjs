@@ -20,6 +20,7 @@
 //   [6] Los aviones contra los buques: furtividad e intercepción
 //   [7] IA naval: quién recluta barcos, el carácter Almirante y la maniobra
 //   [8] Desembarcos de la IA: planear, reunir, embarcar, navegar, cancelar
+//   [9] Cargas de los cazas y grupo de portaviones
 // Sale con código 1 si alguna aserción obligatoria falla.
 // =====================================================================
 import * as C from "../js/data/constants.js";
@@ -336,7 +337,7 @@ section("[6] Los aviones contra los buques");
   const orden = [
     ["occ-1-bombardero", "B-52G"],
     ["occ-2-caza", "F/A-18E"],
-    ["occ-3-caza-f35", "F-35A"],
+    ["occ-3-caza-f35", "F-35C"],
     ["occ-2-bombardero", "B-2 Spirit"],
     ["occ-3-bombardero", "B-21 Raider"],
     ["occ-3-drone-rq190", "RQ-190"],
@@ -883,6 +884,154 @@ section("[8] Desembarcos de la IA (js/engine/ai-landing.js, docs/IA.md §Desemba
       !st.countries.USA.aiLanding && tropa.every((u) => !aBordo(u) && st.provinces[u.pos]?.owner === "USA"),
       `operación ${st.countries.USA.aiLanding?.phase ?? "cerrada"} · tropa en ${tropa.map((u) => u.pos).join(",")}`);
   }
+}
+
+// ---------------------------------------------------------------------
+section("[9] Cargas de los cazas y grupo de portaviones (docs/GRUPO-PORTAVIONES.md)");
+try {
+  const { newGame, spawnUnit, declareWar, S, distKm } = await import("../js/engine/state.js");
+  const { SPRITES } = await import("../js/data/sprites.js");
+  const K = await import("../js/data/cargas-data.js");
+  const A = await import("../js/engine/air-combat.js");
+  const G = await import("../js/engine/carrier-group.js");
+  const F = await import("../js/engine/formations.js");
+  const { tick } = await import("../js/engine/sim.js");
+  const { canOverfly } = await import("../js/engine/movement.js");
+  const { CARRIER_CAPACITY, CARRIER_CAPABLE, squadronSize } = await import("../js/data/air-combat-data.js");
+
+  // --- datos ---
+  const malas = [];
+  for (const [t, H] of Object.entries(K.HUECOS)) {
+    if (!CARRIER_CAPABLE.has(t)) malas.push(`${t} no es de cubierta`);
+    for (const [m, c] of Object.entries(H.misiones)) {
+      if (c.length !== H.huecos.length || c.some((o, i) => !H.huecos[i].op[o])) malas.push(`${t} ${m}`);
+    }
+    for (const h of H.huecos) for (const [w] of h.op) {
+      if (w && (!AIR_WEAPONS[w] || !K.ARMA_INFO[w] || !SPRITES.proyectiles[w])) malas.push(`${t} ${w}`);
+    }
+    if (!K.cargaDe({ type: t })) malas.push(`${t}: la dotación de serie no coincide con ninguna misión`);
+  }
+  check("los huecos, misiones, explicaciones y dibujos de las cargas están completos", !malas.length, malas.join(", "));
+  const suma = (t, m) => Object.entries(K.armasDeCarga(t, K.HUECOS[t].misiones[m])).sort().join(" ");
+  check("la carga antibuque del F/A-18 son 4 Harpoon, 2 AIM-120 y 2 AIM-9X",
+    suma("occ-2-caza", K.MAR) === "aim120,2 aim9x,2 harpoon,4", suma("occ-2-caza", K.MAR));
+
+  // --- cambio de carga en una base ---
+  const st = newGame("USA");
+  for (const i in st.countries) if (i !== "USA") st.countries[i].personality = "tortuga";
+  st.units = [];
+  const base = S.provinceList.filter((p) => !p.isSea && st.provinces[p.id].owner === "USA" && (S.edges.get(p.id) || []).some((e) => S.provinces.get(e.to)?.isSea))[0];
+  st.provinces[base.id].buildings.aerobase = 1;
+  const usa = st.countries.USA;
+  const rico = () => Object.assign(usa.resources, { money: 5e6, supplies: 5e6, fuel: 5e6, food: 5e6, manpower: 5e6 });
+  rico();
+  const pasa = (min) => { for (let i = 0; i < min; i += 10) tick(st, 10); };
+  const f18 = spawnUnit(st, "USA", "occ-2-caza", base.id);
+  A.ensureAmmo(f18);
+  const plan = A.setCarga(st, f18, K.HUECOS["occ-2-caza"].misiones[K.MAR]);
+  check("cambiar a antibuque cuesta 4 Harpoon y 2 h, y no monta nada al instante",
+    plan.ok && plan.misiles === 4 && plan.money === 32000 && plan.minutos === 120 && f18.ammo.harpoon === 0 && f18.ammo.aim120 === 2,
+    JSON.stringify(plan));
+  check("los misiles que sobran quedan en el almacén", usa.almacen.agm88 === 2 && usa.almacen.agm65 === 4 && usa.almacen.aim120 === 2, JSON.stringify(usa.almacen));
+  pasa(130);
+  check("a las 2 h la carga está completa", A.rearmStatus(st, f18).completo && f18.ammo.harpoon === 4, JSON.stringify(f18.ammo));
+  const vuelta = A.setCarga(st, f18, K.HUECOS["occ-2-caza"].misiones[K.MIXTA]);
+  check("volver a la carga de antes no se paga otra vez", vuelta.money === 0 && vuelta.misiles === 8, JSON.stringify(vuelta));
+  pasa(vuelta.minutos + 20);
+  check("y se monta desde el almacén", A.rearmStatus(st, f18).completo && usa.almacen.agm65 === 0 && usa.almacen.harpoon === 4, JSON.stringify(usa.almacen));
+  check("una carga imposible se rechaza", !A.setCarga(st, f18, [9, 0, 0, 0, 0]).ok && !A.setCarga(st, f18, [0]).ok);
+
+  // --- furtividad ---
+  const f35 = spawnUnit(st, "USA", "occ-3-caza-f35", base.id);
+  const antes = [A.rcsOf(f35), canOverfly(f35)];
+  A.setCarga(st, f35, [0, 2, 1]);
+  check("el F-35C con LRASM por fuera pierde la furtividad y el sobrevuelo libre",
+    antes[0] === 0.78 && antes[1] && A.rcsOf(f35) === K.RCS_ARMAS_FUERA && !canOverfly(f35), `${antes[0]} → ${A.rcsOf(f35)}`);
+  A.setCarga(st, f35, [0, 2, 0]);
+  check("con los JSM por dentro sigue furtivo", A.rcsOf(f35) === 0.78 && canOverfly(f35));
+
+  // --- guardados viejos ---
+  const viejo = { units: [{ type: "ori-3-caza", ammo: { r77: 4, r73: 1, kh31p: 2 } }, { type: "occ-2-caza", ammo: { aim120: 1, aim9x: 2, agm65: 0, agm88: 2 } }] };
+  A.migrateCargas(viejo);
+  check("los guardados viejos ajustan el Su-57 y respetan lo gastado del F/A-18",
+    JSON.stringify(viejo.units[0].ammo) === '{"r77":2,"r73":1,"kh58":2}' && viejo.units[1].ammo.aim120 === 1, JSON.stringify(viejo.units.map((u) => u.ammo)));
+
+  // --- grupo: aviones ---
+  st.units = [];
+  const mar = (S.edges.get(base.id) || []).map((e) => S.provinces.get(e.to)).find((p) => p?.isSea);
+  const cv = spawnUnit(st, "USA", "occ-1-portaviones", mar.id);
+  for (let i = 0; i < 5; i++) spawnUnit(st, "USA", "occ-2-caza", base.id);
+  for (let i = 0; i < 2; i++) spawnUnit(st, "USA", "occ-3-drone-rq190", base.id);
+  spawnUnit(st, "USA", "occ-1-caza", base.id);
+  check("una unidad son 10 cazas o 5 drones", squadronSize("occ-2-caza") === 10 && squadronSize("ori-3-drone") === 5);
+  let n = 0;
+  while (G.addSquadron(st, cv, "occ-2-caza").ok) n++;
+  check("el Kitty Hawk admite 40 aeronaves contando las que vienen volando",
+    n === 4 && G.carrierGroup(st, cv).ocupadas === 40 && !G.addSquadron(st, cv, "occ-3-drone-rq190").ok, `${n} escuadrones`);
+  check("nadie se teletransporta: salen volando desde su base", G.carrierGroup(st, cv).aBordo.length === 0 && G.carrierGroup(st, cv).volando.length === 4);
+  pasa(30);
+  cv.pos = (S.edges.get(mar.id) || []).map((e) => S.provinces.get(e.to)).find((p) => p?.isSea).id;
+  pasa(600);
+  cv.pos = mar.id;
+  check("y toman cubierta solos, aunque el portaviones se haya movido", G.carrierGroup(st, cv).aBordo.length === 4, `${G.carrierGroup(st, cv).aBordo.length} a bordo`);
+  check("el F-16 no aparece entre los aviones de cubierta", !G.deckTypes(st, "USA").includes("occ-1-caza"));
+  const ala = G.carrierGroup(st, cv).aBordo[0];
+  check("a bordo se cambia la carga con el mismo editor", A.setCarga(st, ala, K.HUECOS["occ-2-caza"].misiones[K.SEAD]).ok);
+  cv.edgeLeft = { to: mar.id, minutesLeft: 10, total: 10 };
+  check("navegando no: no hay ciclo de vuelo", !A.setCarga(st, ala, K.HUECOS["occ-2-caza"].misiones[K.MAR]).ok && !G.removeSquadron(st, cv, "occ-2-caza").ok);
+  cv.edgeLeft = null;
+  check("quitar un escuadrón lo manda a tierra", G.removeSquadron(st, cv, "occ-2-caza", ala.id).ok && !ala.embarked && G.carrierGroup(st, cv).ocupadas === 30);
+
+  // --- grupo: barcos, nombres y flota ---
+  const lejos = S.provinceList.filter((p) => p.isSea && p.id !== mar.id).sort((a, b) => distKm([a.cx, a.cy], [mar.cx, mar.cy]) - distKm([b.cx, b.cy], [mar.cx, mar.cy]))[6];
+  const dd = spawnUnit(st, "USA", "occ-2-destructor", mar.id);
+  spawnUnit(st, "USA", "occ-2-destructor", lejos.id);
+  check("el barco que ya está al lado se une en el acto", G.addShip(st, cv, "occ-2-destructor").ok && dd.formation && dd.formation === cv.formation);
+  check("el que está lejos acude navegando", G.addShip(st, cv, "occ-2-destructor").ok && G.carrierGroup(st, cv).navegando.length === 1);
+  pasa(1440);
+  check("y se une solo al llegar: dos destructores de la misma clase", G.carrierGroup(st, cv).barcos.length === 3, `${G.carrierGroup(st, cv).barcos.length} barcos`);
+  const nombre = () => F.formationName(st, cv.formation);
+  check("con un portaviones se llama Grupo de Ataque 1", nombre() === "Grupo de Ataque 1", nombre());
+  F.renameCarrierGroup(st, cv, "  Los <b>Tiburones ");
+  check("se le puede cambiar el nombre, sin colar etiquetas", nombre() === "Los bTiburones", nombre());
+  const cv2 = spawnUnit(st, "USA", "occ-2-portaviones", mar.id);
+  G.addShip(st, cv, "occ-2-portaviones");
+  check("con dos portaviones es la 1.ª Flota y caben 90 aeronaves", nombre() === "1.ª Flota" && G.carrierGroup(st, cv).plazas === 90, `${nombre()}, ${G.carrierGroup(st, cv).plazas}`);
+  F.renameCarrierGroup(st, cv, "Flota del Caribe");
+  check("la flota tiene su propio nombre", nombre() === "Flota del Caribe", nombre());
+  G.removeShip(st, cv, "occ-2-portaviones");
+  check("al separarse, cada uno recupera el suyo", nombre() === "Los bTiburones" && F.carrierGroupName(st, [cv2]) === "Grupo de Ataque 2" && !cv2.numFlota, `${nombre()} · ${F.carrierGroupName(st, [cv2])}`);
+  F.renameCarrierGroup(st, cv, "");
+  check("borrar el nombre vuelve al automático", nombre() === "Grupo de Ataque 1", nombre());
+  const copia = JSON.parse(JSON.stringify(st));
+  check("nombre, carga y almacén sobreviven al guardado",
+    F.formationName(copia, cv.formation) === "Grupo de Ataque 1" && copia.units.some((u) => u.carga) && copia.countries.USA.almacen.harpoon >= 0);
+  for (let i = 0; i < 20; i++) spawnUnit(st, "USA", "occ-2-fragata", mar.id);
+  while (G.addShip(st, cv, "occ-2-fragata").ok);
+  check("el grupo se detiene en 16 barcos", G.carrierGroup(st, cv).barcos.length === F.MAX_MEMBERS, `${G.carrierGroup(st, cv).barcos.length}`);
+
+  // --- bots ---
+  const b = newGame("GRL");
+  b.units = [];
+  const bp = b.provinces[base.id];
+  bp.buildings.aerobase = 1;
+  Object.assign(b.countries.USA.resources, { money: 5e6, supplies: 5e6 });
+  const cazas = [0, 1, 2, 3, 4, 5].map(() => spawnUnit(b, "USA", "occ-2-caza", base.id));
+  for (let i = 0; i < 3; i++) spawnUnit(b, "MEX", "ori-2-fragata", mar.id);
+  const vis = { union: new Set([mar.id]) };
+  A.aiCargas(b, "USA", vis);
+  check("en paz los bots no tocan sus cargas", !cazas.some((u) => u.carga));
+  declareWar(b, "USA", "MEX");
+  A.aiCargas(b, "USA", vis);
+  A.aiCargas(b, "USA", vis);
+  check("con barcos enemigos a la vista, un tercio de sus cazas pasa a antibuque", cazas.filter((u) => u.carga).length === 2, `${cazas.filter((u) => u.carga).length} de 6`);
+
+  // --- valor de las cargas: duelo a distancia con la dotación de serie ---
+    const esperado = (a, t) => A.airWeapons(a).filter((x) => x.weapon.tipo === "aa").reduce((s, x) => s + x.total * A.pkFor(x.weapon, a, t, A.effRange(x.weapon) / 2) * x.weapon.danio, 0) / 100;
+  const u35 = { type: "occ-3-caza-f35", hp: 100, exp: 0 }, u57 = { type: "ori-3-caza", hp: 100, exp: 0 };
+  info("derribos esperados con la dotación de serie", `F-35C contra Su-57 ${esperado(u35, u57).toFixed(2)} · Su-57 contra F-35C ${esperado(u57, u35).toFixed(2)}`);
+} catch (e) {
+  check("cargas y grupo de portaviones sin excepciones", false, e.stack);
 }
 
 // ---------------------------------------------------------------------

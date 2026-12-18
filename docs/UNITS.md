@@ -52,7 +52,7 @@ variantes extra aparecen junto a la de la rejilla en el reclutamiento.
 
 | Variante | Rejilla | Papel |
 |---|---|---|
-| `occ-3-caza-f35` — F-35A Lightning II | convive con `occ-3-caza` (F-22 Raptor) | Multirol furtivo: más barato (0,82×), peor contra el aire, mejor contra el suelo, y bahía interna mixta aire-aire + aire-suelo que el Raptor no tiene (ver `docs/AIR-COMBAT.md`) |
+| `occ-3-caza-f35` — F-35C Lightning II | convive con `occ-3-caza` (F-22 Raptor) | Multirol furtivo: más barato (0,82×), peor contra el aire, mejor contra el suelo, y bahía interna mixta aire-aire + aire-suelo que el Raptor no tiene (ver `docs/AIR-COMBAT.md`) |
 | `occ-3-drone-rq190` — RQ-190 | convive con `occ-3-drone` (MQ-9 Reaper) | UAV furtivo de penetración: cuesta el triple, **no lleva armas** y vuela más lento, pero con `rcs 0.96` es invisible para cualquier radar de caza. Se compra para VER |
 
 Requisitos para añadir una: `id` único, `category` existente, `doctrine`, `tier`,
@@ -122,7 +122,7 @@ bando): **oriental gana el 68 %** (la banda aceptada es 25-75 %).
 > segundo real a 1×**: el avión desaparecía del sitio antes de que te diera tiempo a
 > mirarlo. Se dividen por ~3 conservando el orden y dejando a todos por encima de la
 > motorizada (60), que sigue siendo la unidad terrestre más rápida. Las variantes
-> especiales acompañan: F-35A 120, RQ-190 85.
+> especiales acompañan: F-35C 120, RQ-190 85.
 >
 > **El reloj también.** `MINUTES_PER_TICK_BASE` baja de 15 a 6: a 4 ticks/s el juego
 > corría a una hora de partida por segundo real, así que no es que las unidades

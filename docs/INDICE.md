@@ -19,7 +19,7 @@ Si añades o renombras un documento, actualiza este índice.
 | [`AIR-COMBAT.md`](AIR-COMBAT.md) | Radar, cargas de misiles, disparo guiado, furtividad, aviación embarcada, **espacio aéreo y radio de acción** | Cualquier cosa de aviones |
 | [`MISSILES.md`](MISSILES.md) | Arsenal de misiles, golpe manual, arma en batalla, drones de reconocimiento | Misiles y drones |
 | [`FORMACIONES.md`](FORMACIONES.md) | Unir tropas: dominios, nombres por composición, reglas de mando, tiro a distancia en grupo | Formaciones y pilas |
-| [`GRUPO-PORTAVIONES.md`](GRUPO-PORTAVIONES.md) | Diseño aprobado, sin programar: grupo de ataque, editor de armas, misiles de barcos, fases | Siguiente paso |
+| [`GRUPO-PORTAVIONES.md`](GRUPO-PORTAVIONES.md) | Grupo de ataque y editor de armas (hechos), y diseño de misiles de barcos, radar y batallas | Portaviones y siguiente paso |
 | [`IA.md`](IA.md) | Cómo deciden los bots: el ciclo de seis pasos, las **personalidades al azar**, la **marina** y los **desembarcos** | Tocar la IA o entender por qué un vecino juega así |
 | [`RECONOCIMIENTO.md`](RECONOCIMIENTO.md) | Quién ve qué: inteligencia fuerte y débil, radios de drones y de vehículos de exploración, por qué las cifras son grandes | Niebla de guerra, visión, descubrir enemigos |
 | [`DATA-NOTES.md`](DATA-NOTES.md) | Pipeline del mapa: provincias, vecinos, terreno, población, VP, países | Datos del mapa |
@@ -135,6 +135,8 @@ Si añades o renombras un documento, actualiza este índice.
 | Movimiento, pathfinding, radio aéreo | `js/engine/movement.js` | `AIR-COMBAT.md` §11 |
 | Combate terrestre y veteranía | `js/engine/combat.js` | `UNITS.md` |
 | Radar y disparo aéreo | `js/engine/air-combat.js` | `AIR-COMBAT.md` |
+| Cargas de los cazas | `js/data/cargas-data.js` | `AIR-COMBAT.md` §10b |
+| Grupo de portaviones | `js/engine/carrier-group.js`, `js/ui/group-panel.js` | `GRUPO-PORTAVIONES.md` |
 | Misiles | `js/engine/missiles.js` | `MISSILES.md` |
 | Formaciones | `js/engine/formations.js` | `FORMACIONES.md` |
 | Economía y colas | `js/engine/economy.js` | `GDD.md` §4 |

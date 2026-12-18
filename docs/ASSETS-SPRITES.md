@@ -94,7 +94,7 @@ usa el sprite de la categoría (fallback automático, reintento cada 5 s).
 | v-occ-1-caza.svg | Caza | T1 | F-16A | Occ |
 | v-occ-2-caza.svg | Caza | T2 | F/A-18E | Occ |
 | v-occ-3-caza.svg | Caza | T3 | F-22 Raptor | Occ |
-| v-occ-3-caza-f35.svg | Caza | T3 | F-35A Lightning II | Occ |
+| v-occ-3-caza-f35.svg | Caza | T3 | F-35C Lightning II | Occ |
 | v-ori-1-caza.svg | Caza | T1 | MiG-23 | Ori |
 | v-ori-2-caza.svg | Caza | T2 | Su-27 | Ori |
 | v-ori-3-caza.svg | Caza | T3 | Su-57 | Ori |

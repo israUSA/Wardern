@@ -165,7 +165,7 @@ export function formationName(state, fid) {
   // cuántos son. Dos barcos con un portaviones son un grupo de batalla; ocho
   // corbetas, no.
   if (dom === "naval") {
-    if (m.some((u) => unitDef(u.type)?.category === "portaviones")) return "Grupo de Batalla";
+    if (m.some((u) => esPortaviones(u))) return carrierGroupName(state, m);
     if (m.every((u) => unitDef(u.type)?.category === "submarino")) return "Manada de Submarinos";
     if (m.some((u) => unitDef(u.type)?.category === "transporte")) {
       return `${escalon} ${suffixOf("transporte", esc.g)}`;
@@ -197,6 +197,52 @@ export function formationName(state, fid) {
   // Los apellidos invariables ("de Infantería") no pegan detrás de un nombre que
   // ya dice que es mixto: "Grupo Táctico de Infantería" se contradice.
   return !ap || ap.startsWith("de ") ? base.name : `${base.name} ${ap}`;
+}
+
+// --- Grupos de portaviones ------------------------------------------------
+// Un portaviones con su escolta es un "Grupo de Ataque"; con dos o más es una
+// "Flota". El número y el nombre que ponga el jugador se guardan en el PROPIO
+// portaviones: viajan con él al desacoplar una escolta y al guardar la partida,
+// y un portaviones sin escolta también puede tener nombre.
+const esPortaviones = (u) => unitDef(u.type)?.category === "portaviones";
+
+export function groupMembers(state, carrier) {
+  return carrier.formation ? formationMembers(state, carrier.formation) : [carrier];
+}
+
+export function carrierGroupName(state, miembros) {
+  const cs = miembros.filter(esPortaviones);
+  if (!cs.length) return null;
+  const flota = cs.length > 1;
+  const nombre = flota ? "nombreFlota" : "nombreGrupo";
+  const num = flota ? "numFlota" : "numGrupo";
+  const propio = cs.find((c) => c[nombre]);
+  if (propio) return propio[nombre];
+  let n = cs.find((c) => c[num])?.[num];
+  if (!n) {
+    // El número libre más bajo entre los del mismo país
+    const usados = new Set(state.units.filter((u) => !u.dead && u.owner === cs[0].owner && u[num]).map((u) => u[num]));
+    for (n = 1; usados.has(n); n++);
+  }
+  for (const c of cs) c[num] = n;
+  return flota ? `${n}.ª Flota` : `Grupo de Ataque ${n}`;
+}
+
+// Nombre vacío = volver al automático
+export function renameCarrierGroup(state, carrier, texto) {
+  const cs = groupMembers(state, carrier).filter(esPortaviones);
+  const campo = cs.length > 1 ? "nombreFlota" : "nombreGrupo";
+  const limpio = String(texto || "").replace(/[<>&"]/g, "").trim().slice(0, 32);
+  for (const c of cs) {
+    if (limpio) c[campo] = limpio;
+    else delete c[campo];
+  }
+}
+
+// El que deja de ir con otros portaviones ya no es de esa flota
+function dejarFlota(u) {
+  delete u.nombreFlota;
+  delete u.numFlota;
 }
 
 // --- Comprobaciones -------------------------------------------------------
@@ -269,6 +315,7 @@ export function detachUnit(state, unitId) {
   if (!u?.formation) return false;
   const fid = u.formation;
   u.formation = null;
+  dejarFlota(u);
   u.path = [];
   u.edgeLeft = null;
   const quedan = formationMembers(state, fid);
@@ -279,7 +326,10 @@ export function detachUnit(state, unitId) {
 export function dissolveFormation(state, fid) {
   const m = formationMembers(state, fid);
   if (!m.length) return false;
-  for (const u of m) u.formation = null;
+  for (const u of m) {
+    u.formation = null;
+    dejarFlota(u);
+  }
   return true;
 }
 

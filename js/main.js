@@ -8,10 +8,11 @@ import { mergeUnits, mergeBlocker, detachUnit, dissolveFormation, formationMembe
 import { startAnnex, startBuilding, startRecruit, startResearch, trade, disbandUnit } from "./engine/economy.js";
 import { launchMissile, strikeWeaponsFor } from "./engine/missiles.js";
 import { canShell, shellUnit, artilleryRange, shellDistanceTo } from "./engine/artillery.js";
-import { fireAirWeapon, landOnCarrier, launchFromCarrier, isCarrierCapable, roeOf } from "./engine/air-combat.js";
+import { fireAirWeapon, landOnCarrier, launchFromCarrier, isCarrierCapable, roeOf, migrateCargas } from "./engine/air-combat.js";
 import { aiRespondPeace } from "./engine/ai.js";
 import { MapRenderer, hitProvince, inverseMercY } from "./render/renderer.js";
 import * as UI from "./ui/panels.js";
+import { initGroupPanel, openGroupPanel, closeGroupPanel, updateGroupPanel, groupPanelOpen } from "./ui/group-panel.js";
 import * as Save from "./save.js";
 import * as C from "./data/constants.js";
 
@@ -43,6 +44,7 @@ function clearRadar() {
 // Deselecciona la ficha de unidad y cierra su panel
 function clearUnitSel() {
   clearRadar(); // el radar pertenece al aparato seleccionado
+  closeGroupPanel();
   ui.selUnit = null;
   ui.selStackIds = null;
   ui.selUnknownPid = null;
@@ -214,7 +216,7 @@ const hooks = {
       UI.showStart(false);
       return;
     }
-    state = migrateSealift(s);
+    state = migrateCargas(migrateSealift(s));
     const offline = await catchUpOffline(state);
     window.__wardern = state; // hook de QA/pruebas automatizadas
     window.__wardernUI = { ui, renderer }; // hook de QA: vista y selecciones
@@ -242,7 +244,7 @@ const hooks = {
   async onImport(file) {
     try {
       const s = await Save.importGame(file);
-      state = migrateSealift(s);
+      state = migrateCargas(migrateSealift(s));
       const offline = await catchUpOffline(state);
       endShown = false;
       ui.mode = "game";
@@ -428,6 +430,9 @@ const hooks = {
     }
     updateUI();
   },
+  onGroup(unitId) {
+    openGroupPanel(state, unitId);
+  },
   onRadar(unitId) {
     clearRadar();
     ui.radarUnit = unitId;
@@ -554,6 +559,17 @@ async function bootInner() {
   renderer = new MapRenderer(canvas);
   renderer.setMap();
   UI.initUI(hooks);
+  initGroupPanel({
+    onToast(msg, ok) {
+      UI.toast(msg);
+      if (ok) play("orden");
+    },
+    // Al sumar o quitar escoltas cambia la ficha seleccionada
+    onChange() {
+      if (ui.selUnit) ui.selStackIds = stackFor(ui.selUnit);
+      updateUI();
+    },
+  });
   UI.showStart(Save.hasSave());
   bindInput();
   bindClock();
@@ -661,6 +677,7 @@ function updateUI() {
   UI.updateProvincePanel(state, ui.sel, ui.moveUnitId);
   UI.updateUnitPanel(state, ui);
   UI.updateRadarPanel(state, ui);
+  updateGroupPanel(state);
   UI.updateLog(state);
   soundTick(state);
 }
@@ -802,7 +819,7 @@ function tryOrderTo(ids, pid, issue) {
   // Si TODO lo seleccionado puede sobrevolar (drones y furtivos), no hay nada
   // que declarar. Basta con que haya un caza corriente o una unidad de
   // superficie en la selección para que la frontera vuelva a contar.
-  const aereo = ids.every((id) => canOverfly(state.units.find((x) => x.id === id)?.type));
+  const aereo = ids.every((id) => canOverfly(state.units.find((x) => x.id === id)));
   const iso = neutralBlocker(state, state.player, pid, aereo);
   if (!iso) {
     issue(ids, pid);
@@ -927,7 +944,7 @@ function tryOrderAttack(ids, hit, pid) {
   // El país que pisa el blanco solo estorba a quien va por tierra: la aviación
   // entra en su espacio sin permiso. Atacar al dueño del blanco sí sigue siendo
   // guerra, evidentemente.
-  const aereo = ids.every((id) => canOverfly(state.units.find((x) => x.id === id)?.type));
+  const aereo = ids.every((id) => canOverfly(state.units.find((x) => x.id === id)));
   const suelo = neutralBlocker(state, state.player, target.pos, aereo);
   if (suelo) isos.add(suelo);
   if (!isos.size) {
@@ -1132,6 +1149,10 @@ function bindInput() {
       e.preventDefault();
       state.speed = state.speed ? 0 : 1;
       updateUI();
+    }
+    if (e.key === "Escape" && groupPanelOpen()) {
+      closeGroupPanel(); // Escape cierra de una en una: primero la ventana
+      return;
     }
     if (e.key === "Escape") {
       ui.moveUnitId = null;

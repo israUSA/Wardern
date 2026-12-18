@@ -18,7 +18,9 @@ import {
   rearmStatus, radarRangeKm, bearingDeg, effRange, rcsOf, roeOf,
   isCarrier, carrierCapacity, aircraftAboard, landingOptions, navalAA,
 } from "../engine/air-combat.js";
-import { AIR_WEAPONS } from "../data/air-combat-data.js";
+import { AIR_WEAPONS, deckUsed, squadronSize } from "../data/air-combat-data.js";
+import { groupMembers, carrierGroupName } from "../engine/formations.js";
+import { hasLoadout, loadoutName } from "./group-panel.js";
 import { formationSummary, domainOf, mergeBlocker, MAX_MEMBERS } from "../engine/formations.js";
 import { airRangeKm, canOverfly } from "../engine/movement.js";
 import { buildingCost, canAfford } from "../engine/economy.js";
@@ -1132,7 +1134,7 @@ export function updateUnitPanel(state, ui) {
       <div title="Probabilidad de DERRIBAR un misil que ya viene hacia el buque. Es la última barrera: Phalanx, Kashtan, ESSM"><span>Intercepta misiles</span><b>${Math.round(navalAA(u.type).ciws * 100)} %</b></div>` : isNaval(u.type) ? `<div title="Un submarino no dispara a aeronaves ni sumergido ni en superficie: es su gran vulnerabilidad"><span>Antiaéreo propio</span><b>ninguno</b></div>` : ""}
       ${!airLoadout(u.type) && scoutRangeKm(u.type) ? `<div title="Descubre unidades enemigas a esta distancia aunque el territorio no sea tuyo. El círculo verde del mapa lo enseña"><span>Reconocimiento</span><b>${scoutRangeKm(u.type)} km</b></div>` : ""}
       ${airRangeKm(u.type) ? `<div title="Distancia máxima en línea recta desde su base (aeródromo propio o portaviones). El disco del mapa la enseña centrada en la base"><span>Radio de acción</span><b>${airRangeKm(u.type).toLocaleString("es-ES")} km</b></div>
-      <div title="${canOverfly(u.type) ? "Entra en espacio aéreo y aguas ajenas sin que cuente como declaración de guerra" : "Entrar en espacio aéreo neutral exige declarar la guerra: solo los drones y los furtivos pasan sin más"}"><span>Sobrevuelo sin guerra</span><b>${canOverfly(u.type) ? "sí" : "no"}</b></div>` : ""}
+      <div title="${canOverfly(u) ? "Entra en espacio aéreo y aguas ajenas sin que cuente como declaración de guerra" : "Entrar en espacio aéreo neutral exige declarar la guerra: solo los drones y los furtivos pasan sin más"}"><span>Sobrevuelo sin guerra</span><b>${canOverfly(u) ? "sí" : "no"}</b></div>` : ""}
       <div><span>Defensa media</span><b>${avgDefense(T)}</b></div>
       ${artilleryRange(u.type) ? `<div title="Con ⚔ Atacar bate fichas enemigas a esta distancia sin moverse del sitio"><span>Alcance de tiro</span><b>${artilleryRange(u.type)} km</b></div>
       <div title="Minutos de juego hasta la próxima salva"><span>Recarga</span><b>${u.artyCd > 0 ? Math.ceil(u.artyCd) + " min" : "lista"}</b></div>` : ""}
@@ -1265,6 +1267,9 @@ export function updateUnitPanel(state, ui) {
   panel.querySelectorAll("[data-up-disband]").forEach((b) =>
     b.addEventListener("click", () => hooks.onDisband(parseInt(b.dataset.upDisband, 10)))
   );
+  panel.querySelectorAll("[data-up-group]").forEach((b) =>
+    b.addEventListener("click", () => hooks.onGroup(parseInt(b.dataset.upGroup, 10)))
+  );
   panel.querySelectorAll("[data-up-radar]").forEach((b) =>
     b.addEventListener("click", () => hooks.onRadar(parseInt(b.dataset.upRadar, 10)))
   );
@@ -1327,6 +1332,7 @@ function airSection(state, u, mine) {
   const radar = radarRangeKm(u);
   const rcs = rcsOf(u);
   let html = `<div class="pp-section"><h4>Sensores y armamento</h4>
+    ${hasLoadout(u.type) ? `<div class="up-radarline">Carga: <b>${loadoutName(state, u)}</b></div>` : ""}
     <div class="up-radarline">📡 Radar de detección: <b>${radar} km</b></div>`;
   if (rcs > 0) {
     // Lo que de verdad importa del furtivo: a qué distancia lo cogen. Se ilustra
@@ -1362,10 +1368,11 @@ function airSection(state, u, mine) {
     } else if (st?.completo) {
       html += `<div class="up-rearm ok">Carga completa</div>`;
     }
+    if (hasLoadout(u.type)) html += `<button class="btn small primary" data-up-group="${u.id}" style="margin-top:8px">Cambiar armas</button> `;
     html += `<button class="btn small primary" data-up-radar="${u.id}" style="margin-top:8px">📡 Abrir radar</button>`;
     // Apontaje: solo si hay un portaviones propio con plaza en ESTE sector de mar
     for (const c of landingOptions(state, u)) {
-      const libre = carrierCapacity(c) - aircraftAboard(state, c).length;
+      const libre = carrierCapacity(c) - deckUsed(state, c.id);
       html += `<button class="btn small" data-up-land="${u.id}" data-up-carrier="${c.id}" style="margin-top:6px">
         🛬 Aterrizar en ${unitDef(c.type)?.name} <span class="cost">(${libre} ${libre === 1 ? "libre" : "libres"})</span></button>`;
     }
@@ -1379,11 +1386,12 @@ function airSection(state, u, mine) {
 function carrierSection(state, u, mine) {
   const cap = carrierCapacity(u);
   const aboard = aircraftAboard(state, u);
-  let html = `<div class="pp-section"><h4>Cubierta de vuelo</h4>
-    <div class="up-radarline">🛩 Plazas ocupadas: <b>${aboard.length} / ${cap}</b></div>`;
+  let html = `<div class="pp-section"><h4>${mine ? carrierGroupName(state, groupMembers(state, u)) : "Cubierta de vuelo"}</h4>
+    <div class="up-radarline">🛩 Aeronaves a bordo: <b>${deckUsed(state, u.id)} de ${cap}</b></div>`;
+  if (mine) html += `<button class="btn primary up-grupo" data-up-group="${u.id}">Armar el grupo</button>`;
 
   if (!aboard.length) {
-    html += `<div class="garrison-note">Cubierta vacía. Vuela hasta este sector un aparato apto para cubierta y aterriza desde su ficha.</div>`;
+    html += `<div class="garrison-note">Cubierta vacía.${mine ? " Pulsa «Armar el grupo» para embarcar aviones y sumar escoltas." : ""}</div>`;
   }
   for (const a of aboard) {
     const T = unitDef(a.type);
@@ -1392,9 +1400,9 @@ function carrierSection(state, u, mine) {
     const nota = st && !st.completo && !st.blocker
       ? ` · rearmando ${st.weapon.nombre}`
       : "";
-    html += `<div class="up-wrow">
-      <span class="up-wname">${T?.name || a.type}</span>
-      <span class="up-wtag">${Math.round(a.hp)} HP · ${municion} misiles${nota}</span>
+    html += `<div class="up-wrow ala">
+      <span class="up-wname">${squadronSize(a.type)} ${T?.name || a.type}</span>
+      <span class="up-wtag">${hasLoadout(a.type) ? `${loadoutName(state, a)} · ` : ""}${Math.round(a.hp)} HP · ${municion} misiles${nota}</span>
       ${mine ? `<button class="btn small" data-up-launch="${a.id}" ${u.edgeLeft ? 'disabled title="El portaviones navega: no hay ciclo de vuelo"' : ""}>Lanzar</button>` : ""}
     </div>`;
   }

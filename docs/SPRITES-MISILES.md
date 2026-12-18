@@ -61,7 +61,7 @@ de la seccion 1.
 | [x] | **Crucero naval (Tomahawk / Kalibr)** | `tomahawk` | `m-tomahawk.svg` | 1.200 km · 15 dmg | USS Arleigh Burke, Udaloy (Proy. 1155), USS Zumwalt, Lider (Proy. 23560) |
 | [x] | **Antibuque (Harpoon / Kh-35)** | `harpoon` | `m-harpoon.svg` | 450 km · 25 dmg | USS Constellation, Proyecto 22350M |
 | [x] | **Crucero aéreo (JASSM / Kh-101)** | `jassm` | `m-jassm.svg` | 1.000 km · 12 dmg | B-21 Raider, Tu-160M |
-| [x] | **GBU-31 JDAM** | `gbu` | `m-gbu.svg` | GPS · 25 km · 35 dmg | F-22 Raptor, F-35A Lightning II, B-52G, B-2 Spirit, B-21 Raider |
+| [x] | **GBU-31 JDAM** | `gbu` | `m-gbu.svg` | GPS · 25 km · 35 dmg | F-22 Raptor, F-35C Lightning II, B-52G, B-2 Spirit, B-21 Raider |
 | [x] | **KAB-500S** | `kab` | `m-kab.svg` | GPS · 20 km · 35 dmg | Tu-22M2, Tu-22M3, Tu-160M |
 | [x] | **BGM-71 TOW** | `tow` | `m-tow.svg` | alambre · 4 km · 35 dmg | AH-1F Cobra |
 | [x] | **9M120 Ataka** | `ataka` | `m-ataka.svg` | radio · 8 km · 40 dmg | Mi-28N, Mi-28NM, Orion |
@@ -74,7 +74,7 @@ rejilla del R-77). Funcionan; repasarlas es opcional.
 
 | | Arma | `id` | Archivo | Ficha | Lo dispara |
 |---|---|---|---|---|---|
-| [x] | **AIM-120C AMRAAM** | `aim120` | `m-aim120.svg` | activo · 105 km · 70 dmg | F/A-18E, F-22 Raptor, F-35A Lightning II |
+| [x] | **AIM-120C AMRAAM** | `aim120` | `m-aim120.svg` | activo · 105 km · 70 dmg | F/A-18E, F-22 Raptor, F-35C Lightning II |
 | [x] | **R-77 (AA-12 Adder)** | `r77` | `m-r77.svg` | activo · 110 km · 70 dmg | Su-57 |
 | [x] | **Salva de cohetes (HIMARS / Smerch)** | `mlrs` | `m-mlrs.svg` | 800 km · 8 dmg | M109A6 Paladin, 2S19 Msta-S, M1299 ERCA, 2S35 Koalitsiya |
 | [x] | **Salva de obús** | `obus` | `m-obus.svg` | artillería · 9/13/18 dmg | M109A2, Paladin, ERCA, D-30, Msta-S, Koalitsiya |

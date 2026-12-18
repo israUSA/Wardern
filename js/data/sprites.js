@@ -169,6 +169,13 @@ export const SPRITES = {
     // --- antirradar ---
     agm88: "assets/sprites/m-agm88.svg", // AGM-88 HARM
     kh31p: "assets/sprites/m-kh31p.svg", // Kh-31P
+    aargm: "assets/sprites/m-agm88.svg", // AARGM-ER: el cuerpo del HARM, alargado
+    kh58: "assets/sprites/m-kh31p.svg",  // Kh-58UShKE, dibujo provisional
+    // --- antibuque de avion (los que no tienen dibujo propio lo toman prestado) ---
+    kh31a: "assets/sprites/m-kh31p.svg", // Kh-31A: misma celula que el P
+    kh35: "assets/sprites/m-harpoon.svg", // Kh-35
+    jsm: "assets/sprites/m-misil.svg",   // JSM
+    lrasm: "assets/sprites/m-jassm.svg", // LRASM: derivado del JASSM
     // --- bombas guiadas ---
     gbu: "assets/sprites/m-gbu.svg", // GBU-31 JDAM
     kab: "assets/sprites/m-kab.svg", // KAB-500S

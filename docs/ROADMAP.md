@@ -882,4 +882,7 @@ Medido en una partida de 10 días con 405 unidades, gráfica integrada (Iris Xe)
       Buk y S-400; estrella roja en los rusos. El M163 se queda como estaba
 - [x] Cambiar el tamaño de la ventana ya no devuelve la cámara al mapa entero
 - [ ] Más escenarios: Guerra del Pacífico (Chile contra Perú y Bolivia), Gran Colombia
-- [ ] **Siguiente:** grupo de portaviones, fase 1 (editor de armas y panel del grupo). Diseño en docs/GRUPO-PORTAVIONES.md, maqueta en `tools/maqueta-grupo.html`
+- [x] Grupo de portaviones, fase 1: editor de armas por huecos (en tierra y a bordo), escuadrones
+      con plazas en aeronaves, escoltas que acuden solas, nombre editable y flotas
+- [x] Un avión rumbo a un portaviones en marcha ya no pierde la orden a mitad de viaje
+- [ ] **Siguiente:** fase 2, misiles de los barcos y buque de suministros. Diseño en docs/GRUPO-PORTAVIONES.md

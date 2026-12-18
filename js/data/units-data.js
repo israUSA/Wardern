@@ -408,7 +408,7 @@ for (const v of Object.values(GROUND_VARIANTS)) {
 export const EXTRA_VARIANTS = {
   "occ-3-caza-f35": {
     id: "occ-3-caza-f35", doctrine: "occidental", tier: 3, category: "caza",
-    name: "F-35A Lightning II", icon: "caza",
+    name: "F-35C Lightning II", icon: "caza",
     cost: { money: 55000, supplies: 5000, manpower: 400, fuel: 3800 },
     buildHours: 32, hp: 100, speed: 120, captures: false, air: true,
     attack: { infanteria: 8, motorizada: 8, mbt: 6, cazatanques: 6, artilleria: 12, antiaereo: 11, caza: 13, bombardero: 27, helicoptero: 22, drone: 25 },

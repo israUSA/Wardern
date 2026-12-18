@@ -2,7 +2,7 @@
 import * as C from "../data/constants.js";
 import { S, countryVP, log } from "./state.js";
 import { economyHour, tickQueues, attritionTick, regenTick, tickResearch } from "./economy.js";
-import { tickMovement, tickAirPatrol, tickHunt, tickBoard } from "./movement.js";
+import { tickMovement, tickAirPatrol, tickHunt, tickBoard, tickJoin } from "./movement.js";
 import { tickStanding, patrolAutoFire } from "./standing.js";
 import { tickCombat } from "./combat.js";
 import { tickMissiles } from "./missiles.js";
@@ -37,6 +37,7 @@ export function tick(state, dtOverride) {
   tickStanding(state, dt); // órdenes permanentes: patrulla en bucle y fuego constante
   tickHunt(state);
   tickBoard(state);
+  tickJoin(state);
   tickCombat(state, dt);
   tickMissiles(state, dt);
   tickRearm(state, dt);

@@ -133,6 +133,32 @@ export const AIR_WEAPONS = {
     clases: ["mbt", "cazatanques", "motorizada", "corbeta"],
     coste: { money: 900, supplies: 90 }, rearmeMin: 8,
   },
+  // Antibuque y antirradar de largo alcance (js/data/cargas-data.js). El alcance va
+  // recortado respecto al publicado: con la escala ×4 cruzarían medio continente.
+  harpoon: {
+    id: "harpoon", nombre: "AGM-84 Harpoon", tipo: "as", guia: "radar activo",
+    rangoKm: 120, pk: 0.75, danio: 80, velocidadKmH: 860,
+    clases: ["corbeta", "fragata", "destructor", "portaviones", "transporte"],
+    coste: { money: 8000, supplies: 800 }, rearmeMin: 30,
+  },
+  aargm: {
+    id: "aargm", nombre: "AARGM-ER", tipo: "as", guia: "antirradar",
+    rangoKm: 150, pk: 0.75, danio: 65, velocidadKmH: 2500,
+    clases: ["antiaereo"],
+    coste: { money: 7000, supplies: 700 }, rearmeMin: 28,
+  },
+  jsm: {
+    id: "jsm", nombre: "JSM", tipo: "as", guia: "infrarroja",
+    rangoKm: 110, pk: 0.75, danio: 75, velocidadKmH: 950,
+    clases: ["corbeta", "fragata", "destructor", "portaviones", "transporte", "antiaereo", "artilleria", "motorizada"],
+    coste: { money: 9000, supplies: 900 }, rearmeMin: 30,
+  },
+  lrasm: {
+    id: "lrasm", nombre: "AGM-158C LRASM", tipo: "as", guia: "radar pasivo",
+    rangoKm: 200, pk: 0.8, danio: 130, velocidadKmH: 950,
+    clases: ["corbeta", "fragata", "destructor", "portaviones", "transporte"],
+    coste: { money: 12000, supplies: 1200 }, rearmeMin: 40,
+  },
 
   // ---------- Aire-suelo oriental ----------
   kh25: {
@@ -152,6 +178,24 @@ export const AIR_WEAPONS = {
     rangoKm: 20, pk: 0.8, danio: 35, velocidadKmH: 900,
     clases: ["infanteria", "motorizada", "artilleria", "antiaereo", "corbeta", "fragata", "destructor", "portaviones", "transporte", "submarino"],
     coste: { money: 700, supplies: 140 }, rearmeMin: 12,
+  },
+  kh31a: {
+    id: "kh31a", nombre: "Kh-31A", tipo: "as", guia: "radar activo",
+    rangoKm: 70, pk: 0.75, danio: 75, velocidadKmH: 2500,
+    clases: ["corbeta", "fragata", "destructor", "portaviones", "transporte"],
+    coste: { money: 8000, supplies: 800 }, rearmeMin: 30,
+  },
+  kh58: {
+    id: "kh58", nombre: "Kh-58UShKE", tipo: "as", guia: "antirradar",
+    rangoKm: 150, pk: 0.7, danio: 65, velocidadKmH: 3000,
+    clases: ["antiaereo"],
+    coste: { money: 6000, supplies: 600 }, rearmeMin: 28,
+  },
+  kh35: {
+    id: "kh35", nombre: "Kh-35", tipo: "as", guia: "radar activo",
+    rangoKm: 120, pk: 0.75, danio: 80, velocidadKmH: 900,
+    clases: ["corbeta", "fragata", "destructor", "portaviones", "transporte"],
+    coste: { money: 8000, supplies: 800 }, rearmeMin: 30,
   },
   ataka: {
     id: "ataka", nombre: "9M120 Ataka", tipo: "as", guia: "radiocomando",
@@ -198,13 +242,12 @@ export const AIR_LOADOUTS = {
     velocidadKmH: 2410, radarKm: 250, rcs: 0.8, evasion: 0.65,
     armas: { aim120: 6, aim9x: 2, gbu: 2 },
   },
-  "occ-3-caza-f35": { // F-35A Lightning II — APG-81 AESA, configuración furtiva
-    // Bahía INTERNA: 4 AMRAAM + 2 JDAM. Menos disparos que el Raptor (6 frente a
-    // 10), pero es el único caza furtivo occidental que entra a por blindados y
-    // baterías sin colgar nada por fuera. El "modo bestia" con pilones externos
-    // no se modela: rompe la furtividad, que es justo lo que se compra aquí.
+  "occ-3-caza-f35": { // F-35C Lightning II — APG-81 AESA, configuración furtiva
+    // Bahía INTERNA: 2 AMRAAM + 2 JDAM, que es lo que cabe de verdad con bombas.
+    // Colgar armas por fuera se elige en el editor (js/data/cargas-data.js) y
+    // cuesta la furtividad.
     velocidadKmH: 1930, radarKm: 200, rcs: 0.78, evasion: 0.6,
-    armas: { aim120: 4, gbu: 2 },
+    armas: { aim120: 2, gbu: 2 },
   },
   "ori-1-caza": { // MiG-23ML — radar Sapfir-23
     velocidadKmH: 2500, radarKm: 55, rcs: 0, evasion: 0.05,
@@ -214,9 +257,9 @@ export const AIR_LOADOUTS = {
     velocidadKmH: 2500, radarKm: 110, rcs: 0, evasion: 0.15,
     armas: { r27: 6, r73: 4, kh25: 2 },
   },
-  "ori-3-caza": { // Su-57 — N036 Belka, carga interna
+  "ori-3-caza": { // Su-57 — N036 Belka, carga interna: lo que cabe en sus bodegas
     velocidadKmH: 2600, radarKm: 240, rcs: 0.62, evasion: 0.42,
-    armas: { r77: 4, r73: 2, kh31p: 2 },
+    armas: { r77: 2, r73: 2, kh58: 2 },
   },
 
   // ---------- Bombarderos ----------
@@ -410,18 +453,31 @@ for (const doc of ["occidental", "oriental"]) {
 export const NAVAL_AA_DAMAGE = 38;
 
 // ---- Aviación embarcada ----
-// Plazas de aeronave por portaviones. La asimetría es real: los portaviones
+// AERONAVES que caben en cada portaviones. Una unidad del juego es un escuadrón
+// (squadronSize): el panel habla de aeronaves y el mapa mueve pocas fichas. La asimetría es real: los portaviones
 // soviéticos/rusos nunca llevaron un ala aérea comparable a la estadounidense
 // (el Kiev era un crucero portaaeronaves de despegue vertical).
 export const CARRIER_CAPACITY = {
-  "occ-1-portaviones": 3, // USS Kitty Hawk
-  "occ-2-portaviones": 4, // USS Nimitz
-  "occ-3-portaviones": 6, // USS Gerald R. Ford
-  "ori-1-portaviones": 2, // Kiev (Proy. 1143)
-  "ori-2-portaviones": 3, // Kuznetsov (Proy. 11435)
-  "ori-3-portaviones": 5, // Shtorm (Proy. 23000)
-  portaviones: 3, // alias legacy
+  "occ-1-portaviones": 40, // USS Kitty Hawk
+  "occ-2-portaviones": 50, // USS Nimitz
+  "occ-3-portaviones": 60, // USS Gerald R. Ford
+  "ori-1-portaviones": 20, // Kiev (Proy. 1143)
+  "ori-2-portaviones": 30, // Kuznetsov (Proy. 11435)
+  "ori-3-portaviones": 50, // Shtorm (Proy. 23000)
+  portaviones: 40, // alias legacy
 };
+
+// Aeronaves por unidad: 10 cazas, o 5 si son drones o helicópteros.
+export function squadronSize(type) {
+  return /drone|helicoptero/.test(type) ? 5 : 10;
+}
+
+// Aeronaves a bordo de un buque
+export function deckUsed(state, carrierId) {
+  let n = 0;
+  for (const u of state.units) if (!u.dead && u.embarked === carrierId) n += squadronSize(u.type);
+  return n;
+}
 
 // Aparatos con tren, gancho y plegado de alas para operar desde cubierta.
 // Occidente: el Super Hornet ES el caza embarcado de la US Navy y el F-35 tiene

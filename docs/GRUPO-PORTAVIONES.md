@@ -1,9 +1,9 @@
 # Grupo de portaviones y combate naval: diseño acordado
 
-> **Estado: diseño aprobado, sin programar.** En el juego no hay nada de esto todavía.
-> Maqueta que se puede tocar: `tools/maqueta-grupo.html` (con el servidor en marcha,
-> `http://localhost:8099/tools/maqueta-grupo.html`). Sus precios y tiempos son provisionales.
-> **Siguiente paso: la fase 1.** El usuario ya dio el visto bueno para empezarla.
+> **Estado: fase 1 hecha y en el juego.** Las fases 2 a 4 están diseñadas, sin programar.
+> Maqueta de lo que falta: `tools/maqueta-grupo.html` (pestañas de barcos y de radar; con el
+> servidor en marcha, `http://localhost:8099/tools/maqueta-grupo.html`). Precios y tiempos provisionales.
+> **Siguiente paso: la fase 2.**
 
 ## Lo que pidió el usuario
 
@@ -98,33 +98,29 @@ a uno un 50 % mayor.
 
 ## Fases
 
-1. **Editor de armas y panel del grupo** (lo siguiente): escuadrones, nombres y flotas.
-2. Misiles de los barcos y buque de suministros.
+1. ~~Editor de armas y panel del grupo: escuadrones, nombres y flotas.~~ Hecha.
+2. **Lo siguiente:** misiles de los barcos y buque de suministros.
 3. Radar naval, sonar, Hawkeye y helicópteros, y aviso de quién dispara.
 4. Reglas de batalla: salvas, anillos, radar apagado, cubierta dañada.
 
 En cada fase: los bots lo usan, las partidas guardadas siguen cargando, y pasan
 `tools/test-variants.mjs` y `tools/test-naval.mjs`. El equilibrio naval es delicado (docs/NAVAL.md).
 
-## Notas para programar la fase 1
+## Cómo quedó la fase 1
 
-- **Hoy** la carga es fija por tipo: `AIR_LOADOUTS[tipo].armas`. El jugador solo elige qué arma
-  disparar y el fuego automático (`roe`). Falta la carga por unidad.
-- Propuesta: un campo `u.carga` (opción elegida en cada hueco) y una función que devuelva las armas
-  de **esa unidad**, con la dotación actual si no hay `u.carga`, para que carguen los guardados viejos.
-- Sitios de `js/engine/air-combat.js` que leen `L.armas` por tipo: `ensureAmmo`, `airWeapons`,
-  `groundContacts`, `fireAirWeapon`, `rearmStatus`, `tickRearm`, `maxRange` y `mejorDisparo`.
-  También `js/ui/panels.js` (`airLoadout(u.type)?.armas`).
-- El tiempo y el coste salen casi gratis: `tickRearm` ya repone misil a misil con `rearmeMin` y
-  `coste`, en base propia o a bordo con el buque parado.
-- `rcsOf(u)` debe bajar con armas por fuera. `movement.js` mira la furtividad **por tipo**
-  (`STEALTH_OVERFLIGHT_RCS`): revisarlo.
-- Plazas: `CARRIER_CAPACITY` (3/4/6 y 2/3/5 aparatos) se usa en `air-combat.js`, `movement.js`
-  (`carrierBerths` y la orden de embarcar) y `renderer.js` (dos sitios). Pasa a contar aeronaves.
-- Embarcar no teletransporta: el avión **vuela** hasta el portaviones (tarea `board`).
-  Al pulsar "+" hay que darle esa orden al escuadrón, y mostrarlo como "en camino".
-- Nombres: `formationName` se calcula siempre. Añadir un nombre propio guardado en el estado que lo
-  sustituya, y la numeración de flotas con dos o más portaviones.
-- Armas nuevas que faltan en `AIR_WEAPONS`: Harpoon, AARGM-ER, JSM, LRASM, Kh-31A, Kh-58UShKE y
-  Kh-35, con su dibujo en `js/data/sprites.js`.
-- Cambiar la dotación estándar del F-35 o del Su-57 afecta a los bots: medir antes y después.
+- Datos en `js/data/cargas-data.js`, reglas en `js/engine/carrier-group.js` y en `setCarga`
+  (`air-combat.js`), ventana en `js/ui/group-panel.js`. Detalle en `AIR-COMBAT.md` §10b.
+- "+" no teletransporta: el escuadrón vuela (tarea `board`) y la escolta navega (tarea `join`)
+  y se une al llegar, cuando el portaviones está quieto. Las plazas cuentan lo que viene de camino.
+- Los misiles que se quitan van a un almacén y no se vuelven a pagar.
+- "Un poco de todo" es la dotación de siempre del F/A-18 y del Su-27. El F-35C y el Su-57
+  perdieron dos misiles de largo alcance cada uno: no les cabían por dentro.
+- Las barras de fuerza (`groupStrength`) son una guía visual, no entran en combate.
+
+## Notas para la fase 2
+
+- Los misiles de barco actuales (`missiles-data.js`) golpean provincias con recarga fija, sin
+  munición contada. La carga por barco puede copiar el patrón de `u.carga` y `setCarga`.
+- La pestaña "Barcos" ya lista las escoltas; falta el reparto de celdas a la derecha.
+- Faltan los dibujos del buque de suministros, el E-2D, el Ka-31, el MH-60R, el Ka-27, y los de
+  JSM, LRASM, AARGM-ER, Kh-31A, Kh-35 y Kh-58, que hoy usan el de un misil parecido.
