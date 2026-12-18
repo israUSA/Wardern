@@ -88,6 +88,10 @@ mitad derecha. `sim` contorno espejado · `curve` suavizado · `two`/`l2` par de
 alas con luz y sombra · `inset` franja de borde · `tobera`, `cabina`, `misil`, `estrella` · `hoja(…)` monta
 el SVG. En helicópteros, `heli(…)` (dentro de `helicopteros.py`) hace todo con medidas y colores.
 
+### Edificios
+`edificios.py`: maquetas con `mar(k,prefijo,tinta,1,1)`. `pais(t,pts)` y `bandera(…)` llevan la clase `base`, que el
+juego tiñe con el color del país. La base aérea le gusta al usuario como está: no tocarla.
+
 ### Personas
 `infanteria.py` trae su propio motor de figuras de lado: `soldado(S, "avanza"|"apunta"|"rodilla", piel)`, donde `S`
 reúne uniforme (`u` = color, manchas, trazo: corto = pixelado), chaleco, equipo, casco y fusil. Para un soldado

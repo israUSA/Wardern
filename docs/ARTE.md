@@ -76,7 +76,8 @@ reescribir `.base`.
 - **Unidades (16)**: `assets/sprites/{infanteria,motorizada,mbt,cazatanques,artilleria,
   antiaereo,caza,bombardero,helicoptero,drone,corbeta,fragata,destructor,submarino,
   portaviones,transporte}.svg` — claves = categorías del motor.
-- **Edificios (5)**: `assets/sprites/b-{puerto,aerobase,industria,reclutamiento,fortaleza}.svg`
+- **Edificios (5)** (salvo la base aérea, maquetas 256×256 del generador `edificios.py` de la habilidad, con
+  colores propios; solo la bandera y un detalle llevan `.base` y toman el color del país): `assets/sprites/b-{puerto,aerobase,industria,reclutamiento,fortaleza}.svg`
   — claves = edificios de `js/data/constants.js`.
 - **Proyectiles (2)**: `assets/sprites/m-tomahawk.svg`, `assets/sprites/m-hellfire.svg`.
 - **Manifiesto**: `js/data/sprites.js` (`export const SPRITES = { unidades, edificios,
