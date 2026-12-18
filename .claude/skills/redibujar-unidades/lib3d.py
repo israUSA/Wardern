@@ -19,10 +19,10 @@ def quat(p,eje,ang,piv):
     return (x+piv[0],y+piv[1],z+piv[2])
 class T:
     def __init__(s,k,ox,oy,pre,ink):  # ox=None: se centra solo
-        s.auto=ox is None; s.bb=[]; ox=ox or 0; oy=oy or 0; s.k=k;s.ox=ox;s.oy=oy;s.p=pre;s.ink=ink;s.o=[];s.sil=[];s.gr={};s.giros=[]
+        s.auto=ox is None; s.mueve=(0,0,0); s.bb=[]; ox=ox or 0; oy=oy or 0; s.k=k;s.ox=ox;s.oy=oy;s.p=pre;s.ink=ink;s.o=[];s.sil=[];s.gr={};s.giros=[]
     def w(s,p):
         for g in s.giros[::-1]: p=quat(p,*g)
-        return p
+        return tuple(a+b for a,b in zip(p,s.mueve))
     def pr(s,p):
         x,y,z=s.w(p); q=(round(s.ox+s.k*(.883*x+.469*y),1),round(s.oy+s.k*(-.244*x+.459*y-.87*z),1)); s.bb.append(q); return q
     def d(s,pts,z=True): return "M"+"L".join("%g %g"%s.pr(p) for p in pts)+("Z" if z else "")
@@ -115,6 +115,22 @@ def canon(t,x,z,ang,L,r,c,evac=None,freno="doble",y=0,oscuro="#34352f"):
     if evac:
         t.cil((x+evac[1],y,z),(b,y,z),r,c,"x",n=12); t.cil((x+evac[0],y,z),(x+evac[1],y,z),r*1.55,c,"x",n=12); anillo(x+evac[0]+.08,r*1.57); b=x+evac[0]
     t.cil((x,y,z),(b,y,z),r*1.15,c,"x",r2=r,n=12); t.giros=[]
+def domo(t,x,y,P,c,ex=1,n=30):
+    """Torre fundida: pila de anillos P=[(z,radio),...] sin aristas. ex alarga en x. Devuelve p(x,z) sobre el costado."""
+    an=lambda z,r:[(x+ex*r*math.cos(2*math.pi*i/n),y+r*math.sin(2*math.pi*i/n),z) for i in range(n)]
+    for (z0,r0),(z1,r1) in zip(P,P[1:]):
+        A,B=an(z0,r0),an(z1,r1); C=[]
+        for i in range(n):
+            F=[A[i],A[(i+1)%n],B[(i+1)%n],B[i]]; m=tuple(sum(p[k] for p in F)/4 for k in range(3)); nn=cr(sb(F[1],F[0]),sb(F[2],F[1]))
+            if dt(nn,(m[0]-x,m[1]-y,0))<0: F=F[::-1]; nn=tuple(-a for a in nn)
+            if dt(nn,V)>0: C.append((dt(m,V),F))
+        for _,F in sorted(C): t.cara(F,c,0,plano=True)
+    t.cara(an(*P[-1]),c,.5)
+    def p(X,z):
+        for (z0,r0),(z1,r1) in zip(P,P[1:]):
+            if z0<=z<=z1: r=r0+(r1-r0)*(z-z0)/(z1-z0)
+        return (X,y+math.sqrt(max(0,r*r-((X-x)/ex)**2))+.01,z)
+    return p
 def numero(t,txt,p,x,z,h,c="#f2f2ea",w=2):
     """Número pintado en el costado. p(x,z) da el punto sobre la chapa."""
     S={"0":"abcdefa","1":"bc","2":"abged","3":"abgcd","5":"afgcd","6":"afedcg","7":"abc","4":"fgbc","8":"abcdefag","9":"gfabcd"}

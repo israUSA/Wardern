@@ -54,7 +54,7 @@ arena `#bfae86`; verde ruso `#75805a`, oscuro `#62705a`; Apache `#3d403c`; F-35 
 | Librería | `lib2d.py` | `lib3d.py` |
 | Orientación | morro al norte; el juego lo gira | 3/4 fijo, proa arriba a la derecha; no gira |
 | Escala | la que llene el lienzo (12–16 px/m) | 20,9 px/m; menos solo si no cabe (anótalo en `docs/ARTE.md`) |
-| Ejemplos | `f35.py`, `f18.py`, `helicopteros.py`, `drones.py` | `artilleria.py`, `cazatanques.py`, `antiaereos.py` |
+| Ejemplos | `f35.py`, `f18.py`, `helicopteros.py`, `drones.py` | `tanques.py`, `artilleria.py`, `cazatanques.py`, `antiaereos.py` |
 
 Lienzo 256×256, prefijo de ids único por archivo, y nota de cabecera con nombre, escala e identidad.
 
@@ -70,6 +70,8 @@ que se llama**: de lejos a cerca (babor, popa-proa según tape, techo; lo de est
 - `lin([p,p…],[…],c=,o=,w=)` juntas · `plana(pts,c,opacidad)` manchas y huecos · `estrella(x,y,z,r)`
 - `canon(t,x,z,ángulo,largo,radio,c,evac=(ini,fin),freno="doble"|"ranuras"|None)`: cañón grueso; va tras el casco
   y antes de la torre · `numero(t,"311",p,x,z,alto)` con `p(x,z)` = punto sobre la chapa
+- `p=domo(t,x,y,[(z,radio)…],c,ex=1)`: torre fundida redonda; `p(x,z)` da el punto del costado, para números
+- `t.mueve=(dx,dy,dz)` desplaza lo que venga después (una torre entera)
 - `t.giros=[("y",radianes,(pivote))]` inclina lo que venga después (cañones, rampas); `[]` lo quita
 - `guarda("v-occ-2-x.svg", t.svg(nota, [(x,y)… sombra en el suelo]))`
 

@@ -22,5 +22,5 @@ if rep: print("AVISO, ids repetidos entre archivos:",list(rep.items())[:4])
 if dest=="assets/sprites":
     im="".join(f'<img src="sprites/{n}">' for n in hechos); col=min(3,len(hechos))
     mapas="".join(f'<div style="background:{c}">{im}</div>' for c in ("#4070b8","#3f8f5f","#b8463a","#c9a94a","#2c5f88"))
-    open(cmp,"w",encoding="utf8").write(f'<body style="margin:0;background:#8a8f70"><style>.g{{display:grid;grid-template-columns:repeat({col},{1280//col}px)}}.g img{{width:100%;height:{330 if len(hechos)>3 else 600}px;object-fit:contain}}.m{{display:flex}}.m div{{flex:1}}.m img{{width:{min(46,250//max(1,len(hechos)))}px}}</style><div class="g">{im}</div><div class="m">{mapas}</div></body>')
+    open(cmp,"w",encoding="utf8").write(f'<body style="margin:0;background:#8a8f70"><style>.g{{display:grid;grid-template-columns:repeat(auto-fit,minmax({370 if len(hechos)>1 else 700}px,1fr))}}.g img{{width:100%;height:{262 if len(hechos)>3 else 380}px;object-fit:{'cover' if lib=='lib3d.py' and len(hechos)>3 else 'contain'}}}.m{{display:flex}}.m div{{flex:1}}.m img{{width:{min(46,250//max(1,len(hechos)))}px}}</style><div class="g">{im}</div><div class="m">{mapas}</div></body>')
     print("Ver: http://127.0.0.1:8099/assets/_cmp.html")
