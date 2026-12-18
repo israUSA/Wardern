@@ -864,7 +864,7 @@ Medido en una partida de 10 días con 405 unidades, gráfica integrada (Iris Xe)
 - [x] El arte puede ser PNG o WebP además de SVG (sin tinte por país)
 - [x] `tools/catalogo.html`: todos los dibujos con su nombre, para marcar cuáles cambiar
 - [x] Aviones redibujados con su planta real y sus colores: B-52G, B-21, Tu-22M2, Tu-22M3,
-      Tu-160M, MiG-23, Su-27, Su-57 y F-35A (que ya no usa el arte del F-22)
-- [ ] Dibujo propio para el RQ-190 (usa el del MQ-9); mejorar F-16 y F-22
+      Tu-160M, F-16A, F-22, F-35A, MiG-23, Su-27, Su-57 y los siete drones. El F-35 y el RQ-190
+      ya tienen dibujo propio, y los rusos llevan estrella roja en cada ala
 - [x] Cambiar el tamaño de la ventana ya no devuelve la cámara al mapa entero
 - [ ] Más escenarios: Guerra del Pacífico (Chile contra Perú y Bolivia), Gran Colombia

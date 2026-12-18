@@ -126,6 +126,9 @@ Los 96 `v-*.svg` están completos y ya **no** siguen la convención de arriba. R
 | Mar (superficie) | Gris OTAN `#c3ccd4 / #a3adb6 / #8a949d / #565f68` | Gris ruso `#9fadb5 / #83919a / #6c7a83 / #404b53` |
 | Mar (submarinos) | Casco negro `#79828a / #5c656d / #454d54 / #262b30` | Casco negro `#6d777e / #525b62 / #3d454b / #212629` |
 
+  Los aviones y drones usan sus colores reales, no la paleta de doctrina; los rusos llevan
+  además una estrella roja en cada ala.
+
   Orugas y neumáticos siempre `#403d34 / #2c2a22 / #1b1a15` (occ) o `#3a3a30 / #26261f /
   #171712` (ori). Cristal `#8fb4c4`. Pilotos de posición `#8f5b30`.
 

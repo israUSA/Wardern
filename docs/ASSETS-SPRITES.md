@@ -113,7 +113,7 @@ usa el sprite de la categoría (fallback automático, reintento cada 5 s).
 | v-occ-1-drone.svg | Dron | T1 | RQ-2 Pioneer | Occ |
 | v-occ-2-drone.svg | Dron | T2 | RQ-1 Predator | Occ |
 | v-occ-3-drone.svg | Dron | T3 | MQ-9 Reaper | Occ |
-| v-occ-3-drone-rq190.svg | Dron | T3 | RQ-190 | Occ | *PENDIENTE — usa el arte del MQ-9* |
+| v-occ-3-drone-rq190.svg | Dron | T3 | RQ-190 | Occ |
 | v-ori-1-drone.svg | Dron | T1 | Pchela-1T | Ori |
 | v-ori-2-drone.svg | Dron | T2 | Orlan-10 | Ori |
 | v-ori-3-drone.svg | Dron | T3 | Orion | Ori |
