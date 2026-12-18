@@ -868,6 +868,9 @@ Medido en una partida de 10 días con 405 unidades, gráfica integrada (Iris Xe)
       ya tienen dibujo propio, y los rusos llevan estrella roja en cada ala
 - [x] Helicópteros redibujados sobre planos a escala: AH-1F, AH-64A, AH-64E, Mi-24D, Mi-28N y
       Mi-28NM. El radar sobre el rotor lo lleva el Mi-28NM, no el Mi-28N
+- [x] Cazatanques y artillería redibujados con fotos (doce unidades)
+- [x] Habilidad `redibujar-unidades` (`.claude/skills/`): buscador de fotos, motores de dibujo
+      y generadores, para rehacer cualquier unidad sin empezar de cero
 - [x] Antiaéreos redibujados con fotos: Patriot, PAC-3 (contenedores de dos colores), Shilka,
       Buk y S-400; estrella roja en los rusos. El M163 se queda como estaba
 - [x] Cambiar el tamaño de la ventana ya no devuelve la cámara al mapa entero

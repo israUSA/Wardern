@@ -114,8 +114,9 @@ Los 96 `v-*.svg` están completos y ya **no** siguen la convención de arriba. R
 
 - **Escala común en tierra**: los 36 terrestres comparten 20,9 px/m, así que los tamaños
   relativos son reales — el Abrams (7,93 m) es visiblemente mayor que el T-62 (6,63 m).
-  Los antiaéreos más largos van algo reducidos para caber (Buk 19,6, Patriot 19,4 y S-400
-  17,4 px/m). Dos excepciones deliberadas: la **infantería** va a escala aumentada (a escala real un
+  Los más largos van algo reducidos para caber (Paladin 20,4, Buk 19,6, Patriot 19,4,
+  Msta-S 19,2, ERCA 19, Koalitsiya 18,2 y S-400 17,4 px/m) y los más pequeños, algo mayores
+  (D-30 23, BRDM-2 y Tigr 22). Se dibujan con la habilidad `redibujar-unidades`. Dos excepciones deliberadas: la **infantería** va a escala aumentada (a escala real un
   soldado ocuparía 37 px y no se leería) y los **buques** llevan la **manga exagerada un 40 %**
   para que la cubierta sea legible.
 
