@@ -54,7 +54,7 @@ arena `#bfae86`; verde ruso `#75805a`, oscuro `#62705a`; Apache `#3d403c`; F-35 
 | Librería | `lib2d.py` | `lib3d.py` |
 | Orientación | morro al norte; el juego lo gira | 3/4 fijo, proa arriba a la derecha; no gira |
 | Escala | la que llene el lienzo (12–16 px/m) | 20,9 px/m; menos solo si no cabe (anótalo en `docs/ARTE.md`) |
-| Ejemplos | `f35.py`, `f18.py`, `helicopteros.py`, `drones.py` | `tanques.py`, `artilleria.py`, `cazatanques.py`, `antiaereos.py` |
+| Ejemplos | `f35.py`, `f18.py`, `helicopteros.py`, `drones.py` | `motorizados.py` (con `soldado` y `bulto`), `tanques.py`, `artilleria.py`, `cazatanques.py`, `antiaereos.py` |
 
 Lienzo 256×256, prefijo de ids único por archivo, y nota de cabecera con nombre, escala e identidad.
 
