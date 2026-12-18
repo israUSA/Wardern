@@ -849,4 +849,19 @@ Medido en una partida de 10 días con 405 unidades, gráfica integrada (Iris Xe)
       infantería o motorizada, y hasta ahora no lo decía nadie
 - [x] Sonidos nuevos: orden dada, obra e investigación terminadas, victoria y derrota
 - [x] `tools/test-variants.mjs` §15: 8 pruebas (158 PASS)
+
+### v1.29 — Convoyes en Monroe y arte en PNG (2026-12-18)
+
+- [x] Los escenarios admiten `eventos` (por día o al cumplir partes): aviso en pantalla,
+      recursos y convoyes que cruzan el mar. En el guardado, `scenario.hechos` y `.convoyes`
+- [x] Doctrina Monroe: convoy a La Habana (día 1, llega el 3), convoy a Caracas (día 4, llega
+      el 5-6), fondos del Congreso con la primera capital, y una flota de salida en Bahamas.
+      Medido: sin tocar los convoyes se gana 6 de 6 (día 7 a 11); persiguiéndolos con esos
+      tres barcos llegan entre 2 y 5 unidades, dañadas, y el de Caracas con día y medio de retraso
+- [x] Atacar a un blanco móvil funciona en el mar, en todo el juego: la tropa embarcada choca
+      con los barcos, el perseguidor corrige el rumbo en marcha y a menos de
+      `SEA_CONTACT_KM` detiene a la presa
+- [x] El arte puede ser PNG o WebP además de SVG (sin tinte por país)
+- [x] `tools/catalogo.html`: todos los dibujos con su nombre, para marcar cuáles cambiar
+- [x] Cambiar el tamaño de la ventana ya no devuelve la cámara al mapa entero
 - [ ] Más escenarios: Guerra del Pacífico (Chile contra Perú y Bolivia), Gran Colombia

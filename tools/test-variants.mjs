@@ -1432,6 +1432,42 @@ try {
     check("unos carros solos no ocupan, y el juego lo avisa una sola vez",
       sinTomar && avisos === 1 && controller(st.provinces["cub-cuba"]) === "USA", `${avisos} aviso`);
   }
+  {
+    // Convoyes de Monroe: salen una sola vez, se ven, y la flota los puede cazar
+    const { aBordo, isNaval, intelFor } = await import("../js/engine/state.js");
+    const { orderAttack } = await import("../js/engine/movement.js");
+    let st = E.newScenarioGame("monroe", "USA");
+    st.units = st.units.filter((u) => ["USA", "CUB"].includes(u.owner)); // sin el resto del continente: más rápido
+    st.time = 1440;
+    E.tickScenario(st); E.tickScenario(st);
+    const ids = st.scenario.convoyes[0].ids;
+    const tropa = st.units.filter((u) => ids.includes(u.id));
+    const avisos = st.events.filter((e) => e.type === "escenario").length;
+    const visto = intelFor(st, "USA").strong.has(tropa[0].pos);
+    st = JSON.parse(JSON.stringify(st));
+    E.tickScenario(st);
+    check("el convoy sale una sola vez, embarcado, a la vista, y no se repite al cargar",
+      avisos === 1 && st.scenario.convoyes.length === 1 && tropa.every(aBordo) && visto, `${tropa.length} unidades`);
+    const libre = E.convoyesEnMarcha(st)[0].min;
+    const presa = st.units.find((u) => u.id === ids[0]);
+    for (const u of st.units) if (u.owner === "USA" && isNaval(u.type)) orderAttack(st, u, presa);
+    let contacto = false;
+    while (st.time < 1440 * 2.5 && !contacto) {
+      tick(st, 10);
+      contacto = st.units.some((u) => u.owner === "USA" && isNaval(u.type) && !u.edgeLeft && st.units.some((x) => ids.includes(x.id) && !x.edgeLeft && x.pos === u.pos));
+    }
+    for (let i = 0; i < 60; i++) tick(st, 10);
+    const tocado = st.units.filter((u) => ids.includes(u.id)).some((u) => u.hp < presa.hp || u.hp < 90) || st.units.filter((u) => ids.includes(u.id)).length < ids.length;
+    check("la flota da alcance al convoy en alta mar y le hace daño", contacto && tocado, `travesía libre: ${Math.round(libre / 60)} h`);
+
+    const b = E.newScenarioGame("monroe", "USA");
+    const dinero = b.countries.USA.resources.money;
+    toma(b, "CUB", "USA");
+    b.time = 1440;
+    E.tickScenario(b); E.tickScenario(b);
+    check("tomar una capital trae fondos una vez, y a Cuba ya tomada no zarpa nadie",
+      b.countries.USA.resources.money === dinero + 250000 && !b.scenario.convoyes?.length);
+  }
 } catch (e) {
   check("escenarios sin excepciones", false, e.stack);
 }

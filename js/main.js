@@ -198,7 +198,7 @@ const hooks = {
       UI.showBriefing(state, () => { state.speed = 1; updateUI(); });
     }
   },
-  onCenterProvince(pid) { renderer?.centerOn(pid); },
+  onCenterProvince(pid) { renderer?.centerOn(pid, 4); },
   async onContinue() {
     const s = Save.loadSave();
     if (!s) {
@@ -678,6 +678,9 @@ function pollEvents() {
         { label: "Aceptar la paz", cls: "primary", cb: () => makePeace(state, state.player, from) },
       ]
     );
+  } else if (ev.type === "escenario") {
+    play(ev.recursos ? "lista" : "guerra");
+    UI.showScenarioEvent(ev, () => hooks.onCenterProvince(ev.pid));
   }
 }
 

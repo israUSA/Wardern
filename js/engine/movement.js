@@ -2,7 +2,7 @@
 // Reglas por clase de unidad: terrestre por tierra, y por mar solo embarcándose
 // en un puerto propio · naval solo mar · aéreo todo (vuelo).
 import * as C from "../data/constants.js";
-import { S, unitDef, isNaval, controller, atWar, log, aBordo } from "./state.js";
+import { S, unitDef, isNaval, controller, atWar, log, aBordo, combatDef, unitGeoPos, hpFrac } from "./state.js";
 // AIR_LOADOUTS se toma del módulo de DATOS, no de air-combat.js: ese importa
 // movement.js y la dependencia circular dejaría la tabla sin inicializar.
 import { CARRIER_CAPACITY, CARRIER_CAPABLE, AIR_LOADOUTS } from "../data/air-combat-data.js";
@@ -558,10 +558,6 @@ export function orderAttack(state, unit, target) {
   return true;
 }
 
-// Persecución. Solo actúa con la unidad PARADA: replantear la ruta a medio salto
-// reiniciaría el tramo en curso (orderMove recalcula desde unit.pos) y la unidad
-// se quedaría dando tumbos sin avanzar nunca.
-
 // Ir a apontar en un portaviones CONCRETO y seguirlo hasta conseguirlo.
 //
 // Sin esto, mandar un avión a un buque que está navegando lo dejaba volando hacia
@@ -613,6 +609,31 @@ export function tickBoard(state) {
   }
 }
 
+// Contacto en alta mar. Allí no hay caminos: dos rutas pueden cruzarse en
+// diagonal, a pocos kilómetros, sin compartir celda ni tramo. Quien va de caza y
+// pasa a menos de SEA_CONTACT_KM de su presa la detiene —a ella y a lo que navegue
+// pegado a ella— y las dos quedan en la misma celda para combatir.
+function abordar(state, u, t) {
+  if (!u.edgeLeft || !t.edgeLeft || !chocan(state, u, t)) return false;
+  if (distKm(unitGeoPos(u), unitGeoPos(t)) > C.SEA_CONTACT_KM) return false;
+  const { to, minutesLeft, total } = t.edgeLeft;
+  const pid = minutesLeft / total < 0.5 ? to : t.pos;
+  if (!S.provinces.get(pid)?.isSea || !S.provinces.get(u.pos)?.isSea) return false;
+  const desde = t.pos;
+  const grupo = state.units.filter((x) => x === t ||
+    (!x.dead && !x.embarked && x.owner === t.owner && x.pos === desde && x.edgeLeft?.to === to &&
+      Math.abs(x.edgeLeft.minutesLeft - minutesLeft) < 30 && chocan(state, u, x)));
+  for (const x of [u, ...grupo]) {
+    x.pos = pid;
+    x.edgeLeft = null;
+    x.path = [];
+    x.paradas = null;
+  }
+  // A lo que ya huye malherido se le da caza sin contarlo cada vez
+  if (hpFrac(t) * 100 >= C.RETREAT_HP) log(state, `${unitDef(u.type)?.name} de ${S.countries[u.owner].name} da alcance a ${combatDef(t)?.name} de ${S.countries[t.owner].name} en alta mar`, "war");
+  return true;
+}
+
 export function tickHunt(state) {
   for (const u of state.units) {
     if (u.dead || u.embarked) continue;
@@ -625,7 +646,18 @@ export function tickHunt(state) {
       u.task = null;
       continue;
     }
-    if (u.edgeLeft || u.path.length) continue; // reencaminar a medio salto lo reiniciaría
+    // En marcha: si el blanco se ha movido, se corrige el rumbo sin perder lo
+    // andado (ponerRumbo). Antes se llegaba primero a donde ESTABA el blanco, y
+    // a un convoy no se le daba alcance nunca. La aviación, al acabar el viaje.
+    if (u.edgeLeft || u.path.length) {
+      if (abordar(state, u, t)) continue;
+      if (u.edgeLeft && t.pos !== u.path.at(-1) && !unitDef(u.type)?.air) {
+        const tarea = u.task;
+        orderMove(state, u, t.pos);
+        u.task = tarea;
+      }
+      continue;
+    }
     if (t.pos === u.pos) continue; // ya comparten celda: de esto se ocupa el combate
     // Si hay enemigo plantado aquí, primero se pelea lo que se tiene delante: sin
     // esto la caza reordenaba la marcha en cuanto el combate la detenía y la
@@ -650,7 +682,10 @@ function chocan(state, a, b) {
   const A = unitDef(a.type);
   const B = unitDef(b.type);
   if (!A || !B || A.air || B.air) return false;
-  return isNaval(a.type) === isNaval(b.type);
+  // La tropa embarcada ES un barco mientras navega: sin esto, un destructor se
+  // cruzaba de frente con un transporte y ni se tocaban.
+  const enMar = (u) => isNaval(u.type) || aBordo(u);
+  return enMar(a) === enMar(b);
 }
 
 // Choque de frente: dos fuerzas enemigas recorriendo el MISMO tramo en sentidos

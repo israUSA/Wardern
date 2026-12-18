@@ -35,7 +35,13 @@ export class MapRenderer {
     this.resize();
     window.addEventListener("resize", () => {
       this.resize();
-      if (this.mapBounds) this.fit();
+      if (!this.mapBounds) return;
+      // Cambiar el tamaño de la ventana no puede devolverte al mapa entero: se
+      // recalcula el 1x y se conserva a dónde mirabas y con cuánto zoom
+      const { cx, cy, scale } = this.view;
+      const zoom = scale / this.baseScale;
+      this.fit();
+      if (zoom > 1.01) Object.assign(this.view, { cx, cy, scale: this.baseScale * zoom });
     });
   }
 
@@ -943,9 +949,11 @@ export class MapRenderer {
   }
 
   // Centra la cámara en una provincia (botón "Centrar" del panel de unidad)
-  centerOn(pid) {
+  // `zoom`: mínimo al que acercarse, por si se estaba viendo el mapa entero
+  centerOn(pid, zoom = 1) {
     const p = S.provinces.get(pid);
     if (!p) return;
+    this.view.scale = Math.max(this.view.scale, this.baseScale * zoom);
     this.view.cx = p.pcx;
     this.view.cy = p.pcy;
   }

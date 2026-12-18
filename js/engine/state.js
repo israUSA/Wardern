@@ -681,6 +681,11 @@ export function intelFor(state, iso) {
     if (u.dead || u.owner !== iso || u.embarked) continue;
     strong.add(u.pos);
   }
+  // Los convoyes de un escenario los sigue el reconocimiento hasta que llegan
+  if (iso === state.player && state.scenario?.convoyes?.length) {
+    const ids = new Set(state.scenario.convoyes.flatMap((c) => c.ids));
+    for (const u of state.units) if (!u.dead && ids.has(u.id)) strong.add(u.pos);
+  }
   // Reconocimiento: drones (docs/MISSILES.md §4) y vehículos de exploración
   // terrestres. Los dos hacen lo mismo —convertir en inteligencia FUERTE todo lo
   // que cae en su radio— y el radio es lo único que los separa. Una columna

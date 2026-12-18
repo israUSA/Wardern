@@ -1,7 +1,7 @@
 // UI DOM: pantallas, barra superior, panel de provincia, registro y modales.
 import { ICONS } from "./icons.js";
 import { isMuted, toggleMute } from "./sound.js";
-import { SCENARIOS, scenarioProgress } from "../engine/scenario.js";
+import { SCENARIOS, scenarioProgress, convoyesEnMarcha } from "../engine/scenario.js";
 import { flagCss } from "../data/flags-data.js";
 import * as C from "../data/constants.js";
 import { artilleryRange, canShell } from "../engine/artillery.js";
@@ -178,6 +178,16 @@ export function showBriefing(state, onStart) {
   [{ label: onStart ? "Empezar" : "Cerrar", cls: onStart ? "primary" : "", cb: onStart }]);
 }
 
+// Algo que pasa en mitad de un escenario
+export function showScenarioEvent(ev, verEnMapa) {
+  const premio = ev.recursos
+    ? `<p class="ev-premio">${Object.entries(ev.recursos).map(([k, v]) => `<span>${ICONS[k]}+${C.fmtInt(v)}</span>`).join("")}</p>` : "";
+  showModal(ev.titulo, `<p>${ev.texto}</p>${premio}`, [
+    { label: "Cerrar" },
+    ...(ev.pid ? [{ label: "Ver en el mapa", cls: "primary", cb: verEnMapa }] : []),
+  ]);
+}
+
 const enDias = (min) => (min >= 1440 ? `${Math.floor(min / 1440)} d ${Math.floor((min % 1440) / 60)} h` : `${Math.max(0, Math.ceil(min / 60))} h`);
 const turno = {}; // país → por qué provincia pendiente va el salto de cámara
 
@@ -188,6 +198,7 @@ export function updateObjective(state) {
   if (!p) { box.dataset.key = ""; return; }
   const plazo = p.quedan === null ? "" : `Quedan ${enDias(p.quedan * 1440)}`;
   const car = p.carrera;
+  const convoyes = convoyesEnMarcha(state);
   const carrera = car
     ? `<span class="ob-plazo">Tú: ${car.mia == null ? "sin empezar" : enDias(car.mia)}</span>
        <span class="ob-plazo${car.suya != null && (car.mia == null || car.suya < car.mia) ? " poco" : ""}">${car.rival ? `${S.countries[car.rival].name}: ${enDias(car.suya)}` : "Ningún rival ha empezado"}</span>`
@@ -195,11 +206,17 @@ export function updateObjective(state) {
   const html = `<button class="ob-name" title="${p.def.meta} · clic para ver la misión">${p.def.name}</button>
     ${car ? "" : `<span class="ob-partes">${p.partes.map((x) =>
       `<button class="ob-p${x.ok ? " ok" : ""}" data-ob="${x.iso}" title="${S.countries[x.iso].name}${x.faltan?.length ? " · clic: ir a lo que falta" : ""}"><span class="cc-flag sm" style="margin:0;background:${flagCss(x.iso, S.countries[x.iso].color)}"></span>${x.ok ? "✓" : `${x.hecho}/${x.total}`}</button>`).join("")}</span>`}
+    ${convoyes.map((c, i) =>
+      `<button class="ob-p convoy" data-convoy="${i}" title="Convoy rumbo a ${S.provinces.get(c.hasta).name}: quedan ${c.vivos} de ${c.n} barcos · clic para verlo"><span class="cc-flag sm" style="margin:0;background:${flagCss(c.pais, S.countries[c.pais].color)}"></span>Convoy ${c.vivos}/${c.n} · ${enDias(c.min)}</button>`).join("")}
     ${carrera}${plazo ? `<span class="ob-plazo${p.quedan < 2 ? " poco" : ""}">${plazo}</span>` : ""}`;
   if (box.dataset.key === html) return; // sin cambios: no se rehace bajo el ratón
   box.dataset.key = html;
   box.innerHTML = html;
   box.querySelector(".ob-name").addEventListener("click", () => showBriefing(state));
+  box.querySelectorAll("[data-convoy]").forEach((b) => b.addEventListener("click", () => {
+    const c = convoyesEnMarcha(state)[b.dataset.convoy];
+    if (c) hooks.onCenterProvince(c.pos);
+  }));
   box.querySelectorAll("[data-ob]").forEach((b) => b.addEventListener("click", () => {
     const parte = p.partes.find((x) => x.iso === b.dataset.ob);
     if (!parte.faltan?.length) return hooks.onCenterCountry(parte.iso);

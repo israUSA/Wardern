@@ -212,6 +212,8 @@ export const EMBARK_MINUTES = 120;
 // una provincia, la tropa enemiga que acaba de salir de ahí y no ha pasado de
 // estos km queda alcanzada y vuelve a pelear. Una columna tarda en despegarse.
 export const CONTACT_KM = 50;
+// Lo mismo en alta mar para quien va de caza: una celda de mar en diagonal.
+export const SEA_CONTACT_KM = 120;
 
 // Patrulla aérea (docs/AIR-COMBAT.md): tiempo que un avión aguanta dando vueltas
 // sobre el punto elegido antes de volver solo a base. 8 h de juego: a 1× con el

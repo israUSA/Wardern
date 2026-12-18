@@ -1,4 +1,5 @@
-// Caché de sprites ilustrados (SVG) teñidos por país — docs/ARTE.md.
+// Caché de sprites ilustrados — docs/ARTE.md. Los SVG se tiñen por país; los PNG
+// y WebP se dibujan tal cual.
 // Cada SVG se DESCARGA UNA SOLA VEZ (textCache); las variantes teñidas por país
 // se generan localmente inyectando un <style> que sobreescribe las clases
 // tintables (.base/.shade/.light/.hi) y se rasterizan vía Blob → Image.
@@ -48,6 +49,37 @@ function svgText(path) {
   return textCache.get(path);
 }
 
+// Arte en mapa de bits (PNG, WebP). Se descarga y reduce UNA vez por archivo: no
+// admite tinte, así que el mismo dibujo vale para todos los países.
+const bitmaps = new Map(); // ruta → Promise<canvas | null>
+const esBitmap = (path) => /\.(png|webp|jpe?g)$/i.test(path || "");
+
+function bitmap(path) {
+  if (!bitmaps.has(path)) {
+    if (Date.now() - (failedAt.get(path) || 0) < RETRY_MS) return Promise.resolve(null);
+    bitmaps.set(path, new Promise((res) => {
+      const img = new Image();
+      img.onload = () => res(rasterizar(img));
+      img.onerror = () => { failedAt.set(path, Date.now()); bitmaps.delete(path); res(null); };
+      img.src = path;
+    }));
+  }
+  return bitmaps.get(path);
+}
+
+// Deja en la caché el dibujo de `path`, sea SVG o mapa de bits. false si no está.
+async function cargar(path, key, color) {
+  if (!path) return false;
+  if (esBitmap(path)) {
+    const c = await bitmap(path);
+    if (c) cache.set(key, c);
+    return !!c;
+  }
+  const txt = await svgText(path);
+  if (txt) buildImage(txt, key, color);
+  return !!txt;
+}
+
 export function spriteReady(icon, color, variant) {
   const key = (variant || icon) + "|" + (color || "");
   const img = cache.get(key);
@@ -86,27 +118,16 @@ async function loadSprite(icon, color, key, variant) {
   cache.set(key, undefined);
   // Prioridad: sprite POR VARIANTE (el vehículo real, p. ej. v-occ-1-caza = F-16A);
   // si el archivo aún no existe, fallback al sprite de la categoría.
-  const vpath = variant ? SPRITES.variantes?.[variant] : null;
-  let txt = vpath ? await svgText(vpath) : null;
-  if (!txt) txt = await svgText(SPRITES.unidades[icon]);
-  if (!txt) {
-    cache.delete(key); // todo falló: se reintenta después
-    return;
-  }
-  buildImage(txt, key, color);
+  const propio = variant && (await cargar(SPRITES.variantes?.[variant], key, color));
+  if (!propio && !(await cargar(SPRITES.unidades[icon], key, color))) cache.delete(key); // todo falló: se reintenta después
+}
+
+async function buildFromPath(path, key, color) {
+  cache.set(key, undefined);
+  if (!(await cargar(path, key, color))) cache.delete(key); // 404 o red: se reintenta pasado RETRY_MS
 }
 
 // Tiñe el SVG, le fija tamaño intrínseco y lo rasteriza en una Image cacheada.
-async function buildFromPath(path, key, color) {
-  cache.set(key, undefined);
-  const txt = await svgText(path);
-  if (!txt) {
-    cache.delete(key); // 404 o red: se reintenta pasado RETRY_MS
-    return;
-  }
-  buildImage(txt, key, color);
-}
-
 function buildImage(txt, key, color) {
   const tint = tintStyle(color);
   let svg = txt.replace("</svg>", tint + "</svg>");

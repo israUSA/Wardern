@@ -15,6 +15,12 @@
 //   caracter  carácter fijo para un bot, en vez del sorteado
 //   recursos  multiplicador de las reservas iniciales por país
 //   nivel     nivel de investigación de salida, para todos
+//   eventos   cosas que pasan por el camino, cada una una sola vez:
+//             { dia }             ese día, o { tomadas: n } al cumplir n partes
+//             { titulo, texto }   lo que se cuenta
+//             { recursos }        lo que recibe el jugador
+//             { convoy: { pais, desde: [lon, lat], hasta, tipos } }  tropa que
+//             cruza el mar, a la vista del jugador. Si `hasta` ya es suya, no sale
 //   edificios / tropas  añadidos al despliegue normal (en la capital si no se
 //             dice otra provincia)
 export const SCENARIOS = {
@@ -42,7 +48,7 @@ export const SCENARIOS = {
     paises: ["USA"],
     dias: 12,
     objetivo: { tipo: "capitales", paises: ["CUB", "NIC", "VEN"] },
-    consejo: "Junta la tropa en Florida y ataca las tres capitales a la vez: una detrás de otra no da tiempo. Lleva infantería, que los carros no ocupan ciudades.",
+    consejo: "Junta la tropa en Florida y ataca las tres capitales a la vez: una detrás de otra no da tiempo. Lleva infantería, que los carros no ocupan ciudades. La flota de las Bahamas, para cortar los convoyes del Este.",
     guerras: [["TU", "CUB"], ["TU", "NIC"], ["TU", "VEN"]],
     caracter: { CUB: "tortuga", NIC: "tortuga", VEN: "tortuga", MEX: "tortuga", CAN: "tortuga" },
     recursos: { NIC: 3, VEN: 2 },
@@ -55,9 +61,30 @@ export const SCENARIOS = {
     tropas: [
       // Cuerpo expedicionario, ya concentrado junto al puerto
       { pais: "TU", prov: "usa-florida", tipos: { infanteria: 10, motorizada: 6, mbt: 6, artilleria: 4 } },
+      { pais: "TU", prov: [-74, 25.5], tipos: { destructor: 2, fragata: 1 } },
       { pais: "CUB", tipos: { infanteria: 1, artilleria: 1 } },
       { pais: "VEN", tipos: { infanteria: 4, artilleria: 1, antiaereo: 1 } },
       { pais: "NIC", tipos: { infanteria: 2, antiaereo: 1 } },
+    ],
+    eventos: [
+      {
+        dia: 1,
+        titulo: "Convoy rumbo a La Habana",
+        texto: "Un avión de reconocimiento ha localizado mercantes soviéticos en el Atlántico, cargados de blindados para Cuba. Húndelos con la flota de las Bahamas o tendrás que enfrentarte a ellos en tierra.",
+        convoy: { pais: "CUB", desde: [-52, 29], hasta: "cub-cuba", tipos: { mbt: 3, artilleria: 2 } },
+      },
+      {
+        dia: 4,
+        titulo: "Convoy rumbo a Caracas",
+        texto: "Moscú insiste: otro convoy, más grande, ha puesto rumbo a Venezuela. Si llega, Caracas será mucho más dura.",
+        convoy: { pais: "VEN", desde: [-44, 20], hasta: "ven-distrito-capital", tipos: { mbt: 4, artilleria: 2, antiaereo: 2 } },
+      },
+      {
+        tomadas: 1,
+        titulo: "El Congreso responde",
+        texto: "La primera capital ha caído y Washington celebra. El Congreso aprueba fondos extraordinarios para acabar cuanto antes.",
+        recursos: { money: 250000, supplies: 25000, fuel: 12000 },
+      },
     ],
   },
   caracas: {

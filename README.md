@@ -98,6 +98,8 @@ vehículo real de cada variante y especificaciones está en
 [docs/ASSETS-SPRITES.md](docs/ASSETS-SPRITES.md).
 
 - **Formato:** SVG, `viewBox="0 0 128 128"`, vista superior con morro/proa al norte.
+- **También PNG o WebP** con fondo transparente, sin tinte por país. Para verlos todos y
+  marcar cuáles cambiar: `http://localhost:8099/tools/catalogo.html`.
 - **Tinte por país:** cada SVG declara clases CSS — tintibles `.base/.shade/.light/.hi`
   (fuselaje/casco/chasis) y fijas `.dark/.metal/.metalS/.metalL/.glass/.rubber`.
   Las capas de luz/sombra solo blanco/negro con opacidad. Sin `<text>` ni scripts.

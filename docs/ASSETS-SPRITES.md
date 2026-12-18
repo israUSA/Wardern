@@ -45,7 +45,9 @@ especiales fuera de la rejilla llevan un sufijo extra (`v-occ-3-caza-f35`), ver
   sus vecinos de categoría. Ese comentario es la especificación del sprite.
 - Detalle completo de proyecciones, paletas y pendientes: **docs/ARTE.md**, sección
   "Convención de los sprites por variante (v1.4)".
-- Si se rehacen en otro formato (p. ej. PNG 512×512 con fondo transparente), avísame y adapto el cargador en un momento.
+- **También vale PNG o WebP** con fondo transparente (512×512 va sobrado): se deja en
+  `assets/sprites/` y se cambia la extensión en `js/data/sprites.js`. No admite tinte por país.
+- Para ver todos los dibujos y marcar cuáles cambiar: `http://localhost:8099/tools/catalogo.html`.
 
 ## Unidades — 96 sprites por variante
 **Estado: los 96 existen.** Archivo = `assets/sprites/v-{id}.svg`. Si faltara alguno, el juego
