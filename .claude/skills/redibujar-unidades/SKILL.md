@@ -93,6 +93,9 @@ el SVG. En helicópteros, `heli(…)` (dentro de `helicopteros.py`) hace todo co
 rampa), `avion(…)`, `ka(…)`, `tambor(…)` y `punto(A,B,q,v)` para pintar sobre la pista oblicua. A escala de 0,8 px/m lo que
 cuelga tapa el casco: deja poco vuelo a estribor y cierra poco la flotación en proa.
 
+Los americanos comparten `buque(…)`, `pistas(…)`, `ascensor(…)` y `hawkeye(…)`. Al usuario le gusta el Ford OSCURO
+(asfalto casi negro, marcas blancas, amarillas y rojas): no aclararlo.
+
 ### Edificios
 `edificios.py`: maquetas con `mar(k,prefijo,tinta,1,1)`. `pais(t,pts)` y `bandera(…)` llevan la clase `base`, que el
 juego tiñe con el color del país. La base aérea le gusta al usuario como está: no tocarla.

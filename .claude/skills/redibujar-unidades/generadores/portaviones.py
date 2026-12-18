@@ -45,12 +45,12 @@ def rampa(t,x0,x1,w0,w1,zf,n=7):   # la proa que sube recibe más luz
         a,b=(x0+(x1-x0)*q/n for q in (i,i+1)); u,v=(w0+(w1-w0)*q/n for q in (i,i+1)); t.plana([(a,-u,zf(a)+.05),(b,-v,zf(b)+.05),(b,v,zf(b)+.05),(a,u,zf(a)+.05)],"#fffdf0",.05+.035*i)
 SU=[(1,0),(.86,.035),(.72,.05),(.6,.1),(.5,.13),(.3,.5),(.2,.5),(.2,.14),(.12,.15),(.02,.3),(-.04,.3),(.0,.07)]   # Su-33 / Su-57
 YK=[(1,0),(.88,.06),(.6,.08),(.5,.14),(.28,.5),(.2,.5),(.22,.09),(.1,.09),(.0,.3),(-.05,.3),(.0,.05)]            # Yak-38
-def avion(t,x,y,z,ang,S,L,E,c,fins=2):
+def avion(t,x,y,z,ang,S,L,E,c,fins=2,marca="#d8231c"):
     a=math.radians(ang); R=lambda u,v,h=0:(x+(u-.45)*L*math.cos(a)-v*E*math.sin(a),y+(u-.45)*L*math.sin(a)+v*E*math.cos(a),z+h)
     P=S+[(u,-v) for u,v in S[::-1] if v]; t.plana([(p[0]-1,p[1]+1,z+.05) for p in (R(*q) for q in P)],"#10151a",.45)
     t.plana([R(*q,1.6) for q in P],c,1,.8); t.lin([R(.84,0,2.2),R(.72,0,2.4)],c="#1d2a33",o=1,w=1.7); t.lin([R(.7,0,2),R(.05,0,2)],c="#ffffff",o=.45,w=.9)
     for v in ((-.1,.1) if fins==2 else (0,)): t.plana([R(.22,v,1.8),R(-.02,v,1.8),R(-.06,v,5),R(.05,v,5)],tono(c,.8),1,.6)
-    for v in (-.34,.34): X,Y=t.pr(R(.28,v,1.7)); t.o.append(f'<circle cx="{X}" cy="{Y}" r=".8" fill="#d8231c"/>')
+    for v in (-.34,.34) if marca else (): X,Y=t.pr(R(.28,v,1.7)); t.o.append(f'<circle cx="{X}" cy="{Y}" r=".8" fill="{marca}"/>')
 def ka(t,x,y,z,c="#d9dedd"):   # Ka-27: rotor coaxial
     t.plana([(x-5,y+2,z+.05),(x+5,y+2,z+.05),(x+5,y+4,z+.05),(x-5,y+4,z+.05)],"#10151a",.35)
     t.caja(x-6,x-1,y-.6,y+.6,z+1.5,z+3,c); t.caja(x-2,x+5,y-1.6,y+1.6,z+.6,z+4,c,dx1=1.6,dy=.4); t.plana([(x+3.4,y-1.2,z+4),(x+4.9,y-1.4,z+1.8),(x+4.9,y+1.4,z+1.8),(x+3.4,y+1.2,z+4)],"#27414f")
@@ -170,3 +170,121 @@ for i in range(4):
 guarda("v-ori-3-portaviones.svg",t.svg("""Shtorm, Proyecto 23000E (T3 oriental, portaviones). Cámara naval, 0,78 px/m; manga y alto algo exagerados. No se ha construido: copia la maqueta de Army-2015.
      Identidad: cubierta MARRÓN con LÍNEAS AMARILLAS que se juntan en la rampa de proa, DOS ISLAS separadas,
      repisa de la pista oblicua a babor y antenas de celosía a los lados de la proa. La estrella, ampliada.""",[(8,20),(220,20),(280,13),(314,0),(8,0)]))
+
+# ===== Americanos: todos con la cubierta de asfalto del Ford, que es la que gustó (el más nuevo, el más oscuro) =====
+F18=[(1,0),(.86,.04),(.7,.06),(.58,.13),(.46,.15),(.36,.5),(.24,.5),(.22,.13),(.14,.13),(.05,.34),(-.03,.34),(.0,.08)]
+F14=[(1,0),(.86,.04),(.7,.07),(.6,.14),(.42,.22),(.16,.5),(.1,.48),(.16,.2),(.1,.2),(.0,.34),(-.06,.32),(-.02,.1)]   # alas recogidas
+AM="#f0c000"; NA_="#14181b"
+def hawkeye(t,x,y,z,ang,c="#dbe1e4"):   # E-2, con su plato
+    a=math.radians(ang); R=lambda u,v,h:(x+u*math.cos(a)-v*math.sin(a),y+u*math.sin(a)+v*math.cos(a),z+h)
+    t.plana([R(u-1,v+1,.1) for u,v in ((1,-12),(4,-12),(4,12),(1,12))],"#0a0d0f",.4)
+    t.plana([R(*p,2.5) for p in ((-8,-1),(7,-1.5),(9,0),(7,1.5),(-8,1))],c,1,.8); t.plana([R(*p,3.4) for p in ((1,-12),(3.6,-12),(4.6,0),(3.6,12),(1,12))],c,1,.8)
+    t.lin([R(-8,-4.5,4),R(-8,4.5,4)],c=NA_,o=1,w=1.6); t.cil(R(-1,0,6),R(-1,0,7),4.6,"#f3f4f0","z",n=16)
+def ascensor(t,x0,x1,y0,y1,z,c):   # plataforma de borde, con la franja amarilla del Ford
+    t.plana([(x0,y0,z),(x1,y0,z),(x1,y1,z),(x0,y1,z)],c,1,.8); m=y1-.7 if y1>0 else y0+.7; t.lin(*[[(x0+(x1-x0)*i/6,m,z+.1),(x0+(x1-x0)*(i+.5)/6,m,z+.1)] for i in range(6)],c=AM,o=1,w=1.3)
+def pistas(t,A,B,z,c,x0,x1):
+    """Marcas comunes: banda oblicua con cables, línea roja de seguridad y cuatro catapultas (dos en proa, x0-x1)."""
+    Q=lambda q,v:(*punto(A,B,q,v),z+.1)
+    t.plana([Q(0,0),Q(1,0),Q(1,1),Q(0,1)],c)
+    t.lin([Q(0,.06),Q(1,.06)],[Q(0,.92),Q(1,.92)],c="#ffffff",o=.95,w=1.3); t.lin([Q(.005,.06),Q(.005,.92)],c="#ffffff",o=1,w=2.2); t.lin([Q(.018,.06),Q(.018,.92)],c=AM,o=1,w=1)
+    t.lin(*[[Q(q/13+.03,.49),Q(q/13+.072,.49)] for q in range(12)],c="#ffffff",o=1,w=1.5)
+    t.lin(*[[Q(q/30,1),Q(q/30+.02,1)] for q in range(30)],c="#e02424",o=.95,w=1.1)
+    for i in range(3):
+        t.lin([Q(.15+i*.055,.08),Q(.15+i*.055,.9)],c="#07090a",o=1,w=1.2)
+        for v in (.08,.9): X,Y=t.pr(Q(.15+i*.055,v)); t.o.append(f'<circle cx="{X}" cy="{Y}" r="1" fill="{AM}"/>')
+    def cat(a,b,d):   # raíl claro con ranura y deflector
+        t.lin([a,b],c="#9aa5ad",o=.95,w=1.7); t.lin([a,b],c="#0c0f11",o=1,w=.6); x,y,_=a; t.plana([(x-4,y-3.4+d,z+.1),(x-2,y-3.4+d,z+.1),(x-2,y+3.4+d,z+.1),(x-4,y+3.4+d,z+.1)],"#79848c",1,.5)
+    cat(Q(.6,.2),Q(.985,.16),0); cat(Q(.56,.68),Q(.985,.4),0)
+    for s in (-1,1): cat((x0,s*9.5,z+.1),(x1,s*10.5,z+.1),0)
+def cifra(t,txt,x,y,z,h,w=2): numero(t,txt,lambda u,v:(u,y-v,z+.15),x,0,h,"#ffffff",w)   # número en cubierta, legible desde popa
+def buque(pre,k,C,CU,Z,E_,W_,D):
+    t=mar(k,pre,NA_); D=[(x,xw,hb,hw,Z-4.4) for x,xw,hb,hw in D]; p=casco(t,D,C,CU,"#1b1f22"); cubierta(t,E_+W_,lambda x:Z,lambda x:4.4,CU,C)
+    t.lin([(x,y+1,Z+.1) for x,y in W_],c="#ffffff",o=.4,w=.8); t.lin([(x,y-.9,Z+.1) for x,y in E_],c="#ffffff",o=.22,w=.8); return t,p
+def huecos(t,p,xs,z0,z1): # portones del hangar en el costado
+    for a,b in xs: t.plana([p(a,z0),p(b,z0),p(b,z1),p(a,z1)],"#0d1012",.9,.5)
+CASCO=[(0,8,22,17),(40,40,23.5,19.5),(200,198,24,20.4),(240,237,22,18.6),(270,264,19,14.6),(300,290,16.5,8.6)]
+def phalanx(t,x,y,z): t.caja(x-2,x+2,y-1.6,y+1.6,z,z+2.4,"#7d878e"); t.cil((x,y,z+2.4),(x,y,z+5),1.2,"#eef1f2","z",n=10); domo(t,x,y,[(z+5,1.2),(z+6,.8)],"#eef1f2",n=10)
+
+# ---------- Kitty Hawk ----------
+C="#858f95"; CU="#42474b"; I="#b3bcc1"
+E_=[(0,26),(8,31),(206,31),(224,24),(240,20),(262,18),(326,14)]; W_=[(326,-14),(262,-18),(246,-21),(226,-38),(206,-39),(60,-35),(52,-28),(0,-17)]
+t,p=buque("kit",.8,C,CU,21,E_,W_,CASCO+[(326,308,14,.4)]); Z=21; SOM=[(8,20),(200,21),(264,15),(306,0),(8,0)]
+huecos(t,p,((46,62),(158,176),(196,210)),7,14);
+pistas(t,((2,-17),(2,8)),((226,-37.5),(226,-13)),Z,"#363b3e",240,323); cifra(t,"63",296,6,Z,12)
+ascensor(t,66,84,-35,-24,Z+.1,"#5a6166")
+for a,b in ((190,206),(156,174),(44,62)): ascensor(t,a,b,20,31,Z+.1,"#5a6166")
+TC="#c3ccd1"
+avion(t,262,0,Z,0,F14,20,14,TC,marca=None)
+avion(t,216,-27,Z,6,F14,20,14,TC,marca=None); avion(t,226,7,Z,-8,F14,20,14,TC,marca=None); hawkeye(t,196,5,Z,15)
+for x in (213,198,183,168): avion(t,x,23.5,Z,-62,F14,19,12,TC,marca=None)
+# isla grande con chimenea
+t.caja(108,150,20,30,Z,Z+9,I,dx0=.6,dx1=1.4,dy=.4); ojos(t,127,147,29.9,Z+5.6,5,w=1.2); numero(t,"63",lambda u,v:(u,30.1,v),112,Z+1,6.6,"#ffffff",1.4)
+t.caja(126,149,19.6,30.4,Z+9,Z+16,I,dx0=.6,dx1=2,dy=.6); ojos(t,129,146,30,Z+13.6,6,w=2); t.caja(131,145,21,29,Z+16,Z+20.5,I,dx0=.6,dx1=1.6,dy=.6); ojos(t,133,143,28.8,Z+18.6,4,w=1.7)
+t.mueve=(0,25,0); mastil(t,138,Z+20.5,Z+42,2.4,[(.45,6),(.7,8),(.95,4)]); radar(t,138,Z+32,5.5,4); t.mueve=(0,0,0); bola(t,143,25,Z+20.5,1.7)
+chimenea(t,109,125,20.5,29.5,Z+9,Z+21,I,1.6,1.6,1)
+# mástil de radar aparte, detrás de la isla
+t.mueve=(0,25,0); t.caja(90,97,-3,3,Z,Z+5,I,dy=.3); mastil(t,93.5,Z+5,Z+27,2.4,[(.6,4)]); radar(t,93.5,Z+26,6.5,5,"#59646b"); t.mueve=(0,0,0)
+for x in (78,32): avion(t,x,23.5,Z,-62,F14,19,12,TC,marca=None)
+phalanx(t,8,24,Z-3); phalanx(t,234,20.5,Z-3)
+guarda("v-occ-1-portaviones.svg",t.svg("""USS Kitty Hawk, CV-63 (T1 occidental, portaviones). Cámara naval, 0,8 px/m; manga y alto algo exagerados. Hecho con fotos.
+     Identidad: isla LARGA con CHIMENEA (no es nuclear) y un MÁSTIL DE RADAR suelto detrás; F-14 con las alas
+     recogidas y E-2. "63". Cubierta de asfalto gastado: es el más claro de los tres.""",SOM))
+
+# ---------- Nimitz ----------
+C="#737d84"; CU="#34393e"; I="#aab4ba"
+E_=[(0,27),(8,32),(212,32),(232,23),(246,19.5),(268,17.5),(333,14.5)]; W_=[(333,-14.5),(268,-17.5),(252,-21),(234,-40),(212,-41),(44,-35),(36,-29),(0,-17)]
+t,p=buque("nim",.785,C,CU,22,E_,W_,CASCO+[(333,314,14.5,.4)]); Z=22
+huecos(t,p,((46,62),(140,158),(188,204)),7,15);
+pistas(t,((2,-17),(2,8)),((233,-40),(233,-15)),Z,"#282d31",246,330); cifra(t,"68",302,6,Z,12)
+ascensor(t,56,74,-35.5,-24.5,Z+.1,"#4b5359")
+for a,b in ((186,204),(138,156),(44,62)): ascensor(t,a,b,21,32,Z+.1,"#4b5359")
+HC="#bdc7cd"
+avion(t,268,0,Z,0,F18,19,14,HC,marca=None); avion(t,222,-28,Z,6,F18,19,14,HC,marca=None); avion(t,236,6,Z,-8,F18,19,14,HC,marca=None); hawkeye(t,206,4,Z,15)
+for x in (219,205,191,177,163,149,135): avion(t,x,24.5,Z,-62,F18,18.5,11,HC,marca=None)
+for x in (172,156): avion(t,x,2,Z,-40,F18,18.5,12,HC,marca=None)
+# isla cuadrada, sin chimenea
+t.caja(88,118,20.5,31,Z,Z+10,I,dx0=.5,dx1=.8,dy=.3); numero(t,"68",lambda u,v:(u,31.1,v),95,Z+1.2,8,"#ffffff",1.6)
+t.caja(90,120,19.8,31.6,Z+10,Z+17,I,dx0=.5,dx1=2,dy=.6); ojos(t,93,117,31.2,Z+14.6,8,w=2.1); t.caja(96,117,21,30.6,Z+17,Z+22.5,I,dx0=.6,dx1=2,dy=.6); ojos(t,99,114,30.3,Z+20.4,5,w=1.9)
+t.vara((106,26,Z+22.5),(106,26,Z+48),1.8,"#6b757c")
+for z,h in ((Z+29,6),(Z+35,8.5),(Z+41,5)): t.lin([(106,26-h,z),(106,26+h,z)],c="#30373c",o=1,w=1.9); t.lin(*[[(106,26+s*h,z),(106,26+s*h,z+2.6)] for s in (-1,1)],c="#30373c",o=1,w=1)
+t.mueve=(0,26,0); radar(t,112,Z+23,5,4.4,"#59646b"); t.mueve=(0,0,0); bola(t,100,28,Z+22.5,2); bola(t,100,23,Z+22.5,1.6)
+t.mueve=(0,26,0); t.caja(74,80,-2.6,2.6,Z,Z+6,I,dy=.3); t.prisma([(75,-2,Z+6),(79,-2,Z+6),(79,2,Z+6),(75,2,Z+6)],[(76,-1,Z+20),(78,-1,Z+20),(78,1,Z+20),(76,1,Z+20)],I); radar(t,77,Z+20,6,4.4,"#59646b"); t.mueve=(0,0,0)
+for x in (36,22): avion(t,x,24.5,Z,-62,F18,18.5,11,HC,marca=None)
+phalanx(t,7,24.5,Z-3); phalanx(t,240,19.8,Z-3)
+guarda("v-occ-2-portaviones.svg",t.svg("""USS Nimitz, CVN-68 (T2 occidental, portaviones). Cámara naval, 0,785 px/m; manga y alto algo exagerados. Hecho con fotos.
+     Identidad: isla CUADRADA SIN CHIMENEA (es nuclear) con el "68" enorme, mástil alto de varias crucetas y
+     torre de radar aparte; cubierta llena de F/A-18 y un E-2. Asfalto oscuro, en la línea del Ford.""",[(8,20),(200,21),(264,15),(312,0),(8,0)]))
+
+# ---------- Gerald R. Ford ----------
+C="#59636b"; CU="#252a30"; I="#b4bec6"
+E_=[(0,30),(6,33),(226,33),(246,23),(258,19),(274,17.5),(333,15)]; W_=[(333,-15),(274,-18),(258,-20),(250,-24),(238,-42),(212,-43),(42,-40),(34,-32),(0,-18)]
+t,p=buque("for",.785,C,CU,23,E_,W_,CASCO+[(333,314,15,.4)]); Z=23
+huecos(t,p,((112,130),(188,206)),7,16);
+pistas(t,((2,-18),(2,8)),((237,-42),(237,-16)),Z,"#191d22",248,330); cifra(t,"78",302,6.4,Z,13,2.2)
+t.lin(*[[(x,14-(x-150)*.02,Z+.2),(x+6,14-(x-150)*.02,Z+.2)] for x in range(96,240,11)],c=AM,o=.95,w=1.2)   # línea de rodaje
+ascensor(t,62,82,-40.5,-29,Z+.1,"#3d454d")
+for a,b in ((186,206),(110,130)): ascensor(t,a,b,21.5,33,Z+.1,"#3d454d")
+FC="#a9b4bc"
+avion(t,268,0,Z,0,F18,19,14,FC,marca=None); avion(t,226,-29,Z,6,F18,19,14,FC,marca=None); avion(t,240,6,Z,-8,F18,19,14,FC,marca=None)
+for x in (222,208): avion(t,x,25.5,Z,-62,F18,18.5,11,FC,marca=None)
+for x in (176,162,148): avion(t,x,25.5,Z,-62,F18,18.5,11,FC,marca=None)
+hawkeye(t,104,24,Z,-75)
+# isla pequeña, alta y casi en popa
+t.plana([(40,6,Z+.15),(66,6,Z+.15),(84,21,Z+.15),(62,21,Z+.15)],"#07090b",.4)
+t.caja(62,84,21,32,Z,Z+13,I,dx0=.5,dx1=.5,dy=.3); numero(t,"78",lambda u,v:(u,32.1,v),65.5,Z+2,8.6,"#ffffff",1.7)
+for z in (Z+4.5,Z+8.5): t.lin([(61.9,21.4,z),(61.9,31.6,z)],o=.4,w=.7)
+t.caja(60,87,19.6,33,Z+13,Z+18.5,I,dx0=.6,dx1=2,dy=.7); ojos(t,63,84,32.6,Z+16.2,7,c="#0e1317",w=2.3); t.plana([(60.3,21.6,Z+15),(60.3,31,Z+15),(60.5,31,Z+17.2),(60.5,21.6,Z+17.2)],"#0e1317",1)
+t.prisma([(63,20.4,Z+18.5),(84,20.4,Z+18.5),(84,32.2,Z+18.5),(63,32.2,Z+18.5)],[(66,22.6,Z+29),(81,22.6,Z+29),(81,30,Z+29),(66,30,Z+29)],I)
+f=lambda x,z:(x,32.25-(z-Z-18.5)*.21,z); g=lambda y,z:(62.95+(z-Z-18.5)*.286,y,z)   # caras de estribor y de popa
+t.plana([f(69.5,Z+20),f(78.5,Z+20),f(77.8,Z+27.4),f(70.2,Z+27.4)],"#e6ecf1",1,.9); t.plana([g(23,Z+20),g(29.6,Z+20),g(28.9,Z+27),g(23.7,Z+27)],"#cfd8de",1,.9)
+t.prisma([(70,24,Z+29),(77,24,Z+29),(77,29,Z+29),(70,29,Z+29)],[(72.2,25.4,Z+45),(75.2,25.4,Z+45),(75.2,27.8,Z+45),(72.2,27.8,Z+45)],"#7f8a93")
+for z,h in ((Z+34,7),(Z+41,8.5)):
+    t.prisma([(71.5,26.5-h*.35,z-1.6),(76,26.5-h*.35,z-1.6),(76,26.5+h*.35,z-1.6),(71.5,26.5+h*.35,z-1.6)],[(71,26.5-h,z),(76.5,26.5-h,z),(76.5,26.5+h,z),(71,26.5+h,z)],"#8f9aa3")
+    for s in (-1,1): bola(t,73.7,26.5+s*(h-1.8),z,1.35,"#f2f5f7")
+bola(t,73.7,26.5,Z+45,2.3,"#e6ebef"); t.vara((73.7,26.5,Z+49.5),(73.7,26.5,Z+57),1,"#69737d")
+for x in (46,32,18): avion(t,x,25.5,Z,-62,F18,18.5,11,FC,marca=None)
+phalanx(t,6,28,Z-3); phalanx(t,252,20,Z-3)
+guarda("v-occ-3-portaviones.svg",t.svg("""USS Gerald R. Ford, CVN-78 (T3 occidental, portaviones). Cámara naval, 0,785 px/m; manga y alto algo exagerados. Hecho con fotos.
+     Identidad: isla PEQUEÑA Y ALTA casi en la popa con PANELES LISOS de radar y mástil macizo con esferas; "78".
+     Se conserva a petición del usuario el aspecto OSCURO de la versión anterior: asfalto casi negro, casco gris
+     oscuro y marcas blancas, amarillas y rojas muy nítidas.""",[(8,20),(200,21),(264,15),(312,0),(8,0)]))

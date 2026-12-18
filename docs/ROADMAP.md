@@ -868,6 +868,7 @@ Medido en una partida de 10 días con 405 unidades, gráfica integrada (Iris Xe)
       ya tienen dibujo propio, y los rusos llevan estrella roja en cada ala
 - [x] Helicópteros redibujados sobre planos a escala: AH-1F, AH-64A, AH-64E, Mi-24D, Mi-28N y
       Mi-28NM. El radar sobre el rotor lo lleva el Mi-28NM, no el Mi-28N
+- [x] Portaviones americanos redibujados con fotos: Kitty Hawk, Nimitz y Ford (conserva su aspecto oscuro)
 - [x] Portaviones rusos redibujados con fotos: Kiev, Kuznetsov y Shtorm (este, de su maqueta)
 - [x] Edificios rehechos como maquetas 3D: puerto, industria, reclutamiento y fortaleza (la base aérea se queda)
 - [x] Destructores redibujados con fotos: Spruance, Burke, Zumwalt, Kashin, Udaloy y Lider
