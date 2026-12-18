@@ -251,8 +251,19 @@ export function tickCombat(state, dt) {
     if (alive.every((u) => atWar(state, ctrlOwner, u.owner))) {
       const capturer = alive.find((u) => unitDef(u.type)?.captures);
       if (capturer) captureProvince(state, pid, capturer.owner);
-    }
+      else avisarSinInfanteria(state, pid, ps, alive);
+    } else if (ps.sinInfanteria) delete ps.sinInfanteria;
   }
+}
+
+// Provincia enemiga vacía con solo carros o piezas tuyas dentro: no cae, y sin
+// decirlo parece un fallo del juego. Se avisa una vez por ocasión, solo al jugador.
+function avisarSinInfanteria(state, pid, ps, tropas) {
+  if (ps.sinInfanteria) return;
+  const mia = tropas.some((u) => u.owner === state.player && !unitDef(u.type)?.air && !isNaval(u.type));
+  if (!mia) return;
+  ps.sinInfanteria = true;
+  log(state, `Dominas ${S.provinces.get(pid).name}, pero para ocuparla hace falta infantería o motorizada`, "war");
 }
 
 function captureProvince(state, pid, iso) {
@@ -260,6 +271,7 @@ function captureProvince(state, pid, iso) {
   if (controller(ps) === iso) return;
   const prevCtrl = controller(ps);
   ps.occupier = iso;
+  delete ps.sinInfanteria;
   state.stats.taken[iso] = (state.stats.taken[iso] || 0) + 1;
   log(state, `${S.countries[iso].name} ocupa ${S.provinces.get(pid).name}`, "war");
   for (const u of state.units) if (u.pos === pid) u.battleMinutes = 0;

@@ -9,6 +9,7 @@ import { tickMissiles } from "./missiles.js";
 import { tickRearm } from "./air-combat.js";
 import { aiTickAll } from "./ai.js";
 import { pruneFormations } from "./formations.js";
+import { tickScenario, scenarioOf } from "./scenario.js";
 
 // `dtOverride` (minutos de juego) lo usa la recuperación offline para avanzar a
 // pasos grandes: replicar una noche entera al ritmo de simulación serían cientos
@@ -59,6 +60,9 @@ export function tick(state, dtOverride) {
     patrolAutoFire(state);
   }
 
+  // Cada escenario trae su propio final; el del continente es de la campaña libre
+  if (hours > 0) tickScenario(state);
+
   const day = Math.floor(state.time / 1440);
   if (day !== prevDay && !state.gameOver) {
     const share = countryVP(state, state.player) / S.totalVP;
@@ -67,6 +71,6 @@ export function tick(state, dtOverride) {
       state.lastShareLog = share;
       log(state, `Controlas el ${(share * 100).toFixed(1)}% de los puntos de victoria.`, "info");
     }
-    if (share >= C.VICTORY_VP_SHARE) state.gameOver = { win: true, share };
+    if (share >= C.VICTORY_VP_SHARE && !scenarioOf(state)) state.gameOver = { win: true, share };
   }
 }

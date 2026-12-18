@@ -1,4 +1,5 @@
 // IA de países bot: economía, operaciones militares y diplomacia.
+import { guerraSinPaz } from "./scenario.js";
 import * as C from "../data/constants.js";
 import { UNITS } from "../data/units-data.js";
 import { S, unitDef, isNaval, controller, atWar, unitsIn, armyPower, controlledCount, declareWar, makePeace, gameDay, availableVariants, TIERS, distKm, difficulty, intelFor, hpFrac, personalityOf } from "./state.js";
@@ -608,7 +609,7 @@ function aiDiplomacy(state, iso, vis) {
   // Buscar paz si la guerra va mal
   for (const enemy of [...c.wars]) {
     const ec = state.countries[enemy];
-    if (!ec || ec.eliminated) continue;
+    if (!ec || ec.eliminated || guerraSinPaz(state, iso, enemy)) continue;
     const myPower = armyPower(state, iso); // el suyo sí lo conoce exacto
     const enemyPower = guessPower(state, iso, enemy, vis);
     const startControlled = c.warControlStart?.[enemy] ?? controlledCount(state, iso);
@@ -710,6 +711,7 @@ function neighborCountries(state, iso, includeStraits = true) {
 
 // Respuesta de la IA a una oferta de paz del jugador
 export function aiRespondPeace(state, aiIso) {
+  if (guerraSinPaz(state, aiIso, state.player)) return false;
   const myPower = armyPower(state, aiIso);
   // También aquí decide con lo que CREE, no con lo que hay: si has escondido el
   // ejército, la IA puede aceptar una paz que no le hacía falta (o rechazarla).

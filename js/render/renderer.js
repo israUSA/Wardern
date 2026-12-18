@@ -950,6 +950,18 @@ export class MapRenderer {
     this.view.cy = p.pcy;
   }
 
+  // Encuadra unas provincias con aire alrededor, sin acercarse más de 7x
+  frame(pids) {
+    const cajas = pids.map((id) => S.provinces.get(id)?.projBox).filter(Boolean);
+    if (!cajas.length) return;
+    const x0 = Math.min(...cajas.map((b) => b[0])), y0 = Math.min(...cajas.map((b) => b[1]));
+    const x1 = Math.max(...cajas.map((b) => b[2])), y1 = Math.max(...cajas.map((b) => b[3]));
+    this.view.cx = (x0 + x1) / 2;
+    this.view.cy = (y0 + y1) / 2;
+    const s = Math.min(this.w / (x1 - x0 || 1), this.h / (y1 - y0 || 1)) * 0.6;
+    this.view.scale = Math.max(this.baseScale, Math.min(this.baseScale * 7, s));
+  }
+
   // Fila de iconos de edificio con su nivel. El tamaño acompaña al zoom como el
   // de las unidades, pero más pequeño: son decorado informativo, no fichas.
   // Edificios de una provincia. Las UNIDADES mandan en el centro; los edificios

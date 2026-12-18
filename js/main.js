@@ -1,7 +1,8 @@
 // Arranque, bucle principal e interacción (pan/zoom/selección/órdenes).
 import { initStatic, newGame, S, atWar, declareWar, makePeace, gameDay, unitDef, migrateSealift, isNaval, controller } from "./engine/state.js";
 import { tick } from "./engine/sim.js";
-import { soundTick, unlockAudio } from "./ui/sound.js";
+import { soundTick, unlockAudio, play } from "./ui/sound.js";
+import { SCENARIOS, newScenarioGame, scenarioOf, seguirTrasEscenario, zonaDelEscenario } from "./engine/scenario.js";
 import { orderMove, orderAppend, orderStop, neutralBlocker, orderReturnToBase, carrierBerths, orderPatrol, orderAttack, airRangeInfo, canOverfly, orderBoard } from "./engine/movement.js";
 import { mergeUnits, mergeBlocker, detachUnit, dissolveFormation, formationMembers, formationLead, formationName } from "./engine/formations.js";
 import { startAnnex, startBuilding, startRecruit, startResearch, trade, disbandUnit } from "./engine/economy.js";
@@ -90,7 +91,8 @@ function resetClock() {
 // número de ticks lo fija TICK_MS, no el reloj de juego: una noche fuera serían
 // cientos de miles de ticks y la pestaña se quedaría colgada al abrir.
 async function catchUpOffline(s) {
-  if (!s?.savedAt || s.gameOver) return null;
+  // Un escenario espera a que vuelvas: con plazo, cerrar la pestaña sería perderlo
+  if (!s?.savedAt || s.gameOver || scenarioOf(s)) return null;
   const realMin = (Date.now() - s.savedAt) / 60000;
   if (realMin <= 0) return null;
   const porMinutoReal = (60000 / C.TICK_MS) * C.MINUTES_PER_TICK_BASE;
@@ -156,7 +158,20 @@ function reportOffline(res) {
 const hooks = {
   selCountry: null,
   difficulty: C.DEFAULT_DIFFICULTY,
+  scenario: null,
+  selectScenario(id) {
+    hooks.scenario = SCENARIOS[id] ? id : null;
+    const s = SCENARIOS[hooks.scenario];
+    if (s) hooks.selectCountry(s.paises.includes(hooks.selCountry) ? hooks.selCountry : s.paises[0]);
+    else if (hooks.selCountry) hooks.selectCountry(hooks.selCountry);
+    UI.renderScenarios();
+  },
   selectCountry(iso) {
+    // Tocar en el mapa un país ajeno al escenario vuelve a la campaña libre
+    if (hooks.scenario && !SCENARIOS[hooks.scenario].paises.includes(iso)) {
+      hooks.scenario = null;
+      UI.renderScenarios();
+    }
     hooks.selCountry = iso;
     ui.selCountry = iso;
     UI.updateCountryCard(iso);
@@ -165,7 +180,8 @@ const hooks = {
     if (C.DIFFICULTIES[id]) hooks.difficulty = id;
   },
   onPlayCountry(iso) {
-    state = newGame(iso, hooks.difficulty);
+    state = hooks.scenario ? newScenarioGame(hooks.scenario, iso, hooks.difficulty) : newGame(iso, hooks.difficulty);
+    if (state.scenario) state.speed = 0; // en pausa mientras lees la misión
     window.__wardern = state; // hook de QA/pruebas automatizadas
     window.__wardernUI = { ui, renderer }; // hook de QA: vista y selecciones
     endShown = false;
@@ -177,7 +193,12 @@ const hooks = {
     UI.hideStart();
     UI.showGame();
     updateUI();
+    if (state.scenario) {
+      renderer?.frame(zonaDelEscenario(state));
+      UI.showBriefing(state, () => { state.speed = 1; updateUI(); });
+    }
   },
+  onCenterProvince(pid) { renderer?.centerOn(pid); },
   async onContinue() {
     const s = Save.loadSave();
     if (!s) {
@@ -636,6 +657,7 @@ function loop(t) {
 function updateUI() {
   if (!state) return;
   UI.updateTopBar(state);
+  UI.updateObjective(state);
   UI.updateProvincePanel(state, ui.sel, ui.moveUnitId);
   UI.updateUnitPanel(state, ui);
   UI.updateRadarPanel(state, ui);
@@ -663,7 +685,13 @@ function checkEnd() {
   if (state?.gameOver && !endShown) {
     endShown = true;
     state.speed = 0;
-    UI.showEnd(state.gameOver.win, state, hooks.onNewGame);
+    play(state.gameOver.win ? "victoria" : "derrota");
+    UI.showEnd(state.gameOver.win, state, hooks.onNewGame, () => {
+      if (!seguirTrasEscenario(state)) return;
+      endShown = false;
+      state.speed = 1;
+      updateUI();
+    });
   }
 }
 
@@ -724,6 +752,7 @@ function issueMove(ids, pid) {
     // En marcha, la provincia de la que salió es un destino válido: media vuelta
     if ((pid !== u.pos || u.edgeLeft) && orderMove(state, u, pid)) ok++;
   }
+  if (ok) play("orden");
   // Rumbo a un portaviones: el apontaje es automático al llegar, conviene decirlo
   const buque = ok && S.provinces.get(pid)?.isSea
     ? carrierBerths(state, state.units.find((x) => x.id === ids[0]), pid)[0]
@@ -808,6 +837,7 @@ function issueAppend(ids, pid) {
     const u = state.units.find((x) => x.id === id && !x.dead);
     if (u && orderAppend(state, u, pid)) { ok++; n = u.paradas?.length || 1; }
   }
+  if (ok) play("orden");
   UI.toast(ok ? `Parada ${n} añadida · Shift + clic para otra · Esc o clic derecho para terminar` : moveFailMsg(ids, pid));
   updateUI();
 }

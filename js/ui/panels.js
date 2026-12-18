@@ -1,6 +1,7 @@
 // UI DOM: pantallas, barra superior, panel de provincia, registro y modales.
 import { ICONS } from "./icons.js";
 import { isMuted, toggleMute } from "./sound.js";
+import { SCENARIOS, scenarioProgress } from "../engine/scenario.js";
 import { flagCss } from "../data/flags-data.js";
 import * as C from "../data/constants.js";
 import { artilleryRange, canShell } from "../engine/artillery.js";
@@ -103,6 +104,7 @@ export function initUI(h) {
     if (hooks.selCountry) hooks.onPlayCountry(hooks.selCountry);
   });
   renderDifficulty();
+  renderScenarios();
 }
 
 function paintSound() {
@@ -140,6 +142,72 @@ function renderDifficulty() {
   );
 }
 
+// Campaña libre y escenarios, en la pantalla de inicio
+export function renderScenarios() {
+  const box = $("scenario-list");
+  const cur = hooks.scenario || "";
+  const card = (id, name, tag, meta) =>
+    `<button class="sc-card${id === cur ? " active" : ""}" data-sc="${id}" aria-pressed="${id === cur}">
+      <span class="sc-top"><span class="sc-name">${name}</span><span class="sc-tag">${tag}</span></span>
+      <div class="sc-meta">${meta}</div></button>`;
+  box.innerHTML = card("", "Campaña libre", "Larga", `Cualquier país. Ganas con el ${Math.round(C.VICTORY_VP_SHARE * 100)} % de los puntos de victoria`)
+    + Object.entries(SCENARIOS).map(([id, s]) => card(id, s.name, s.reto, s.meta + (s.dias ? ` · ${s.dias} días` : ""))).join("");
+  box.querySelectorAll("[data-sc]").forEach((b) => b.addEventListener("click", () => hooks.selectScenario(b.dataset.sc || null)));
+}
+
+function renderCardScenario(iso) {
+  const box = $("cc-scenario");
+  const s = SCENARIOS[hooks.scenario];
+  box.classList.toggle("hidden", !s);
+  $("cc-stats").classList.toggle("hidden", !!s);
+  $("cc-play").textContent = s ? "Empezar escenario" : "Jugar como este país";
+  if (!s) return;
+  box.innerHTML = `${s.desc}<br><b>${s.meta}${s.dias ? ` en ${s.dias} días` : ""}.</b>
+    ${s.paises.length > 1 ? `<div class="sc-lados">${s.paises.map((x) =>
+      `<button data-lado="${x}" class="${x === iso ? "active" : ""}"><span class="cc-flag sm" style="background:${flagCss(x, S.countries[x].color)}"></span>${S.countries[x].name}</button>`).join("")}</div>` : ""}`;
+  box.querySelectorAll("[data-lado]").forEach((b) => b.addEventListener("click", () => hooks.selectCountry(b.dataset.lado)));
+}
+
+// Presentación del escenario al empezar, y recordatorio al pulsar su nombre
+export function showBriefing(state, onStart) {
+  const s = SCENARIOS[state.scenario?.id];
+  if (!s) return;
+  showModal(s.name, `<p>${s.desc}</p>
+    <p style="margin-top:10px;color:var(--text)"><b>${s.meta}${s.dias ? ` en ${s.dias} días` : ""}.</b></p>
+    ${s.consejo ? `<p style="margin-top:10px">${s.consejo}</p>` : ""}`,
+  [{ label: onStart ? "Empezar" : "Cerrar", cls: onStart ? "primary" : "", cb: onStart }]);
+}
+
+const enDias = (min) => (min >= 1440 ? `${Math.floor(min / 1440)} d ${Math.floor((min % 1440) / 60)} h` : `${Math.max(0, Math.ceil(min / 60))} h`);
+const turno = {}; // país → por qué provincia pendiente va el salto de cámara
+
+export function updateObjective(state) {
+  const box = $("objective");
+  const p = scenarioProgress(state);
+  box.classList.toggle("hidden", !p);
+  if (!p) { box.dataset.key = ""; return; }
+  const plazo = p.quedan === null ? "" : `Quedan ${enDias(p.quedan * 1440)}`;
+  const car = p.carrera;
+  const carrera = car
+    ? `<span class="ob-plazo">Tú: ${car.mia == null ? "sin empezar" : enDias(car.mia)}</span>
+       <span class="ob-plazo${car.suya != null && (car.mia == null || car.suya < car.mia) ? " poco" : ""}">${car.rival ? `${S.countries[car.rival].name}: ${enDias(car.suya)}` : "Ningún rival ha empezado"}</span>`
+    : "";
+  const html = `<button class="ob-name" title="${p.def.meta} · clic para ver la misión">${p.def.name}</button>
+    ${car ? "" : `<span class="ob-partes">${p.partes.map((x) =>
+      `<button class="ob-p${x.ok ? " ok" : ""}" data-ob="${x.iso}" title="${S.countries[x.iso].name}${x.faltan?.length ? " · clic: ir a lo que falta" : ""}"><span class="cc-flag sm" style="margin:0;background:${flagCss(x.iso, S.countries[x.iso].color)}"></span>${x.ok ? "✓" : `${x.hecho}/${x.total}`}</button>`).join("")}</span>`}
+    ${carrera}${plazo ? `<span class="ob-plazo${p.quedan < 2 ? " poco" : ""}">${plazo}</span>` : ""}`;
+  if (box.dataset.key === html) return; // sin cambios: no se rehace bajo el ratón
+  box.dataset.key = html;
+  box.innerHTML = html;
+  box.querySelector(".ob-name").addEventListener("click", () => showBriefing(state));
+  box.querySelectorAll("[data-ob]").forEach((b) => b.addEventListener("click", () => {
+    const parte = p.partes.find((x) => x.iso === b.dataset.ob);
+    if (!parte.faltan?.length) return hooks.onCenterCountry(parte.iso);
+    turno[parte.iso] = ((turno[parte.iso] ?? -1) + 1) % parte.faltan.length;
+    hooks.onCenterProvince(parte.faltan[turno[parte.iso]]);
+  }));
+}
+
 // ---------- Pantalla de inicio ----------
 
 export function showStart(hasSave) {
@@ -170,6 +238,7 @@ export function updateCountryCard(iso) {
     <div>Población: <b>${(pop / 1e6).toFixed(1)} M</b></div>
     <div>Puntos de victoria: <b>${((vp / totalVP) * 100).toFixed(1)}%</b> del continente</div>
     <div>Capital: <b>${capital ? capital.name : "—"}</b></div>`;
+  renderCardScenario(iso);
   $("country-card").classList.remove("hidden");
 }
 
@@ -1664,21 +1733,33 @@ export function hideModal() {
   $("modal").classList.add("hidden");
 }
 
-export function showEnd(win, state, onRestart) {
+export function showEnd(win, state, onRestart, onContinue) {
   const st = state.stats;
-  const days = Math.floor(state.time / 1440);
+  const days = Math.max(1, Math.ceil(state.time / 1440));
+  const sc = SCENARIOS[state.gameOver.scenario ?? (state.scenario?.cumplido ? null : state.scenario?.id)];
   const div = document.createElement("div");
   div.className = "end-screen";
   div.innerHTML = `
     <h1 class="${win ? "win" : "lose"}">${win ? "VICTORIA" : "DERROTA"}</h1>
     <div class="stats">
-      ${win ? `Controlas el continente tras <b>${days}</b> días de campaña.` : `Tu país ha sido eliminado tras <b>${days}</b> días de campaña.`}<br>
+      ${sc ? `<b>${sc.name}</b> · ${win ? `misión cumplida en <b>${days}</b> ${days === 1 ? "día" : "días"}.` : state.gameOver.motivo || "Tu país ha sido eliminado."}` : win ? `Controlas el continente tras <b>${days}</b> días de campaña.` : `Tu país ha sido eliminado tras <b>${days}</b> días de campaña.`}<br>
       Provincias tomadas: <b>${st.taken[state.player] || 0}</b> · Unidades perdidas: <b>${st.lost[state.player] || 0}</b>
     </div>`;
   const btn = document.createElement("button");
   btn.className = "btn primary";
   btn.textContent = "Volver al inicio";
   btn.addEventListener("click", onRestart);
-  div.appendChild(btn);
+  const fila = document.createElement("div");
+  fila.className = "end-btns";
+  // Cumplido el escenario, la partida puede seguir como campaña libre
+  if (sc && win && onContinue) {
+    const seguir = document.createElement("button");
+    seguir.className = "btn";
+    seguir.textContent = "Seguir jugando";
+    seguir.addEventListener("click", () => { div.remove(); onContinue(); });
+    fila.appendChild(seguir);
+  }
+  fila.appendChild(btn);
+  div.appendChild(fila);
   document.getElementById("app").appendChild(div);
 }

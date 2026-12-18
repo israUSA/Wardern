@@ -100,8 +100,8 @@ Estado: se actualiza al cerrar cada tarea. (v = versión jugable)
 - [ ] Coaliciones IA, guerras mundiales dinámicas
 
 ## v3 — Escenarios y pulido
-- [ ] Escenarios (Carrera armamentística, Doctrina Monroe, etc.)
-- [ ] Partidas con objetivo por tiempo
+- [x] Escenarios (Carrera armamentística, Doctrina Monroe, etc.) → v1.28
+- [x] Partidas con objetivo por tiempo → v1.28
 - [x] Sonidos y efectos → v1.27
 
 ## v1.3 — Look & feel CoN (en curso)
@@ -827,3 +827,26 @@ Medido en una partida de 10 días con 405 unidades, gráfica integrada (Iris Xe)
 - [x] Arreglado: a 1.280 px la barra superior no cabía y Exportar, Importar y Nueva
       quedaban fuera de la pantalla
 - [x] `tools/test-variants.mjs` §9: 4 pruebas nuevas (150 PASS)
+
+### v1.28 — Escenarios (2026-12-18)
+
+- [x] Cuatro escenarios elegibles en el inicio, junto a la campaña libre. Los datos viven en
+      `js/data/scenarios-data.js` (añadir uno es añadir una entrada) y las reglas en
+      `js/engine/scenario.js`. En el guardado solo viaja `{ id, iso, cumplido }`
+
+| Escenario | Objetivo | Plazo | Medido con un jugador simulado |
+|---|---|---|---|
+| Unión Centroamericana | Controlar los 5 países de la vieja federación | 14 días | Guatemala y Honduras ganan 4 de 6; Nicaragua y Costa Rica, 0 de 6 |
+| Doctrina Monroe | Ocupar Cuba, Managua y Caracas | 12 días | Atacando las tres a la vez, 9 de 9 (día 7 a 11) |
+| El cerco de Caracas | Que no caiga la capital | 10 días | Un bot defensor aguanta 2 de 3 |
+| Carrera armamentística | Nivel ultramoderno antes que nadie | — | 7 de 9, por horas: EEUU empieza entre el día 6 y el 11 |
+
+- [x] Barra de objetivo con progreso por país (clic: ir a lo que falta) y plazo
+- [x] Con un escenario en juego el mundo NO avanza con la pestaña cerrada: con plazo, sería
+      perderlo mientras duermes. La campaña libre sigue igual
+- [x] Al ganar se puede seguir jugando como campaña libre
+- [x] Aviso cuando solo hay carros en una provincia enemiga vacía: no la ocupan, hace falta
+      infantería o motorizada, y hasta ahora no lo decía nadie
+- [x] Sonidos nuevos: orden dada, obra e investigación terminadas, victoria y derrota
+- [x] `tools/test-variants.mjs` §15: 8 pruebas (158 PASS)
+- [ ] Más escenarios: Guerra del Pacífico (Chile contra Perú y Bolivia), Gran Colombia

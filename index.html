@@ -17,11 +17,13 @@
         <p class="subtitle">Guerra total en América · 2026</p>
       </div>
       <div id="start-error" class="start-error hidden"></div>
+      <div id="scenario-list" class="scenario-list" role="group" aria-label="Elige partida"></div>
       <div id="country-card" class="country-card hidden">
         <div class="cc-head">
           <span id="cc-flag" class="cc-flag"></span>
           <span id="cc-name"></span>
         </div>
+        <div id="cc-scenario" class="cc-scenario hidden"></div>
         <div id="cc-stats" class="cc-stats"></div>
         <div class="cc-diff-label">Dificultad</div>
         <div id="cc-difficulty" class="cc-diff"></div>
@@ -64,6 +66,9 @@
       </div>
 
       <div id="province-panel" class="panel hidden"></div>
+
+      <!-- Objetivo del escenario: arriba al centro, siempre a la vista -->
+      <div id="objective" class="objective hidden"></div>
 
       <div id="event-log" class="panel"></div>
 

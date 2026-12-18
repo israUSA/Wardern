@@ -117,6 +117,30 @@ const SONIDOS = {
   paz: { cada: 2, f(t) {
     [523, 659, 784].forEach((f0, i) => nota(t + i * 0.05, { f0, dur: 1.2, vol: 0.14, ataque: 0.05 }));
   } },
+  orden: { cada: 0.08, f(t) { // clic seco de radio
+    soplo(t, { f0: 2600, f1: 1500, dur: 0.035, vol: 0.22, tipo: "bandpass" });
+    nota(t + 0.03, { f0: 740, dur: 0.05, vol: 0.1, tipo: "triangle" });
+  } },
+  obra: { cada: 1, f(t) { // dos martillazos
+    for (const d of [0, 0.16]) {
+      nota(t + d, { f0: 1250, f1: 900, dur: 0.09, vol: 0.14, tipo: "triangle" });
+      soplo(t + d, { f0: 3000, f1: 1200, dur: 0.05, vol: 0.2, tipo: "bandpass" });
+    }
+  } },
+  investigacion: { cada: 1, f(t) {
+    [523, 784, 1047, 1319].forEach((f0, i) => nota(t + i * 0.09, { f0, dur: 0.3 + i * 0.12, vol: 0.13, ataque: 0.01 }));
+  } },
+  victoria: { cada: 3, f(t) { // fanfarria
+    [[392, 0], [392, 0.16], [392, 0.32], [523, 0.48], [659, 0.78], [784, 1.08]].forEach(([f0, d], i) => {
+      const dur = i === 5 ? 1.5 : i > 2 ? 0.32 : 0.13;
+      nota(t + d, { f0, dur, vol: 0.22, tipo: "triangle", ataque: 0.015 });
+      nota(t + d, { f0: f0 / 2, dur, vol: 0.09, tipo: "sawtooth", ataque: 0.02 });
+    });
+  } },
+  derrota: { cada: 3, f(t) {
+    [[294, 0], [277, 0.4], [262, 0.8], [196, 1.25]].forEach(([f0, d], i) => nota(t + d, { f0, dur: i === 3 ? 1.8 : 0.45, vol: 0.24, tipo: "triangle", ataque: 0.04 }));
+    nota(t + 1.25, { f0: 49, dur: 2, vol: 0.35, ataque: 0.05 });
+  } },
   lista: { cada: 0.6, f(t) {
     nota(t, { f0: 660, dur: 0.1, vol: 0.2, tipo: "triangle" });
     nota(t + 0.1, { f0: 880, dur: 0.22, vol: 0.2, tipo: "triangle" });
@@ -142,7 +166,15 @@ let previo = null;
 function retrato(state) {
   const yo = state.player;
   const mias = new Set();    // provincias que controlo
-  for (const p of S.land) if (controller(state.provinces[p.id]) === yo) mias.add(p.id);
+  const obras = new Map();   // provincia mía → niveles construidos
+  for (const p of S.land) {
+    const ps = state.provinces[p.id];
+    if (controller(ps) !== yo) continue;
+    mias.add(p.id);
+    let n = 0;
+    for (const k in ps.buildings) n += ps.buildings[k];
+    obras.set(p.id, n);
+  }
   const tropas = new Set();  // mis unidades
   const presentes = new Set(); // dónde las tengo paradas
   for (const u of state.units) {
@@ -153,7 +185,8 @@ function retrato(state) {
   const batallas = new Set();
   for (const pid of battleSet(state)) if (presentes.has(pid)) batallas.add(pid);
   return {
-    state, mias, tropas, batallas,
+    state, mias, tropas, batallas, obras,
+    nivel: state.countries[yo].researchedTier ?? 1,
     guerras: new Set(state.countries[yo].wars),
     misiles: new Set((state.missiles || []).map((m) => m.id)),
     fx: new Set((state.fx || []).map((f) => f.pid + "|" + f.t)),
@@ -186,6 +219,8 @@ export function soundTick(state) {
   // Una guerra que acaba porque el enemigo ha caído no es una paz
   else for (const iso of antes.guerras) if (!ahora.guerras.has(iso) && !state.countries[iso]?.eliminated) out.add("paz");
   if (nuevo(ahora.tropas, antes.tropas)) out.add("lista");
+  for (const [pid, n] of ahora.obras) if (antes.obras.has(pid) && n > antes.obras.get(pid)) out.add("obra");
+  if (ahora.nivel > antes.nivel) out.add("investigacion");
 
   for (const n of out) play(n);
   return [...out];

@@ -23,6 +23,7 @@
 //  [12] Apoyo aéreo cercano de los bots: su aviación cubre el frente
 //  [13] Suministro de los bots: al ejército, no a la industria
 //  [14] Investigación de los bots: ahorran para el siguiente nivel
+//  [15] Escenarios: salida, objetivo, plazo y paz
 // Sale con código 1 si alguna aserción obligatoria falla.
 // Requiere Node >= 22 (detección de sintaxis ESM en .js sin package.json).
 // =====================================================================
@@ -1351,6 +1352,88 @@ try {
   }
 } catch (e) {
   check("investigación de los bots sin excepciones", false, e.stack);
+}
+
+// ---------- [15] Escenarios ----------
+section("[15] Escenarios: salida, objetivo y final (js/engine/scenario.js)");
+try {
+  const { S, spawnUnit, controller, atWar, unitDef, newGame, declareWar } = await import("../js/engine/state.js");
+  const E = await import("../js/engine/scenario.js");
+  const { aiRespondPeace } = await import("../js/engine/ai.js");
+  const { tickCombat } = await import("../js/engine/combat.js");
+  const { tick } = await import("../js/engine/sim.js");
+  const cap = (iso) => S.land.find((p) => p.country === iso && p.capital).id;
+  const toma = (st, iso, yo) => { for (const p of S.land) if (p.country === iso) st.provinces[p.id].occupier = yo; };
+
+  {
+    const mal = [];
+    for (const [id, def] of Object.entries(E.SCENARIOS)) for (const iso of def.paises) {
+      const st = E.newScenarioGame(id, iso, "normal");
+      const p = E.scenarioProgress(st);
+      if (!p || p.estado || !p.partes.length) mal.push(`${id}/${iso}: empieza ${p?.estado}`);
+      if (st.units.some((u) => !unitDef(u.type) || !S.provinces.has(u.pos))) mal.push(`${id}/${iso}: tropa mal puesta`);
+      for (const [a, b] of def.guerras || []) if (!atWar(st, a === "TU" ? iso : a, b === "TU" ? iso : b)) mal.push(`${id}: falta una guerra`);
+      tick(st, 60);
+      if (st.gameOver) mal.push(`${id}/${iso}: acaba en la primera hora`);
+    }
+    check("todos los escenarios arrancan con cada uno de sus países, sin estar ya resueltos", !mal.length, mal.join(" · ") || `${Object.keys(E.SCENARIOS).length} escenarios`);
+  }
+  {
+    const st = E.newScenarioGame("centroamerica", "GTM");
+    for (const x of ["SLV", "HND", "NIC"]) toma(st, x, "GTM");
+    E.tickScenario(st);
+    const antes = st.gameOver;
+    const falta = E.scenarioProgress(st).partes.filter((p) => !p.ok).map((p) => p.iso).join();
+    toma(st, "CRI", "GTM");
+    E.tickScenario(st);
+    check("controlar: gana al tener la última provincia y no antes", !antes && falta === "CRI" && st.gameOver?.win === true, `faltaba ${falta}`);
+    const sigue = E.seguirTrasEscenario(st);
+    tick(st, 60);
+    check("tras ganar se puede seguir como campaña libre", sigue && !st.gameOver && !E.scenarioOf(st));
+  }
+  {
+    const st = E.newScenarioGame("monroe", "USA");
+    st.time = E.SCENARIOS.monroe.dias * 1440 - 1;
+    E.tickScenario(st);
+    const antes = st.gameOver;
+    st.time += 2;
+    E.tickScenario(st);
+    check("se pierde al acabar el plazo, no antes", !antes && st.gameOver?.win === false && /plazo/.test(st.gameOver.motivo));
+  }
+  {
+    const st = E.newScenarioGame("caracas", "VEN");
+    const firme = !aiRespondPeace(st, "COL") && !aiRespondPeace(st, "BRA");
+    const vuelta = JSON.parse(JSON.stringify(st));
+    vuelta.time = E.SCENARIOS.caracas.dias * 1440;
+    E.tickScenario(vuelta);
+    st.provinces[cap("VEN")].occupier = "COL";
+    E.tickScenario(st);
+    check("aguantar: gana al llegar al plazo y pierde si cae la capital (y sobrevive a guardar)",
+      vuelta.gameOver?.win === true && st.gameOver?.win === false, st.gameOver?.motivo);
+    check("los invasores de Caracas no negocian la paz", firme);
+  }
+  {
+    const a = E.newScenarioGame("carrera", "ARG"), b = E.newScenarioGame("carrera", "ARG");
+    const epoca = a.units.filter((u) => (unitDef(u.type).tier ?? 1) === 2).length / a.units.length;
+    a.countries.ARG.researchedTier = 3; E.tickScenario(a);
+    b.countries.USA.researchedTier = 3; E.tickScenario(b);
+    check("la carrera la gana el primero en investigar", a.gameOver?.win === true && b.gameOver?.win === false, `${b.gameOver?.motivo} · ejércitos de la época: ${Math.round(epoca * 100)} %`);
+  }
+  {
+    const st = newGame("USA");
+    st.units = [];
+    declareWar(st, "USA", "CUB");
+    spawnUnit(st, "USA", "occ-1-mbt", "cub-cuba");
+    tickCombat(st, 5); tickCombat(st, 5);
+    const avisos = st.log.filter((l) => /hace falta infantería/.test(l.msg)).length;
+    const sinTomar = controller(st.provinces["cub-cuba"]) === "CUB";
+    spawnUnit(st, "USA", "occ-1-infanteria", "cub-cuba");
+    tickCombat(st, 5);
+    check("unos carros solos no ocupan, y el juego lo avisa una sola vez",
+      sinTomar && avisos === 1 && controller(st.provinces["cub-cuba"]) === "USA", `${avisos} aviso`);
+  }
+} catch (e) {
+  check("escenarios sin excepciones", false, e.stack);
 }
 
 // ---------- Resumen ----------
