@@ -49,7 +49,7 @@ export function landingUnitIds(state, iso) {
 // ¿Tiene el enemigo alguna provincia pegada a mi territorio, por tierra o por
 // estrecho? Si la tiene, mis tropas llegan andando y no hace falta barco.
 export function landBorderWith(state, iso, enemy) {
-  for (const p of S.provinceList) {
+  for (const p of S.land) {
     if (p.isSea || controller(state.provinces[p.id]) !== iso) continue;
     for (const e of S.edges.get(p.id) || []) {
       if (controller(state.provinces[e.to]) === enemy) return true;
@@ -74,7 +74,7 @@ export function seaEnemies(state, iso, P) {
 
 // Costeras enemigas con celda de mar al lado: las playas posibles
 const costaDe = (state, enemy) =>
-  S.provinceList.filter((p) => !p.isSea && controller(state.provinces[p.id]) === enemy && seaCellOf(p.id));
+  S.land.filter((p) => !p.isSea && controller(state.provinces[p.id]) === enemy && seaCellOf(p.id));
 
 // Puerto avanzado: si desde ninguno de sus puertos alcanza una playa del
 // enemigo, la costera propia más cercana a su costa (si queda a alcance). El
@@ -112,8 +112,8 @@ function tierraConectada(state, iso) {
     return ps && !S.provinces.get(pid)?.isSea && controller(ps) === iso;
   };
   const inicio =
-    S.provinceList.find((p) => p.capital && p.country === iso && propia(p.id)) ||
-    S.provinceList.find((p) => propia(p.id));
+    S.land.find((p) => p.capital && p.country === iso && propia(p.id)) ||
+    S.land.find((p) => propia(p.id));
   const vistas = new Set();
   if (!inicio) return vistas;
   const cola = [inicio.id];
@@ -188,7 +188,7 @@ export function planLanding(state, iso, vis, P, battles) {
   // Washington queda fuera de alcance de Venezuela; Florida, no).
   for (const enemy of c.wars) {
     if (!P.flank && landBorderWith(state, iso, enemy)) continue;
-    for (const p of S.provinceList) {
+    for (const p of S.land) {
       if (p.isSea || controller(state.provinces[p.id]) !== enemy) continue;
       const celda = seaCellOf(p.id);
       if (!celda) continue;
@@ -455,7 +455,7 @@ export function seaNeighbors(state, iso) {
   const puertos = landingPorts(state, iso);
   if (!puertos.length) return [];
   const out = new Set();
-  for (const p of S.provinceList) {
+  for (const p of S.land) {
     if (p.isSea) continue;
     const ctrl = controller(state.provinces[p.id]);
     if (!ctrl || ctrl === iso || out.has(ctrl) || !seaCellOf(p.id)) continue;

@@ -25,13 +25,17 @@ import { canAfford, startRecruitCategory, trade } from "./economy.js";
 const BASE_MIX = { corbeta: 0.3, fragata: 0.3, destructor: 0.25, submarino: 0.1, portaviones: 0.05, transporte: 0 };
 
 // ¿Tiene esta provincia salida al mar?
+// (el mapa no cambia: se mira una vez por provincia)
+const costera = new Map();
 export function isCoastal(pid) {
-  return (S.edges.get(pid) || []).some((e) => S.provinces.get(e.to)?.isSea);
+  let v = costera.get(pid);
+  if (v === undefined) costera.set(pid, (v = (S.edges.get(pid) || []).some((e) => S.provinces.get(e.to)?.isSea)));
+  return v;
 }
 
 // Provincias costeras que el país posee y controla
 export function coastalProvinces(state, iso) {
-  return S.provinceList.filter((p) => {
+  return S.land.filter((p) => {
     if (p.isSea) return false;
     const ps = state.provinces[p.id];
     return ps?.owner === iso && !ps.occupier && isCoastal(p.id);
@@ -234,7 +238,7 @@ export function aiNaval(state, iso, vis, P, battles) {
   let costa = null;
   let enemigo = null;
   mejor = Infinity;
-  for (const p of S.provinceList) {
+  for (const p of S.land) {
     if (p.isSea) continue;
     const ctrl = controller(state.provinces[p.id]);
     if (!ctrl || !atWar(state, iso, ctrl) || !isCoastal(p.id)) continue;

@@ -18,6 +18,8 @@ export class MapRenderer {
     this.ctx = canvas.getContext("2d");
     this.view = { cx: 0, cy: 0, scale: 1 };
     this.paths = new Map();
+    // Fondo ya pintado (provincias, fronteras, nombres). Ver fondo().
+    this.base = null;
     this.patterns = new Map();
     this.mapBounds = null;
     // Rumbo dibujado de cada unidad, para que virar sea un giro y no un salto
@@ -60,6 +62,16 @@ export class MapRenderer {
     }
     this.mapBounds = { minx, miny, maxx, maxy };
     this.paths.clear();
+    this.base = null;
+    for (const p of S.provinceList) {
+      if (p.isSea) continue;
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const ring of p.projRings) for (const [x, y] of ring) {
+        if (x < x0) x0 = x; if (x > x1) x1 = x;
+        if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+      p.projBox = [x0, y0, x1, y1];
+    }
     // Orden de pintado: provincias grandes primero, pequeñas encima. Los
     // solapes del pipeline de datos (p. ej. el anillo de Texas invadía México)
     // quedan tapados por la provincia precisa que corresponde.
@@ -115,17 +127,145 @@ export class MapRenderer {
     ];
   }
 
+  // Contorno de la provincia con el detalle que se aprecia a este zoom. El mapa
+  // trae ~200.000 puntos y, con el continente entero en pantalla, la mayoría caen
+  // en el mismo píxel: se saltan los que están a menos de 0,8 píxeles del último.
+  // Hay un contorno por nivel (dos por cada doble de zoom), hecho una sola vez.
   pathFor(p) {
-    let path = this.paths.get(p.id);
+    const nivel = Math.max(0, Math.ceil(Math.log2(this.view.scale * this.dpr) * 2) / 2);
+    const k = p.id + "|" + nivel;
+    let path = this.paths.get(k);
     if (!path) {
       path = new Path2D();
+      const tol2 = (0.8 / 2 ** nivel) ** 2;
       for (const ring of p.projRings) {
-        ring.forEach(([x, y], i) => (i === 0 ? path.moveTo(x, y) : path.lineTo(x, y)));
+        let lx = Infinity, ly = Infinity;
+        ring.forEach(([x, y], i) => {
+          if (i === 0) path.moveTo(x, y);
+          else if ((x - lx) ** 2 + (y - ly) ** 2 < tol2) return;
+          else path.lineTo(x, y);
+          lx = x; ly = y;
+        });
         path.closePath();
       }
-      this.paths.set(p.id, path);
+      this.paths.set(k, path);
     }
     return path;
+  }
+
+  // Fondo del mapa: mar, provincias, fronteras, ciudades y nombres.
+  //
+  // Pintarlo costaba 16-35 ms de gráfica por fotograma (1080p, gráfica integrada)
+  // y casi nunca cambia. Se pinta en un lienzo aparte, con margen alrededor, y
+  // cada fotograma solo lo copia. Se rehace cuando una provincia cambia de manos,
+  // al salirse del margen arrastrando, o al acabar un zoom: mientras gira la
+  // rueda se estira el que hay, que es lo que hacen todos los mapas.
+  fondo(state, ui, timeMs) {
+    const v = this.view;
+    let b = this.base;
+    let sucio = !b || b.w !== this.w || b.h !== this.h || b.dpr !== this.dpr || b.partida !== state?.player;
+    // ¿Ha cambiado alguna provincia de manos? Son 270 comparaciones.
+    const lista = this.paintList || S.provinceList;
+    const manos = b?.manos || [];
+    for (let i = 0; i < lista.length; i++) {
+      const ps = state?.provinces[lista[i].id];
+      const dueno = ps?.owner, ocupa = ps?.occupier;
+      if (manos[i * 2] !== dueno || manos[i * 2 + 1] !== ocupa) {
+        manos[i * 2] = dueno;
+        manos[i * 2 + 1] = ocupa;
+        sucio = true;
+      }
+    }
+    if (!sucio) {
+      const k = v.scale / b.scale;
+      const cubre =
+        Math.abs(v.cx - b.cx) * v.scale + this.w / 2 <= (b.W / 2) * k + 1 &&
+        Math.abs(v.cy - b.cy) * v.scale + this.h / 2 <= (b.H / 2) * k + 1;
+      if (v.scale !== this.ultimaEscala) this.tZoom = timeMs;
+      if (!cubre || k > 2 || k < 0.5) sucio = true;
+      else if (k !== 1 && timeMs - this.tZoom > 120) sucio = true;
+    }
+    this.ultimaEscala = v.scale;
+    if (sucio) {
+      const W = Math.round(this.w * 1.6), H = Math.round(this.h * 1.6);
+      const cv = b?.cv || document.createElement("canvas");
+      const cw = Math.round(W * this.dpr), ch = Math.round(H * this.dpr);
+      if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+      b = this.base = {
+        cv, g: b?.g || cv.getContext("2d", { alpha: false }), manos,
+        w: this.w, h: this.h, dpr: this.dpr, partida: state?.player,
+        W, H, cx: v.cx, cy: v.cy, scale: v.scale,
+      };
+      // w2s() y los nombres miden sobre this.w/h: durante el pintado, el lienzo es este
+      const { w, h } = this;
+      this.w = W;
+      this.h = H;
+      this.pintarFondo(b.g, state, ui, b);
+      this.w = w;
+      this.h = h;
+    }
+    return b;
+  }
+
+  pintarFondo(ctx, state, ui, b) {
+    const { dpr } = this;
+    const v = this.view;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = "#2e5f8a"; // azul de mar más claro (estilo CoN)
+    ctx.fillRect(0, 0, b.cv.width, b.cv.height);
+    ctx.setTransform(dpr * v.scale, 0, 0, dpr * v.scale, dpr * (b.W / 2 - v.cx * v.scale), dpr * (b.H / 2 - v.cy * v.scale));
+
+    // Solo lo que cae dentro del lienzo
+    const mx = b.W / 2 / v.scale, my = b.H / 2 / v.scale;
+    const visibles = (this.paintList || S.provinceList).filter((p) => {
+      const q = p.projBox;
+      return !p.isSea && q && q[2] >= v.cx - mx && q[0] <= v.cx + mx && q[3] >= v.cy - my && q[1] <= v.cy + my;
+    });
+    for (const p of visibles) {
+      const ps = state?.provinces[p.id];
+      const path = this.pathFor(p);
+      ctx.fillStyle = this.countryColor(ps ? ps.occupier || ps.owner : p.country);
+      ctx.fill(path);
+      if (ps?.occupier && ps.occupier !== ps.owner) {
+        ctx.fillStyle = this.hatchPattern(this.countryColor(ps.owner));
+        ctx.fill(path);
+      }
+    }
+    ctx.strokeStyle = "rgba(8,12,16,0.55)";
+    ctx.lineWidth = 1 / v.scale;
+    for (const p of visibles) ctx.stroke(this.pathFor(p));
+
+    // Capitales y grandes ciudades
+    for (const p of visibles) {
+      if (!p.capital && (p.pop || 0) < 5000000) continue;
+      ctx.fillStyle = p.capital ? "#f0d488" : "rgba(240,212,136,0.6)";
+      const r = (p.capital ? 3.2 : 2) / v.scale;
+      ctx.beginPath();
+      ctx.arc(p.pcx, p.pcy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Productores de combustible (js/data/fuel-data.js): gota negra con borde claro
+    if (v.scale > 3) {
+      for (const p of visibles) {
+        if ((p.prod?.fuel || 0) < 10) continue;
+        const r = 2.8 / v.scale;
+        ctx.beginPath();
+        ctx.moveTo(p.pcx, p.pcy - r * 1.9); // punta de la gota
+        ctx.arc(p.pcx, p.pcy, r, 0.8 * Math.PI, 0.2 * Math.PI, true); // bulbo por abajo
+        ctx.closePath();
+        ctx.fillStyle = "#14181d";
+        ctx.strokeStyle = "rgba(240,240,220,0.85)";
+        ctx.lineWidth = 0.8 / v.scale;
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    // Nombres de país sobre su territorio: son fondo, no interfaz. Cualquier
+    // ficha o edificio queda por encima.
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.drawCountryLabels(ctx, state, ui);
   }
 
   // Nombres de país escritos sobre su territorio, como en un mapa de verdad.
@@ -235,33 +375,29 @@ export class MapRenderer {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
 
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = "#2e5f8a"; // azul de mar más claro (estilo CoN)
-    ctx.fillRect(0, 0, this.cv.width, this.cv.height);
-
     const mapT = () =>
       ctx.setTransform(dpr * v.scale, 0, 0, dpr * v.scale, dpr * (this.w / 2 - v.cx * v.scale), dpr * (this.h / 2 - v.cy * v.scale));
     const screenT = () => ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // ---- Capas en coordenadas de mundo ----
-    mapT();
-    for (const p of this.paintList || S.provinceList) {
-      if (p.isSea) continue; // el mar lo pinta el fondo
-      const ps = state?.provinces[p.id];
-      const path = this.pathFor(p);
-      ctx.fillStyle = this.countryColor(ps ? ps.occupier || ps.owner : p.country);
-      ctx.fill(path);
-      if (ps?.occupier && ps.occupier !== ps.owner) {
-        ctx.fillStyle = this.hatchPattern(this.countryColor(ps.owner));
-        ctx.fill(path);
-      }
-    }
-    ctx.strokeStyle = "rgba(8,12,16,0.55)";
-    ctx.lineWidth = 1 / v.scale;
-    for (const p of this.paintList || S.provinceList) {
-      ctx.stroke(this.pathFor(p));
+    // ---- Fondo: copia del lienzo ya pintado, desplazado (y estirado si hay zoom) ----
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const b = this.fondo(state, ui, timeMs);
+    const k = v.scale / b.scale;
+    const bw = b.cv.width * k, bh = b.cv.height * k;
+    const bx = this.cv.width / 2 - (v.cx - b.cx) * v.scale * dpr - bw / 2;
+    const by = this.cv.height / 2 - (v.cy - b.cy) * v.scale * dpr - bh / 2;
+    if (k === 1) {
+      ctx.drawImage(b.cv, Math.round(bx), Math.round(by)); // al píxel: sin emborronar
+    } else {
+      ctx.fillStyle = "#2e5f8a";
+      ctx.fillRect(0, 0, this.cv.width, this.cv.height);
+      ctx.imageSmoothingQuality = "low"; // dura un instante, hasta que acaba el zoom
+      ctx.drawImage(b.cv, bx, by, bw, bh);
+      ctx.imageSmoothingQuality = "high";
     }
 
+    // ---- Capas en coordenadas de mundo ----
+    mapT();
     if (state && ui.sel && state.provinces[ui.sel]) {
       ctx.strokeStyle = "#ffffff";
       ctx.lineWidth = 2.2 / v.scale;
@@ -280,39 +416,8 @@ export class MapRenderer {
       }
     }
 
-    // Capitales y grandes ciudades
-    for (const p of S.provinceList) {
-      if (!p.capital && (p.pop || 0) < 5000000) continue;
-      ctx.fillStyle = p.capital ? "#f0d488" : "rgba(240,212,136,0.6)";
-      const r = (p.capital ? 3.2 : 2) / v.scale;
-      ctx.beginPath();
-      ctx.arc(p.pcx, p.pcy, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Productores de combustible (js/data/fuel-data.js): gota negra con borde claro
-    if (v.scale > 3) {
-      for (const p of this.paintList || S.provinceList) {
-        if ((p.prod?.fuel || 0) < 10) continue;
-        const r = 2.8 / v.scale;
-        ctx.beginPath();
-        ctx.moveTo(p.pcx, p.pcy - r * 1.9); // punta de la gota
-        ctx.arc(p.pcx, p.pcy, r, 0.8 * Math.PI, 0.2 * Math.PI, true); // bulbo por abajo
-        ctx.closePath();
-        ctx.fillStyle = "#14181d";
-        ctx.strokeStyle = "rgba(240,240,220,0.85)";
-        ctx.lineWidth = 0.8 / v.scale;
-        ctx.fill();
-        ctx.stroke();
-      }
-    }
-
     // ---- Capas en píxeles de pantalla ----
     screenT();
-
-    // Nombres de país sobre su territorio. Van lo primero de esta capa para que
-    // cualquier ficha o edificio quede por encima: son fondo, no interfaz.
-    this.drawCountryLabels(ctx, state, ui);
 
     if (state) {
       // Niebla de guerra: solo se ven unidades propias y las de provincias visibles

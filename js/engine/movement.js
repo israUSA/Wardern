@@ -119,7 +119,7 @@ export function airBaseFor(state, unit) {
     const km = distKm([from.cx, from.cy], [cx, cy]);
     if (!mejor || km < mejor.km) mejor = { pid, cx, cy, km, carrier };
   };
-  for (const p of S.provinceList) {
+  for (const p of S.land) {
     if (p.isSea) continue;
     const ps = state.provinces[p.id];
     if (!ps || controller(ps) !== unit.owner) continue;
@@ -363,7 +363,7 @@ export function orderReturnToBase(state, unit) {
   const from = S.provinces.get(unit.pos);
   if (!from) return null;
   const bases = [];
-  for (const p of S.provinceList) {
+  for (const p of S.land) {
     if (p.isSea) continue;
     const ps = state.provinces[p.id];
     if (!ps || controller(ps) !== unit.owner) continue;

@@ -70,6 +70,7 @@ export const S = {
   countries: null,        // datos estáticos de países (color, nombre, capital…)
   provinces: new Map(),   // id → provincia estática enriquecida (centroides, bbox)
   provinceList: [],
+  land: [],               // solo las de tierra: el mar son ~1.000 celdas sin dueño
   edges: new Map(),       // id → [{to, strait}]
   totalVP: 1,
 };
@@ -312,6 +313,9 @@ export function initStatic(MAP, COUNTRIES) {
     }
   }
   S.seaCells = cells;
+  S.land = S.provinceList.slice(); // aquí aún no se han añadido las de mar
+  vistaParada.clear();
+  latitudes = null;
   for (const c of cells) {
     S.provinces.set(c.id, c);
     S.provinceList.push(c);
@@ -402,7 +406,7 @@ export function log(state, msg, kind = "info") {
 export function checkElimination(state, iso) {
   const c = state.countries[iso];
   if (!c || c.eliminated) return;
-  const stillControls = S.provinceList.some((p) => controller(state.provinces[p.id]) === iso);
+  const stillControls = S.land.some((p) => controller(state.provinces[p.id]) === iso);
   if (stillControls) return;
   c.eliminated = true;
   // Sus unidades se rinden
@@ -479,7 +483,7 @@ export function newGame(playerISO, difficultyId = C.DEFAULT_DIFFICULTY) {
     };
   }
 
-  for (const p of S.provinceList) {
+  for (const p of S.land) {
     if (p.isSea) continue;
     state.provinces[p.id] = {
       owner: p.country,
@@ -588,7 +592,7 @@ export function spawnUnit(state, iso, type, pos, hp = null) {
 
 export function controlledCount(state, iso) {
   let n = 0;
-  for (const p of S.provinceList) if (controller(state.provinces[p.id]) === iso) n++;
+  for (const p of S.land) if (controller(state.provinces[p.id]) === iso) n++;
   return n;
 }
 
@@ -604,8 +608,48 @@ export function armyPower(state, iso) {
 
 export function countryVP(state, iso) {
   let vp = 0;
-  for (const p of S.provinceList) if (controller(state.provinces[p.id]) === iso) vp += p.vp || 1;
+  for (const p of S.land) if (controller(state.provinces[p.id]) === iso) vp += p.vp || 1;
   return vp;
+}
+
+// Provincias cuyo centro cae a R km o menos de un punto.
+//
+// Era el 40 % de toda la simulación: cada explorador medía con trigonometría las
+// ~1.300 celdas del mapa, para los 44 países. Dos atajos que dan EXACTAMENTE el
+// mismo resultado: la distancia nunca es menor que la diferencia de latitud, así
+// que casi todas se descartan con una resta; y como el mapa no cambia, lo que ve
+// un explorador parado en el centro de una provincia se calcula una sola vez.
+const KM_POR_GRADO = (Math.PI * 6371) / 180;
+const vistaParada = new Map(); // "provincia|R" → [ids]
+let latitudes = null;          // las de provinceList, seguidas en memoria
+
+function provincesWithin(at, R) {
+  const margen = R / KM_POR_GRADO + 1e-6;
+  const out = [];
+  if (!latitudes) latitudes = Float64Array.from(S.provinceList, (p) => p.cy);
+  const lat = at[1];
+  for (let i = 0; i < latitudes.length; i++) {
+    const d = latitudes[i] - lat;
+    if (d > margen || d < -margen) continue;
+    const p = S.provinceList[i];
+    if (distKm(at, [p.cx, p.cy]) <= R) out.push(p.id);
+  }
+  return out;
+}
+
+function scoutedFrom(u, R) {
+  if (u.edgeLeft) {
+    const at = unitGeoPos(u);
+    return at ? provincesWithin(at, R) : [];
+  }
+  const k = u.pos + "|" + R;
+  let ids = vistaParada.get(k);
+  if (!ids) {
+    const p = S.provinces.get(u.pos);
+    if (!p) return [];
+    vistaParada.set(k, (ids = provincesWithin([p.cx, p.cy], R)));
+  }
+  return ids;
 }
 
 // Niebla de guerra con DOS niveles de inteligencia (estilo CoN):
@@ -626,7 +670,7 @@ export function intelFor(state, iso) {
   if (cached && cached.time === state.time) return cached;
   const strong = new Set();
   const weak = new Set();
-  for (const p of S.provinceList) {
+  for (const p of S.land) {
     if (controller(state.provinces[p.id]) === iso) {
       strong.add(p.id);
       for (const e of S.edges.get(p.id) || []) weak.add(e.to);
@@ -652,11 +696,7 @@ export function intelFor(state, iso) {
     if (u.dead || u.owner !== iso || u.embarked) continue;
     const R = scoutRangeKm(u.type);
     if (!R) continue;
-    const at = unitGeoPos(u);
-    if (!at) continue;
-    for (const p of S.provinceList) {
-      if (distKm(at, [p.cx, p.cy]) <= R) strong.add(p.id);
-    }
+    for (const id of scoutedFrom(u, R)) strong.add(id);
   }
   const union = new Set(strong);
   for (const id of strong) {
@@ -735,7 +775,7 @@ export function personalityOf(state, iso) {
 // ¿Tiene el país salida al mar en el mapa de partida? Se mira el territorio
 // ORIGINAL, no el actual: decide el carácter, que se sortea una vez al empezar.
 export function isCoastalCountry(iso) {
-  return S.provinceList.some(
+  return S.land.some(
     (p) => p.country === iso && !p.isSea && (S.edges.get(p.id) || []).some((e) => S.provinces.get(e.to)?.isSea)
   );
 }

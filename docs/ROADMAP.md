@@ -790,3 +790,25 @@ sus aviones de guarnición, como si fueran fusileros.
 - [x] Ficha de unidad: dibujo grande, datos en casillas y órdenes en dos columnas
 - [x] Arreglado: la barra de vida de las listas contaba sobre 100 y no sobre la vida
       máxima de cada unidad (un destructor a 61 de 202 salía al 61 %)
+
+### v1.26 — Análisis de rendimiento (2026-12-18)
+
+Medido en una partida de 10 días con 405 unidades, gráfica integrada (Iris Xe):
+
+| | Antes | Después |
+|---|---|---|
+| Congelación cuando piensan los bots (cada 2 h de juego) | 622 ms (máx. 861) | 29 ms (máx. 56) |
+| Tu visión, 4 veces por segundo | 34-42 ms | 0,3 ms |
+| Fotograma a 1080p, gráfica incluida | 16-35 ms | 1-8 ms |
+| Simular 10 días en Node | 69,5 s | 3,7 s |
+
+- [x] **Visión** (`intelFor`): cada explorador medía con trigonometría las ~1.300 celdas
+      del mapa, para los 44 países. Ahora descarta por latitud y guarda lo que ve un
+      explorador parado. Con la misma semilla la partida sale idéntica byte a byte
+- [x] **`S.land`**: los recorridos que solo miran tierra ya no pasan por el mar
+- [x] **Fondo del mapa en un lienzo aparte** (`fondo()` en `renderer.js`): se copia en cada
+      fotograma y solo se repinta si una provincia cambia de manos, al salirse del margen
+      o al acabar un zoom. Contornos simplificados según el zoom (`pathFor`)
+- [x] Fuera el desenfoque (`backdrop-filter`) de los paneles
+- [ ] Repintar el fondo entero cuesta ~50 ms de gráfica, una vez. Si molesta al arrastrar
+      lejos, trocearlo en baldosas

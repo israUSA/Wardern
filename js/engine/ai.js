@@ -45,7 +45,7 @@ function aiEconomy(state, iso, vis) {
   const P = personalityOf(state, iso);
   // (las celdas de mar están en provinceList pero no tienen entrada en
   // state.provinces: sin este filtro la IA completa moría en el try/catch)
-  const own = S.provinceList.filter((p) => {
+  const own = S.land.filter((p) => {
     if (p.isSea) return false;
     const ps = state.provinces[p.id];
     return ps.owner === iso && !ps.occupier;
@@ -57,7 +57,7 @@ function aiEconomy(state, iso, vis) {
     (s, u) => s + ((unitDef(u.type)?.cost.money || 5000) * C.UPKEEP_MONEY_AS_SUPPLIES) / 24,
     0
   );
-  let hasAir = S.provinceList.some(
+  let hasAir = S.land.some(
     (p) => state.provinces[p.id]?.owner === iso && state.provinces[p.id].buildings.aerobase > 0
   );
 
@@ -151,7 +151,7 @@ function aiEconomy(state, iso, vis) {
   // Anexión de lo conquistado: sin esto la IA se quedaba para siempre con el 25 %
   // de producción de las provincias ocupadas. Guarda el doble del coste para no
   // dejar la tesorería a cero cuando aún hay guerra que pagar.
-  for (const p of S.provinceList) {
+  for (const p of S.land) {
     if (p.isSea) continue;
     const ps = state.provinces[p.id];
     if (ps.occupier !== iso || ps.owner === iso || ps.queue) continue;
@@ -256,7 +256,7 @@ const AIR_TYPES = ["caza", "bombardero", "helicoptero", "drone"];
 function chooseUnitType(state, iso, vis) {
   const c = state.countries[iso];
   // (?. por las celdas de mar: no tienen entrada en state.provinces)
-  const hasAir = S.provinceList.some(
+  const hasAir = S.land.some(
     (p) => state.provinces[p.id]?.owner === iso && state.provinces[p.id].buildings.aerobase > 0
   );
   // Sin base aérea no puede reclutar aéreos. Encima del reparto de cada
@@ -332,7 +332,7 @@ function chooseUnitType(state, iso, vis) {
 // pública: no pasa por la niebla, a diferencia de las unidades.
 function enemyBuildings(state, iso) {
   const out = { aerobase: 0, puerto: 0, fortaleza: 0, industria: 0 };
-  for (const p of S.provinceList) {
+  for (const p of S.land) {
     if (p.isSea) continue;
     const ps = state.provinces[p.id];
     if (!ps || !atWar(state, iso, controller(ps))) continue;
@@ -417,7 +417,7 @@ function aiMilitary(state, iso, battles, vis) {
   );
 
   // Defensa: guarnecer mis provincias fronterizas con 2 unidades
-  const myBorder = S.provinceList.filter(
+  const myBorder = S.land.filter(
     (p) => controller(state.provinces[p.id]) === iso && isBorder(state, p.id, iso, false)
   );
   for (const p of myBorder) {
@@ -437,7 +437,7 @@ function aiMilitary(state, iso, battles, vis) {
   // Ataque: provincias enemigas adyacentes a unidades ociosas
   const enemyIsos = c.wars;
   const candidates = new Map();
-  for (const p of S.provinceList) {
+  for (const p of S.land) {
     if (p.isSea) continue;
     const ctrl = controller(state.provinces[p.id]);
     if (!enemyIsos.includes(ctrl)) continue;
@@ -561,7 +561,7 @@ function aiMissiles(state, iso, vis) {
       if (nctrl && atWar(state, iso, nctrl)) { atFront = true; break; }
     }
     if (atFront) continue;
-    for (const p of S.provinceList) {
+    for (const p of S.land) {
       if (p.isSea) continue;
       const ps = state.provinces[p.id];
       if (!ps || controller(ps) !== iso) continue;
@@ -697,7 +697,7 @@ function guessBias(state, iso, enemy) {
 // Países con frontera terrestre (o estrechos si includeStraits) conmigo
 function neighborCountries(state, iso, includeStraits = true) {
   const out = new Set();
-  for (const p of S.provinceList) {
+  for (const p of S.land) {
     if (controller(state.provinces[p.id]) !== iso) continue;
     for (const e of S.edges.get(p.id) || []) {
       if (!includeStraits && e.strait) continue;

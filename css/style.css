@@ -23,7 +23,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 .start-title h1 { font-size: 64px; letter-spacing: 14px; font-weight: 800; color: var(--text); text-shadow: 0 2px 18px #000a; }
 .start-title .subtitle { color: var(--accent); letter-spacing: 4px; margin-top: 4px; text-transform: uppercase; font-size: 13px; text-shadow: 0 1px 8px #000a; }
 .start-error { position: absolute; top: 140px; left: 50%; transform: translateX(-50%); background: #4a2020ee; border: 1px solid var(--danger); padding: 12px 20px; border-radius: 6px; pointer-events: auto; }
-.country-card { position: absolute; left: 24px; top: 120px; width: 300px; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; padding: 16px; pointer-events: auto; backdrop-filter: blur(6px); }
+.country-card { position: absolute; left: 24px; top: 120px; width: 300px; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; padding: 16px; pointer-events: auto; }
 .cc-head { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; margin-bottom: 10px; }
 /* OJO: nada de `background-size` ni `background-repeat` aquí. Las banderas
    compuestas (cantón de EEUU y Chile, cruz dominicana, franjas de Uruguay) traen
@@ -54,7 +54,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 .btn.small { padding: 4px 10px; font-size: 12px; }
 
 /* ---- Barra superior ---- */
-#topbar { position: absolute; top: 0; left: 0; right: 0; height: 46px; background: var(--panel); border-bottom: 1px solid var(--panel-border); display: flex; align-items: center; gap: 18px; padding: 0 14px; backdrop-filter: blur(6px); z-index: 10; }
+#topbar { position: absolute; top: 0; left: 0; right: 0; height: 46px; background: var(--panel); border-bottom: 1px solid var(--panel-border); display: flex; align-items: center; gap: 18px; padding: 0 14px; z-index: 10; }
 .tb-country { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; min-width: 180px; }
 .tb-resources { display: flex; gap: 16px; flex: 1; }
 .res { display: flex; align-items: center; gap: 6px; font-size: 13px; }
@@ -76,7 +76,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 .tb-menu button:hover { color: var(--text); background: #2a2c30; }
 
 /* ---- Paneles ---- */
-.panel { position: absolute; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; backdrop-filter: blur(6px); z-index: 5; }
+.panel { position: absolute; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; z-index: 5; }
 /* Ancho fijo salvo en ventanas estrechas (el juego dentro de un panel lateral),
    donde el panel se ceñía a 316 px y se salía de la pantalla. */
 #province-panel { left: 12px; top: 58px; width: min(344px, calc(100vw - 24px)); max-height: calc(100% - 70px); display: flex; flex-direction: column; overflow: hidden; padding: 0; }

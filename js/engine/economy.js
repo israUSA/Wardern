@@ -9,7 +9,7 @@ export function economyHour(state) {
     if (!state.countries[iso].eliminated) acc[iso] = { money: 0, supplies: 0, fuel: 0, manpower: 0 };
   }
 
-  for (const p of S.provinceList) {
+  for (const p of S.land) {
     if (p.isSea) continue;
     const ps = state.provinces[p.id];
     const ctrl = controller(ps);
@@ -273,7 +273,7 @@ function finishJob(state, ps, p, q) {
 // Antes había una sola ranura para todo, así que levantar una fábrica dejaba la
 // provincia sin poder reclutar durante días.
 export function tickQueues(state, dt) {
-  for (const p of S.provinceList) {
+  for (const p of S.land) {
     if (p.isSea) continue;
     const ps = state.provinces[p.id];
 
