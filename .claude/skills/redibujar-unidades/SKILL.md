@@ -88,6 +88,11 @@ mitad derecha. `sim` contorno espejado · `curve` suavizado · `two`/`l2` par de
 alas con luz y sombra · `inset` franja de borde · `tobera`, `cabina`, `misil`, `estrella` · `hoja(…)` monta
 el SVG. En helicópteros, `heli(…)` (dentro de `helicopteros.py`) hace todo con medidas y colores.
 
+### Portaviones
+`portaviones.py`: `cubierta(t,contorno,zf,hf,c,lado)` pone la pista asimétrica sobre el casco (`zf(x)` la levanta en la
+rampa), `avion(…)`, `ka(…)`, `tambor(…)` y `punto(A,B,q,v)` para pintar sobre la pista oblicua. A escala de 0,8 px/m lo que
+cuelga tapa el casco: deja poco vuelo a estribor y cierra poco la flotación en proa.
+
 ### Edificios
 `edificios.py`: maquetas con `mar(k,prefijo,tinta,1,1)`. `pais(t,pts)` y `bandera(…)` llevan la clase `base`, que el
 juego tiñe con el color del país. La base aérea le gusta al usuario como está: no tocarla.
