@@ -102,7 +102,7 @@ Estado: se actualiza al cerrar cada tarea. (v = versión jugable)
 ## v3 — Escenarios y pulido
 - [ ] Escenarios (Carrera armamentística, Doctrina Monroe, etc.)
 - [ ] Partidas con objetivo por tiempo
-- [ ] Sonidos y efectos
+- [x] Sonidos y efectos → v1.27
 
 ## v1.3 — Look & feel CoN (en curso)
 - [x] Inteligencia en DOS niveles (state.intel): fuerte (provincia propia, con unidad
@@ -812,3 +812,18 @@ Medido en una partida de 10 días con 405 unidades, gráfica integrada (Iris Xe)
 - [x] Fuera el desenfoque (`backdrop-filter`) de los paneles
 - [ ] Repintar el fondo entero cuesta ~50 ms de gráfica, una vez. Si molesta al arrastrar
       lejos, trocearlo en baldosas
+
+### v1.27 — Sonido y cambio de rumbo (2026-12-18)
+
+- [x] **Sonidos por código** (`js/ui/sound.js`, Web Audio, sin archivos): obús, misil,
+      explosión, combate, provincia ganada y perdida, guerra, paz y unidad lista. El motor
+      no sabe nada: se compara la partida entre refrescos (0,4 ms) y solo suena lo tuyo o
+      lo que tienes a la vista. Botón en la barra y tecla M; la elección se recuerda
+- [x] **Cambio de rumbo sin perder lo andado** (`ponerRumbo` en `movement.js`): una tropa en
+      marcha elige lo más rápido entre seguir hasta la provincia de delante o dar media
+      vuelta desde donde está. Antes saltaba al centro de la provincia de origen. Vale
+      para tierra, mar y aire, y una formación gira entera
+- [x] Se puede ordenar volver a la provincia de la que acaba de salir
+- [x] Arreglado: a 1.280 px la barra superior no cabía y Exportar, Importar y Nueva
+      quedaban fuera de la pantalla
+- [x] `tools/test-variants.mjs` §9: 4 pruebas nuevas (150 PASS)

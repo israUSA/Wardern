@@ -298,10 +298,7 @@ export function orderMove(state, unit, targetId) {
   if (cell?.isSea && !isNaval(unit.type) && !carrierBerths(state, unit, targetId).length) return false;
   if (!cell?.isSea && isNaval(unit.type)) return false;
   if (!airRangeInfo(state, unit, targetId).ok) return false;
-  const path = findPath(state, unit, targetId);
-  if (!path || !path.length) return false;
-  unit.path = path;
-  unit.edgeLeft = startEdgeFor(state, unit, path[0]);
+  if (!ponerRumbo(state, unit, targetId)) return false;
   unit.task = null;
   // Una orden nueva manda sobre la permanente: si la unidad tenía fuego
   // constante o patrulla en bucle (ver js/engine/standing.js), se acaba aquí.
@@ -328,6 +325,63 @@ export function orderAppend(state, unit, targetId) {
   unit.paradas = [...(unit.paradas || [fin]), targetId];
   unit.task = null;
   unit.standing = null;
+  return true;
+}
+
+// Pone a la unidad camino de `targetId` desde donde está DE VERDAD.
+//
+// Parada, sale de su provincia. A mitad de un tramo no pierde lo andado: elige lo
+// más rápido entre seguir hasta la provincia a la que iba y continuar desde allí,
+// o dar media vuelta y salir por la que dejó atrás. Antes el tramo empezaba de
+// cero y la ficha saltaba en el mapa al centro de la provincia de origen.
+function ponerRumbo(state, unit, targetId) {
+  const tramo = unit.edgeLeft;
+  if (!tramo) {
+    const path = findPath(state, unit, targetId);
+    if (!path?.length) return false;
+    unit.path = path;
+    unit.edgeLeft = startEdgeFor(state, unit, path[0]);
+    return true;
+  }
+
+  const atras = unit.pos;
+  const delante = tramo.to;
+  // Ruta desde uno de los dos extremos; [] si el destino es ese mismo extremo
+  const desde = (pid) =>
+    pid === targetId ? [] : findPath(state, { ...unit, pos: pid, edgeLeft: null, path: [] }, targetId);
+  // Con la velocidad de la FORMACIÓN, no la propia: si cada miembro echara sus
+  // cuentas, unos darían la vuelta y otros seguirían.
+  const tipo = (unit.formation && formationSpeedType(state, unit.formation)) || unit.type;
+  const minutos = (pid, ruta) => {
+    let total = 0;
+    for (const to of ruta) {
+      total += edgeMinutes(tipo, S.provinces.get(pid), S.provinces.get(to), !!edgeInfo(pid, to)?.strait);
+      pid = to;
+    }
+    return total;
+  };
+
+  // La vuelta se mide en sentido contrario: el terreno que cuenta es otro
+  const vuelta = startEdgeFor(state, { ...unit, pos: delante }, atras);
+  const andado = Math.max(0, Math.min(1, 1 - tramo.minutesLeft / (tramo.total || 1)));
+  vuelta.minutesLeft = vuelta.total * andado;
+
+  // Si la paz ha cerrado la frontera de delante, se da la vuelta aunque tarde más
+  const puedeSeguir = canEnter(state, unit, delante, atras, true);
+  const puedeVolver = canEnter(state, unit, atras, delante, true);
+  const rSeguir = puedeSeguir || !puedeVolver ? desde(delante) : null;
+  const rVolver = puedeVolver ? desde(atras) : null;
+  if (!rSeguir && !rVolver) return false;
+  const tSeguir = rSeguir ? tramo.minutesLeft + minutos(delante, rSeguir) : Infinity;
+  const tVolver = rVolver ? vuelta.minutesLeft + minutos(atras, rVolver) : Infinity;
+
+  if (tSeguir <= tVolver) {
+    unit.path = [delante, ...rSeguir];
+  } else {
+    unit.pos = delante;
+    unit.edgeLeft = vuelta;
+    unit.path = [atras, ...rVolver];
+  }
   return true;
 }
 
@@ -372,14 +426,10 @@ export function orderReturnToBase(state, unit) {
   }
   if (!bases.length) return null;
   bases.sort((a, b) => a.km - b.km);
-  if (bases[0].id === unit.pos) {
-    // Ya está sobre su propia base: aterriza aquí mismo. Se cancela también el
-    // tramo en curso —a diferencia de orderStop, que dejaría al avión terminando
-    // el salto y posándose en la provincia siguiente, no en su base—. Es la misma
-    // semántica que ya tiene orderMove, que al reordenar reinicia el tramo desde
-    // la provincia de origen.
+  if (bases[0].id === unit.pos && !unit.edgeLeft) {
+    // Ya está sobre su propia base: aterriza aquí mismo. (Si acaba de salir de
+    // ella, orderMove le hace dar media vuelta en el aire.)
     unit.path = [];
-    unit.edgeLeft = null;
     unit.task = null;
     unit.standing = null;
     return unit.pos;
@@ -451,10 +501,7 @@ export function orderPatrol(state, unit, pid) {
 function orderMoveAereo(state, unit, targetId) {
   if (!S.provinces.get(targetId)) return false;
   if (!airRangeInfo(state, unit, targetId).ok) return false;
-  const path = findPath(state, unit, targetId);
-  if (!path || !path.length) return false;
-  unit.path = path;
-  unit.edgeLeft = startEdgeFor(state, unit, path[0]);
+  if (!ponerRumbo(state, unit, targetId)) return false;
   unit.task = null;
   return true;
 }

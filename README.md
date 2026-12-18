@@ -52,6 +52,7 @@ misma partida.
   Los botones bloqueados dicen el motivo exacto al pasar el cursor.
 - **Reclutar:** cada fila muestra el sprite de la unidad real. Las aeronaves exigen
   Base aérea en ESA provincia; los barcos, Puerto del tier correspondiente.
+- **Sonido:** botón del altavoz en la barra superior, o tecla **M**.
 - **Mover:** botón **Mover** → clic en destino (clic derecho cancela), o con la unidad
   seleccionada, **clic derecho** en el destino. **Shift + clic** (o Shift + clic derecho)
   añade una **parada** al final de la ruta: la tropa pasa por cada parada en orden, en

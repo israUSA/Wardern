@@ -86,6 +86,10 @@ export const ICONS = {
   // Velocidad 4x: play + dígito
   speed_4: svg('<path d="M4.5 5.5v13l9.5-6.5z"/>' + digit('4')),
 
+  // Sonido: altavoz con ondas / con aspa
+  sound_on: svg('<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>'),
+  sound_off: svg('<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>'),
+
   // Guardar: disquete
   save: svg(
     '<path d="M4.5 4.5h11.5l3.5 3.5v11.5h-15z"/>' +

@@ -778,6 +778,60 @@ try {
     check("la aviación no admite paradas (su radio se mide desde la base)", !orderAppend(st, aire, "mex-veracruz"));
   }
 
+  // --- cambio de rumbo a mitad de tramo: no se pierde lo andado ---
+  {
+    const { unitGeoPos, distKm } = await import("../js/engine/state.js");
+    const { mergeUnits } = await import("../js/engine/formations.js");
+    const DF = "mex-distrito-federal";
+    const enRuta = (t, tipos = ["occ-1-infanteria"]) => {
+      const st = limpio();
+      const us = tipos.map((x) => spawnUnit(st, "MEX", x, DF));
+      if (us.length > 1) mergeUnits(st, us.map((u) => u.id));
+      for (const u of us) {
+        orderMove(st, u, "mex-sonora");
+        u.edgeLeft.minutesLeft = u.edgeLeft.total * (1 - t);
+      }
+      return { st, us, u: us[0] };
+    };
+    const salto = (u, f) => { const a = unitGeoPos(u); const ok = f(); return { ok, km: distKm(a, unitGeoPos(u)) }; };
+    {
+      const { st, u } = enRuta(0.6);
+      const antes = { ...u.edgeLeft };
+      const r = salto(u, () => orderMove(st, u, "mex-sonora"));
+      check("repetir la misma orden en marcha no reinicia el tramo",
+        r.ok && r.km < 0.01 && u.edgeLeft.to === antes.to && u.edgeLeft.minutesLeft === antes.minutesLeft, `salto ${r.km.toFixed(2)} km`);
+    }
+    {
+      const { st, u } = enRuta(0.25);
+      const delante = u.edgeLeft.to, sinVolver = u.edgeLeft.total;
+      const r = salto(u, () => orderMove(st, u, DF));
+      const min = u.edgeLeft.minutesLeft;
+      for (let i = 0; i < 2000 && u.edgeLeft; i++) avanzar(st, 5);
+      check("media vuelta a mitad de tramo: vuelve desde donde está, sin saltar en el mapa",
+        r.ok && r.km < 1 && min < sinVolver && u.pos === DF && u.pos !== delante, `salto ${r.km.toFixed(2)} km · vuelve en ${Math.round(min)} min · acaba en ${u.pos}`);
+    }
+    {
+      // Destino nuevo: un vecino de la provincia de delante que no lo es de la de atrás
+      const { st, u } = enRuta(0.95);
+      const delante = u.edgeLeft.to, queda = u.edgeLeft.minutesLeft;
+      const deAtras = new Set(S.edges.get(DF).map((e) => e.to));
+      const dest = S.edges.get(delante).map((e) => e.to).find((t) => t !== DF && !deAtras.has(t) && S.provinces.get(t).country === "MEX");
+      const r = salto(u, () => orderMove(st, u, dest));
+      check("a punto de llegar, termina el tramo y sigue desde allí en vez de volver",
+        r.ok && r.km < 0.01 && u.edgeLeft.to === delante && u.edgeLeft.minutesLeft === queda && u.path.join() === [delante, dest].join(),
+        `${delante} → ${dest}`);
+    }
+    {
+      let juntas = true;
+      for (const t of [0.1, 0.3, 0.5, 0.7, 0.9]) for (const dest of [DF, "mex-chiapas", "mex-veracruz", "mex-jalisco"]) {
+        const { st, us } = enRuta(t, ["occ-1-infanteria", "occ-1-mbt", "occ-1-motorizada"]);
+        for (const u of us) orderMove(st, u, dest);
+        if (new Set(us.map((u) => `${u.pos}|${u.edgeLeft?.to}|${u.edgeLeft?.minutesLeft.toFixed(3)}|${u.path}`)).size !== 1 || !us[0].formation) juntas = false;
+      }
+      check("una formación cambia de rumbo entera: nadie se separa", juntas);
+    }
+  }
+
   // --- la artillería bate columnas por su punto real ---
   {
     const { shellUnit } = await import("../js/engine/artillery.js");

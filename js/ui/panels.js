@@ -1,5 +1,6 @@
 // UI DOM: pantallas, barra superior, panel de provincia, registro y modales.
 import { ICONS } from "./icons.js";
+import { isMuted, toggleMute } from "./sound.js";
 import { flagCss } from "../data/flags-data.js";
 import * as C from "../data/constants.js";
 import { artilleryRange, canShell } from "../engine/artillery.js";
@@ -95,10 +96,25 @@ export function initUI(h) {
   $("btn-continue").addEventListener("click", () => hooks.onContinue());
   $("btn-research").addEventListener("click", () => hooks.openResearch());
   $("btn-market").addEventListener("click", () => hooks.openMarket());
+  $("btn-sound").addEventListener("click", switchSound);
+  for (const [id, ico] of [["btn-save", "save"], ["btn-export", "export"], ["btn-import", "load"]]) $(id).innerHTML = ICONS[ico];
+  paintSound();
   $("cc-play").addEventListener("click", () => {
     if (hooks.selCountry) hooks.onPlayCountry(hooks.selCountry);
   });
   renderDifficulty();
+}
+
+function paintSound() {
+  const b = $("btn-sound");
+  b.innerHTML = isMuted() ? ICONS.sound_off : ICONS.sound_on;
+  b.title = isMuted() ? "Sonido apagado · clic o M para encenderlo" : "Sonido encendido · clic o M para silenciar";
+  b.setAttribute("aria-pressed", String(!isMuted()));
+}
+
+export function switchSound() {
+  toast(toggleMute() ? "Sonido apagado" : "Sonido encendido");
+  paintSound();
 }
 
 // Selector de dificultad de la ficha de país (pantalla de inicio)

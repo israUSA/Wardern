@@ -1,6 +1,7 @@
 // Arranque, bucle principal e interacción (pan/zoom/selección/órdenes).
 import { initStatic, newGame, S, atWar, declareWar, makePeace, gameDay, unitDef, migrateSealift, isNaval, controller } from "./engine/state.js";
 import { tick } from "./engine/sim.js";
+import { soundTick, unlockAudio } from "./ui/sound.js";
 import { orderMove, orderAppend, orderStop, neutralBlocker, orderReturnToBase, carrierBerths, orderPatrol, orderAttack, airRangeInfo, canOverfly, orderBoard } from "./engine/movement.js";
 import { mergeUnits, mergeBlocker, detachUnit, dissolveFormation, formationMembers, formationLead, formationName } from "./engine/formations.js";
 import { startAnnex, startBuilding, startRecruit, startResearch, trade, disbandUnit } from "./engine/economy.js";
@@ -639,6 +640,7 @@ function updateUI() {
   UI.updateUnitPanel(state, ui);
   UI.updateRadarPanel(state, ui);
   UI.updateLog(state);
+  soundTick(state);
 }
 
 function pollEvents() {
@@ -719,7 +721,8 @@ function issueMove(ids, pid) {
     // flotando; con orderBoard lo sigue hasta tomar cubierta.
     const buqueDestino = carrierBerths(state, u, pid)[0];
     if (buqueDestino) { if (orderBoard(state, u, buqueDestino)) ok++; continue; }
-    if (pid !== u.pos && orderMove(state, u, pid)) ok++;
+    // En marcha, la provincia de la que salió es un destino válido: media vuelta
+    if ((pid !== u.pos || u.edgeLeft) && orderMove(state, u, pid)) ok++;
   }
   // Rumbo a un portaviones: el apontaje es automático al llegar, conviene decirlo
   const buque = ok && S.provinces.get(pid)?.isSea
@@ -1086,8 +1089,12 @@ function bindInput() {
     (e.shiftKey ? tryOrderAppend : tryOrderMove)([u.id], pid);
   });
 
+  // El navegador exige un gesto antes de dejar sonar nada
+  for (const ev of ["pointerdown", "keydown"]) window.addEventListener(ev, unlockAudio);
+
   window.addEventListener("keydown", (e) => {
     if (!state) return;
+    if (e.code === "KeyM" && !e.repeat && !e.ctrlKey && !e.metaKey && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) UI.switchSound();
     if (e.code === "Space") {
       e.preventDefault();
       state.speed = state.speed ? 0 : 1;
