@@ -136,7 +136,7 @@ def numero(t,txt,p,x,z,h,c="#f2f2ea",w=2):
     S={"0":"abcdefa","1":"bc","2":"abged","3":"abgcd","5":"afgcd","6":"afedcg","7":"abc","4":"fgbc","8":"abcdefag","9":"gfabcd"}
     E={"a":((0,2),(1,2)),"b":((1,2),(1,1)),"c":((1,1),(1,0)),"d":((0,0),(1,0)),"e":((0,0),(0,1)),"f":((0,1),(0,2)),"g":((0,1),(1,1))}
     for i,n in enumerate(txt): t.lin(*[[p(x+(i*.85+a*.5)*h,z+b*h/2) for a,b in E[s]] for s in S[n]],c=c,o=1,w=w)
-def mar(k,pre,ink="#20272d",manga=1.6,alto=1.45):
+def mar(k,pre,ink="#20272d",manga=1.15,alto=1.2):
     """Lienzo con la cámara naval (elevación 45°). Se trabaja en metros reales; manga y alto se exageran solos."""
     t=T(k,None,None,pre,ink); t.V=(-.332,.624,.707); t.cam=(.332,.624,.707); t.esc=(1,manga,alto); return t
 def casco(t,D,c,cub,fondo="#7c2f2a"):

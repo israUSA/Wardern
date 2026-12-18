@@ -110,8 +110,8 @@ Los 96 `v-*.svg` están completos y ya **no** siguen la convención de arriba. R
 
   Proyección de tierra: `sx = Ox + 0.883x + 0.469y`, `sy = Oy − 0.244x + 0.459y − z`.
   Proyección de mar: `sx = Ox + 0.883x + 0.469y`, `sy = Oy − 0.332x + 0.624y − 0.707z`.
-  Los destructores ya usan el motor de la habilidad (`mar` y `casco` en `lib3d.py`): manga ×1,6 y alto ×1,45
-  (Zumwalt ×1,35) para que se lean a 40 px; el resto de buques sigue con la manga ×1,4 hasta que se rehagan.
+  Los destructores ya usan el motor de la habilidad (`mar` y `casco` en `lib3d.py`): manga ×1,15 y alto ×1,2
+  para que se vean largos y aun así se lean a 40 px; el resto de buques sigue con la manga ×1,4 hasta que se rehagan.
   Los buques soviéticos llevan la cubierta rojiza, como en las fotos.
   Ejes del vehículo: `x` popa→proa, `y` babor→estribor, `z` suelo/flotación→arriba.
 
