@@ -81,4 +81,9 @@ mitad derecha. `sim` contorno espejado · `curve` suavizado · `two`/`l2` par de
 alas con luz y sombra · `inset` franja de borde · `tobera`, `cabina`, `misil`, `estrella` · `hoja(…)` monta
 el SVG. En helicópteros, `heli(…)` (dentro de `helicopteros.py`) hace todo con medidas y colores.
 
+### Personas
+`infanteria.py` trae su propio motor de figuras de lado: `soldado(S, "avanza"|"apunta"|"rodilla", piel)`, donde `S`
+reúne uniforme (`u` = color, manchas, trazo: corto = pixelado), chaleco, equipo, casco y fusil. Para un soldado
+nuevo basta otro `dict`.
+
 Los bombarderos y los cazas rusos no tienen generador guardado: su fuente es el propio SVG.
