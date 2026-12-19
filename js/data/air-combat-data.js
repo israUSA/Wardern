@@ -267,6 +267,171 @@ export const AIR_LOADOUTS = {
   drone: { velocidadKmH: 217, radarKm: 120, rcs: 0.2, evasion: 0.3, armas: {} },
 };
 
+// ---- Misiones y cargas por hueco ----
+// Hasta aquí cada aparato volaba SIEMPRE con la dotación de AIR_LOADOUTS[tipo].armas:
+// un F/A-18 salía con AMRAAM, Sidewinder, Maverick y HARM a la vez, pasara lo que
+// pasara en el mapa. En la vida real el arma se elige en tierra, por misión, y esa
+// elección es media batalla: el que sale cargado de HARM barre las baterías pero no
+// defiende el cielo. Cada escuadrón lleva su propia carga en `u.carga`.
+//
+// plazas: cuántos disparos caben en total. Un disparo, un hueco: el peso real no se
+//   modela porque el coste y el tiempo de rearme ya separan un Hellfire de un JDAM.
+// compatibles: qué armas puede colgar ESE aparato, y solo esas.
+// misiones: dotaciones de fábrica. La carga "mixta" no se escribe aquí, es la de
+//   AIR_LOADOUTS[tipo].armas, que sigue siendo la que sale de la cadena de montaje.
+//
+// Un aparato sin entrada aquí (helicóptero de un arma sola, dron, ids legacy) no
+// tiene nada que elegir y vuela con su dotación de siempre.
+//
+// Los furtivos solo llevan en `compatibles` lo que les cabe DENTRO: colgar nada por
+// fuera les costaría la firma radar, y esa es justo la compra. Cuando entren las
+// armas antibuque (fase 2 de docs/GRUPO-PORTAVIONES.md) habrá que decidir si se
+// permite el "modo bestia" con su penalización.
+export const MISIONES = {
+  mixta: {
+    nombre: "Multipropósito",
+    ayuda: "La dotación de fábrica: algo para cada cosa y nada de sobra para ninguna.",
+  },
+  aire: {
+    nombre: "Antiaéreo",
+    ayuda: "Todo el peso en misiles aire-aire: barre el cielo y no toca el suelo.",
+  },
+  sead: {
+    nombre: "Antirradar (SEAD)",
+    ayuda: "Misiles antirradiación para abrirle el paso al resto: apaga las baterías.",
+  },
+  tierra: {
+    nombre: "Ataque a tierra",
+    ayuda: "Bombas y misiles contra tropas, blindados y barcos. Apenas se defiende.",
+  },
+};
+
+export const AIR_CARGAS = {
+  // ---------- Cazas ----------
+  "occ-1-caza": { // F-16A Block 15: sin AMRAAM ni HARM, no hace SEAD
+    plazas: 6,
+    compatibles: ["aim9", "agm65", "gbu"],
+    misiones: {
+      aire: { aim9: 6 },
+      tierra: { gbu: 4, aim9: 2 },
+    },
+  },
+  "occ-2-caza": { // F/A-18E: el multiusos de verdad, hace las cuatro misiones
+    plazas: 12,
+    compatibles: ["aim120", "aim9x", "agm65", "agm88", "gbu"],
+    misiones: {
+      aire: { aim120: 8, aim9x: 4 },
+      sead: { agm88: 4, aim120: 2, aim9x: 2 },
+      tierra: { gbu: 4, aim120: 2, aim9x: 2 },
+    },
+  },
+  "occ-3-caza": { // F-22: bahía interna, y no porta HARM
+    plazas: 10,
+    compatibles: ["aim120", "aim9x", "gbu"],
+    misiones: {
+      aire: { aim120: 8, aim9x: 2 },
+      tierra: { gbu: 2, aim120: 4, aim9x: 2 },
+    },
+  },
+  "occ-3-caza-f35": { // F-35A: seis huecos internos, ni uno más sin perder la firma
+    plazas: 6,
+    compatibles: ["aim120", "gbu"],
+    misiones: {
+      aire: { aim120: 6 },
+      tierra: { gbu: 4, aim120: 2 },
+    },
+  },
+  "ori-1-caza": { // MiG-23ML: su dotación de fábrica ya es aire-aire pura
+    plazas: 6,
+    compatibles: ["r23", "r60", "kh25"],
+    misiones: {
+      tierra: { kh25: 2, r60: 4 },
+    },
+  },
+  "ori-2-caza": { // Su-27 (licencia: el ataque a tierra es cosa del Su-30/35)
+    plazas: 12,
+    compatibles: ["r27", "r73", "kh25", "kh31p", "kab"],
+    misiones: {
+      aire: { r27: 8, r73: 4 },
+      sead: { kh31p: 4, r27: 2, r73: 4 },
+      tierra: { kab: 4, r27: 2, r73: 4 },
+    },
+  },
+  "ori-3-caza": { // Su-57: carga interna
+    plazas: 8,
+    compatibles: ["r77", "r73", "kh31p", "kab"],
+    misiones: {
+      aire: { r77: 6, r73: 2 },
+      sead: { kh31p: 4, r77: 2, r73: 2 },
+      tierra: { kab: 4, r77: 2, r73: 2 },
+    },
+  },
+
+  // ---------- Bombarderos ----------
+  // Ninguno lleva aire-aire: un bombardero no se defiende, se escolta.
+  "occ-1-bombardero": { // B-52G
+    plazas: 16,
+    compatibles: ["gbu", "agm65"],
+    misiones: { tierra: { gbu: 16 } },
+  },
+  "occ-2-bombardero": { // B-2 Spirit
+    plazas: 18,
+    compatibles: ["gbu", "agm88"],
+    misiones: {
+      tierra: { gbu: 18 },
+      sead: { agm88: 4, gbu: 12 },
+    },
+  },
+  "occ-3-bombardero": { // B-21 Raider
+    plazas: 24,
+    compatibles: ["gbu", "agm88", "agm65"],
+    misiones: {
+      tierra: { gbu: 24 },
+      sead: { agm88: 8, gbu: 8 },
+    },
+  },
+  "ori-1-bombardero": { // Tu-22M2
+    plazas: 16,
+    compatibles: ["kab", "kh25"],
+    misiones: { tierra: { kab: 16 } },
+  },
+  "ori-2-bombardero": { // Tu-22M3
+    plazas: 18,
+    compatibles: ["kab", "kh31p", "kh25"],
+    misiones: {
+      tierra: { kab: 18 },
+      sead: { kh31p: 6, kab: 8 },
+    },
+  },
+  "ori-3-bombardero": { // Tu-160M
+    plazas: 24,
+    compatibles: ["kab", "kh31p", "kh25"],
+    misiones: {
+      tierra: { kab: 24 },
+      sead: { kh31p: 8, kab: 8 },
+    },
+  },
+
+  // ---------- Helicópteros ----------
+  // Solo los t3 tienen algo que elegir: los demás llevan un arma y nada más.
+  "occ-3-helicoptero": { // AH-64E: hasta 4 Stinger, el resto Hellfire
+    plazas: 18,
+    compatibles: ["hellfireL", "stinger"],
+    misiones: {
+      aire: { stinger: 4, hellfireL: 8 },
+      tierra: { hellfireL: 18 },
+    },
+  },
+  "ori-3-helicoptero": { // Ka-52
+    plazas: 18,
+    compatibles: ["ataka", "igla"],
+    misiones: {
+      aire: { igla: 4, ataka: 8 },
+      tierra: { ataka: 18 },
+    },
+  },
+};
+
 // Evasión de las unidades de SUPERFICIE frente a un misil aire-suelo. La
 // infantería dispersa y camuflada es sorprendentemente difícil de acertar; el
 // antiaéreo lo es porque se defiende solo (y por eso existen los antirradar).

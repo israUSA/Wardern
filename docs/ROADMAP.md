@@ -881,7 +881,7 @@ Medido en una partida de 10 días con 405 unidades, gráfica integrada (Iris Xe)
       Buk y S-400; estrella roja en los rusos. El M163 se queda como estaba
 - [x] Cambiar el tamaño de la ventana ya no devuelve la cámara al mapa entero
 - [ ] Más escenarios: Guerra del Pacífico (Chile contra Perú y Bolivia), Gran Colombia
-- [ ] **Siguiente:** grupo de portaviones, fase 1 (editor de armas y panel del grupo). Diseño en docs/GRUPO-PORTAVIONES.md, maqueta en `tools/maqueta-grupo.html`
+- [x] **Siguiente:** grupo de portaviones, fase 1. El editor de armas está hecho en v1.31; queda el panel del grupo. Diseño en docs/GRUPO-PORTAVIONES.md, maqueta en `tools/maqueta-grupo.html`
 
 ### v1.30 — Los contactos, donde está la ficha; y cada doctrina nombra su arma
 
@@ -902,3 +902,27 @@ Medido en una partida de 10 días con 405 unidades, gráfica integrada (Iris Xe)
       saltaba
 - [x] El cambio de rumbo en marcha que traía esta rama se descartó: v1.27 lo
       resolvió antes y mejor, eligiendo entre seguir o dar media vuelta
+### v1.31 — Cada escuadrón elige con qué vuela (2026-12-19)
+
+Primer trozo de la fase 1 de `docs/GRUPO-PORTAVIONES.md`: el editor de armas.
+
+- [x] **Carga por unidad** (`u.carga`), no por tipo. Todo el motor la lee por
+      `unitArmas(u)` —radar, disparo, fuego automático, rearme y panel—: se
+      quitaron los nueve sitios que leían `AIR_LOADOUTS[tipo].armas` por su cuenta
+- [x] **Cuatro misiones de fábrica** por aparato, las que pueda hacer de verdad:
+      multipropósito (la de siempre), antiaéreo, antirradar (SEAD) y ataque a
+      tierra, más la carga a mano. El F-16A y el F-22 no hacen SEAD porque no
+      llevan HARM, y ningún bombardero tiene aire-aire: se escolta, no se defiende
+- [x] **Huecos** (`plazas`) y armas compatibles por modelo: un disparo, un hueco.
+      Los furtivos tienen exactamente las de su bahía interna, así que `rcsOf`
+      puede seguir yendo por tipo mientras nadie les dé sitio por fuera
+- [x] **Cambiar cuesta** sin código nuevo: lo que entra arranca con los raíles a
+      cero y es `tickRearm` quien los llena cobrando misil a misil. Un F/A-18 que
+      pasa a antiaéreo son horas de pista y ~23.000 $. Solo donde se rearma
+- [x] Los bots siguen con la dotación de fábrica, a propósito: no saben qué se van
+      a encontrar al despegar y la multipropósito es la respuesta a eso
+- [x] Compatible con guardados: sin `u.carga`, la dotación del modelo de siempre
+- [x] `tools/test-variants.mjs` §16: **178 PASS** (17 aserciones nuevas),
+      `test-naval.mjs` 76 PASS, `bench-fuego.mjs` 16 días sin un disparo a ciegas
+- [ ] **Siguiente:** resto de la fase 1 — panel del grupo de portaviones,
+      escuadrones, nombres y flotas

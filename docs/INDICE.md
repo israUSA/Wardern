@@ -74,6 +74,8 @@ Si añades o renombras un documento, actualiza este índice.
 |---|---|---|
 | Alcance de radar, detección | `AIR-COMBAT.md` | 2. Radar |
 | Misiles aire-aire y aire-tierra | `AIR-COMBAT.md` | 3. Cargas estándar |
+| **Elegir con qué armas vuela un escuadrón** | `AIR-COMBAT.md` | **3b. Misiones y huecos** |
+| Por qué cambiar de carga tarda y cuesta | `AIR-COMBAT.md` | 3b · Cambiar cuesta tiempo y dinero |
 | Probabilidad de derribo | `AIR-COMBAT.md` | 4. Resolución del disparo |
 | Furtividad, RCS | `AIR-COMBAT.md` | 9. Furtividad |
 | Portaviones y apontaje | `AIR-COMBAT.md` | 10. Aviación embarcada |

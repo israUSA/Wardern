@@ -98,7 +98,10 @@ a uno un 50 % mayor.
 
 ## Fases
 
-1. **Editor de armas y panel del grupo** (lo siguiente): escuadrones, nombres y flotas.
+1. **Editor de armas y panel del grupo**. El editor de armas está HECHO (v1.31,
+   `docs/AIR-COMBAT.md` §3b): carga por unidad, cuatro misiones de fábrica, huecos y
+   ajuste a mano, con su coste y su tiempo de pista. Falta el panel del grupo:
+   escuadrones, nombres y flotas.
 2. Misiles de los barcos y buque de suministros.
 3. Radar naval, sonar, Hawkeye y helicópteros, y aviso de quién dispara.
 4. Reglas de batalla: salvas, anillos, radar apagado, cubierta dañada.

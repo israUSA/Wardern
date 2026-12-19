@@ -8,7 +8,10 @@ import { mergeUnits, mergeBlocker, detachUnit, dissolveFormation, formationMembe
 import { startAnnex, startBuilding, startRecruit, startResearch, trade, disbandUnit } from "./engine/economy.js";
 import { launchMissile, strikeWeaponsFor } from "./engine/missiles.js";
 import { canShell, shellUnit, artilleryRange, shellDistanceTo } from "./engine/artillery.js";
-import { fireAirWeapon, landOnCarrier, launchFromCarrier, isCarrierCapable, roeOf } from "./engine/air-combat.js";
+import {
+  fireAirWeapon, landOnCarrier, launchFromCarrier, isCarrierCapable, roeOf,
+  setCarga, unitArmas, misionesDe,
+} from "./engine/air-combat.js";
 import { aiRespondPeace } from "./engine/ai.js";
 import { MapRenderer, hitProvince, inverseMercY } from "./render/renderer.js";
 import * as UI from "./ui/panels.js";
@@ -408,6 +411,34 @@ const hooks = {
     u.roe = { ...roeOf(u) };
     u.roe[campo] = !u.roe[campo];
     UI.toast(`Fuego automático ${campo === "aire" ? "contra aeronaves" : "contra tierra"}: ${u.roe[campo] ? "AUTOMÁTICO" : "MANUAL"}`);
+    updateUI();
+  },
+  // Carga de combate: misión de fábrica, o la mezcla a mano del jugador. El
+  // cambio es inmediato —el escuadrón está en su base— y lo que cuesta es llenar
+  // los raíles otra vez: de eso se encarga tickRearm, misil a misil.
+  onCargaMision(unitId, mision) {
+    const u = state?.units.find((x) => x.id === unitId && !x.dead);
+    if (!u) return;
+    const armas = mision === "propia" ? { ...unitArmas(u) } : null;
+    const res = setCarga(state, u, mision, armas);
+    if (!res.ok) {
+      UI.toast(res.msg);
+      return;
+    }
+    const nombre = mision === "propia"
+      ? "carga a mano"
+      : (misionesDe(u.type).find((m) => m.key === mision)?.nombre || "").toLowerCase();
+    UI.toast(`${unitDef(u.type)?.name || "Escuadrón"}: ${nombre}. Rearmando en pista.`);
+    updateUI();
+  },
+  onCargaArma(unitId, weaponId, delta) {
+    const u = state?.units.find((x) => x.id === unitId && !x.dead);
+    if (!u) return;
+    const armas = { ...unitArmas(u) };
+    armas[weaponId] = Math.max(0, (armas[weaponId] || 0) + delta);
+    if (!armas[weaponId]) delete armas[weaponId];
+    const res = setCarga(state, u, "propia", armas);
+    if (!res.ok) UI.toast(res.msg);
     updateUI();
   },
   onCenter(pid) {

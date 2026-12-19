@@ -240,6 +240,24 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 .cockpit.on .ck-state { color: var(--ok); text-shadow: 0 0 6px #5fae6f66; }
 .cockpit:not(.on):not(:disabled) .ck-state { color: var(--accent); }
 
+/* ---- Carga de combate (qué armas lleva un escuadrón) ----
+   Pestañas de misión arriba, huecos abajo: la chapa de un armero. */
+.carga-misiones { display: flex; flex-wrap: wrap; gap: 4px; }
+.carga-mision { flex: 1 1 auto; padding: 4px 7px; font-size: 10.5px; font-family: var(--font); cursor: pointer;
+  color: var(--text-dim); background: #ffffff08; border: 1px solid #ffffff14; border-radius: 4px; white-space: nowrap; }
+.carga-mision:hover:not(:disabled) { background: #ffffff14; color: var(--text); }
+.carga-mision.on { color: #11140f; background: var(--accent); border-color: var(--accent); font-weight: 700; }
+.carga-mision:disabled { opacity: .35; cursor: default; }
+.carga-huecos { font-size: 11px; color: var(--text-dim); margin: 6px 0 2px; }
+.carga-editor { margin-bottom: 6px; }
+.carga-row { display: flex; align-items: center; gap: 6px; font-size: 11px; padding: 3px 0; border-bottom: 1px solid #ffffff08; }
+.carga-row.vacio { opacity: 0.45; }
+.carga-pm { width: 20px; height: 20px; padding: 0; line-height: 1; font-size: 13px; cursor: pointer;
+  color: var(--text); background: #ffffff10; border: 1px solid #ffffff20; border-radius: 3px; }
+.carga-pm:hover:not(:disabled) { background: var(--accent); color: #11140f; border-color: var(--accent); }
+.carga-pm:disabled { opacity: .3; cursor: default; }
+.carga-n { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 16px; text-align: center; }
+
 /* ---- Panel de unidad (ficha seleccionada en el mapa) ---- */
 #map.unit-hover { cursor: pointer; }
 #unit-panel { right: 12px; top: 330px; width: 320px; max-height: calc(100% - 344px); overflow-y: auto; padding: 12px 14px; }

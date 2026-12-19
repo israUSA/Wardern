@@ -16,8 +16,9 @@ import { vetLevel, esRetaguardia } from "../engine/combat.js";
 import { strikeWeaponsFor, weaponName } from "../engine/missiles.js";
 import {
   airLoadout, airWeapons, radarContacts, groundContacts, pkFor, weaponCanTarget,
-  rearmStatus, radarRangeKm, bearingDeg, effRange, rcsOf, roeOf,
+  rearmStatus, radarRangeKm, bearingDeg, effRange, rcsOf, roeOf, rearmBlocker,
   isCarrier, carrierCapacity, aircraftAboard, landingOptions, navalAA,
+  cargaDef, cargaMision, cargaHuecos, misionesDe, unitArmas,
 } from "../engine/air-combat.js";
 import { AIR_WEAPONS } from "../data/air-combat-data.js";
 import { formationSummary, domainOf, mergeBlocker, MAX_MEMBERS } from "../engine/formations.js";
@@ -1145,6 +1146,8 @@ export function updateUnitPanel(state, ui) {
   if (inBattle(state, u)) html += battleSection(state, u);
   // Aeronaves: sensores y carga de misiles (docs/AIR-COMBAT.md)
   if (airLoadout(u.type)) html += airSection(state, u, mine);
+  // Con qué sale a volar: misiones de fábrica y ajuste hueco a hueco
+  if (mine && airLoadout(u.type)) html += cargaSection(state, u);
   // Sus interruptores de fuego automático, solo en las propias
   if (mine && airLoadout(u.type)) html += roeSection(state, u);
   // Portaviones: cubierta de vuelo con su ala embarcada
@@ -1163,7 +1166,7 @@ export function updateUnitPanel(state, ui) {
       <button class="btn small primary" data-up-move="${u.id}" ${u.embarked ? 'disabled title="Está embarcada: desembárcala primero"' : ""}>Mover</button>
       <button class="btn small danger" data-up-attack="${u.id}" ${u.embarked || esDron ? "disabled" : ""}
         title="${esDron
-          ? (Object.keys(airLoadout(u.type)?.armas || {}).length
+          ? (Object.keys(unitArmas(u) || {}).length
               ? "Los drones no entran en el combate de provincia. Este va ARMADO: dispara desde el panel de radar, eligiendo arma y contacto."
               : "Este dron va DESARMADO: es un sensor, no un cazador. Su trabajo es descubrir enemigos con su radio de reconocimiento.")
           : canShell(u.type)
@@ -1252,6 +1255,14 @@ export function updateUnitPanel(state, ui) {
   panel.querySelectorAll("[data-roe]").forEach((b) =>
     b.addEventListener("click", () => hooks.onRoe(parseInt(b.dataset.unit, 10), b.dataset.roe))
   );
+  panel.querySelectorAll("[data-carga-mision]").forEach((b) =>
+    b.addEventListener("click", () => hooks.onCargaMision(parseInt(b.dataset.cargaUnit, 10), b.dataset.cargaMision))
+  );
+  panel.querySelectorAll("[data-carga-arma]").forEach((b) =>
+    b.addEventListener("click", () =>
+      hooks.onCargaArma(parseInt(b.dataset.cargaUnit, 10), b.dataset.cargaArma, parseInt(b.dataset.cargaDelta, 10))
+    )
+  );
   panel.querySelectorAll("[data-up-cease]").forEach((b) =>
     b.addEventListener("click", () => hooks.onCease(parseInt(b.dataset.upCease, 10)))
   );
@@ -1322,6 +1333,66 @@ function roeSection(state, u) {
     </div>
     <div class="garrison-note">Solo dispara sola cuando está EN VUELO: parada en su base, no gasta nada.</div>
   </div>`;
+}
+
+// Carga de combate del escuadrón: con qué sale a volar. Cuatro misiones de
+// fábrica y el ajuste a mano, hueco por hueco. Solo aparece en las fichas propias
+// que tengan algo que elegir (AIR_CARGAS), y solo se puede tocar donde se rearma:
+// base aérea propia o cubierta de un portaviones parado.
+function cargaSection(state, u) {
+  const C = cargaDef(u.type);
+  if (!C) return "";
+  const armas = unitArmas(u);
+  const actual = cargaMision(u);
+  const huecos = cargaHuecos(armas);
+  const blocker = rearmBlocker(state, u);
+  const bloqueado = !!blocker;
+
+  const chips = misionesDe(u.type).map((m) => {
+    const on = actual === m.key;
+    const resumen = Object.entries(m.armas)
+      .map(([id, n]) => (AIR_WEAPONS[id]?.nombre || id) + " ×" + n)
+      .join(", ");
+    return `<button class="carga-mision${on ? " on" : ""}" data-carga-unit="${u.id}" data-carga-mision="${m.key}"
+      ${bloqueado && !on ? "disabled" : ""} title="${m.ayuda}&#10;&#10;${resumen}">${m.nombre}</button>`;
+  }).join("");
+
+  let html = `<div class="pp-section"><h4>Carga de combate</h4>
+    <div class="carga-misiones">${chips}
+      <button class="carga-mision${actual === "propia" ? " on" : ""}" data-carga-unit="${u.id}" data-carga-mision="propia"
+        ${bloqueado && actual !== "propia" ? "disabled" : ""}
+        title="Tu propia mezcla, hueco a hueco, con los botones de abajo">A mano</button>
+    </div>
+    <div class="carga-huecos">Ocupa <b>${huecos}</b> de ${C.plazas} huecos</div>`;
+
+  // Ajuste fino: una fila por arma compatible. Cada toque monta la carga nueva en
+  // el acto —el escuadrón está en su base, no hay nada que esperar para decidir—
+  // y es el rearme quien cobra y tarda lo suyo en llenar los raíles.
+  html += `<div class="carga-editor">`;
+  for (const id of C.compatibles) {
+    const w = AIR_WEAPONS[id];
+    if (!w) continue;
+    const n = armas[id] || 0;
+    const lleno = huecos >= C.plazas;
+    html += `<div class="carga-row${n ? "" : " vacio"}"
+      title="${w.nombre} · ${w.tipo === "aa" ? "aire-aire" : "aire-suelo"} · ${effRange(w)} km · −${w.danio} HP · reponer uno: ${w.rearmeMin} min y ${w.coste.money} $">
+      <span class="up-wname">${w.nombre}</span>
+      <span class="up-wtag">${w.tipo === "aa" ? "aire-aire" : "aire-suelo"} · ${effRange(w)} km</span>
+      <button class="carga-pm" data-carga-unit="${u.id}" data-carga-arma="${id}" data-carga-delta="-1"
+        ${bloqueado || n <= 0 ? "disabled" : ""} title="Quitar uno">−</button>
+      <span class="carga-n">${n}</span>
+      <button class="carga-pm" data-carga-unit="${u.id}" data-carga-arma="${id}" data-carga-delta="1"
+        ${bloqueado || lleno ? "disabled" : ""} title="${lleno ? "No quedan huecos libres" : "Añadir uno"}">+</button>
+    </div>`;
+  }
+  html += `</div>`;
+
+  if (bloqueado) {
+    html += `<div class="garrison-note">La carga se cambia en tierra: ${blocker.toLowerCase()}.</div>`;
+  } else {
+    html += `<div class="garrison-note">Las armas que entran salen del pañol: cada misil cuesta su dinero y sus minutos de pista.</div>`;
+  }
+  return html + `</div>`;
 }
 
 function airSection(state, u, mine) {

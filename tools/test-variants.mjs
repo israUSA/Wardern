@@ -1472,6 +1472,134 @@ try {
   check("escenarios sin excepciones", false, e.stack);
 }
 
+// ---------- [16] Carga de combate por escuadrón ----------
+section("[16] Carga de combate: misiones de fábrica, huecos y rearme (js/engine/air-combat.js)");
+try {
+  const { newGame, spawnUnit } = await import("../js/engine/state.js");
+  const AC = await import("../js/engine/air-combat.js");
+  const { AIR_LOADOUTS, AIR_CARGAS, AIR_WEAPONS } = await import("../js/data/air-combat-data.js");
+  const suma = (armas) => Object.values(armas || {}).reduce((s, n) => s + n, 0);
+
+  // --- Los datos, antes de tocar el motor ---
+  {
+    let malas = [];
+    for (const [tipo, C2] of Object.entries(AIR_CARGAS)) {
+      const L = AIR_LOADOUTS[tipo];
+      if (!L) { malas.push(tipo + ": no existe en AIR_LOADOUTS"); continue; }
+      const total = suma;
+      if (total(L.armas) > C2.plazas) malas.push(tipo + ": la dotación de fábrica no cabe en sus huecos");
+      for (const id of Object.keys(L.armas)) {
+        if (!C2.compatibles.includes(id)) malas.push(tipo + ": " + id + " de fábrica y no está en compatibles");
+      }
+      for (const [k, armas] of Object.entries(C2.misiones)) {
+        if (total(armas) > C2.plazas) malas.push(tipo + "/" + k + ": no cabe (" + total(armas) + " de " + C2.plazas + ")");
+        for (const id of Object.keys(armas)) {
+          if (!AIR_WEAPONS[id]) malas.push(tipo + "/" + k + ": arma inexistente " + id);
+          else if (!C2.compatibles.includes(id)) malas.push(tipo + "/" + k + ": " + id + " no es compatible");
+        }
+      }
+    }
+    check("toda misión de fábrica cabe en sus huecos y solo usa armas compatibles",
+      malas.length === 0, malas.slice(0, 3).join(" | ") || `${Object.keys(AIR_CARGAS).length} aparatos revisados`);
+  }
+  {
+    // El bombardero no se defiende solo: ninguna de sus misiones lleva aire-aire.
+    const bombas = Object.keys(AIR_CARGAS).filter((t) => t.includes("bombardero"));
+    const conAA = bombas.filter((t) =>
+      Object.values(AIR_CARGAS[t].misiones).some((a) => Object.keys(a).some((id) => AIR_WEAPONS[id]?.tipo === "aa")));
+    check("ningún bombardero tiene misión con misiles aire-aire: se escolta, no se defiende",
+      conAA.length === 0, `${bombas.length} bombarderos`);
+    // Y el furtivo solo cuelga lo que le cabe dentro: nada de romperle la firma.
+    // Un furtivo no tiene ni un hueco POR FUERA: sus plazas son exactamente las de
+    // la bahía interna, las mismas que ocupa su dotación de fábrica. Si algún día
+    // se le dan más, es que se ha decidido permitir el "modo bestia", y entonces
+    // hay que cobrarle la firma radar (hoy rcsOf va por tipo).
+    const furtivos = Object.keys(AIR_CARGAS).filter((t) => (AIR_LOADOUTS[t].rcs || 0) >= 0.6);
+    const conCuelgue = furtivos.filter((t) => AIR_CARGAS[t].plazas > suma(AIR_LOADOUTS[t].armas));
+    check("ningún furtivo tiene huecos de sobra para colgar nada por fuera",
+      furtivos.length >= 3 && conCuelgue.length === 0,
+      conCuelgue.length ? conCuelgue.join(", ") : furtivos.length + " furtivos revisados");
+  }
+
+  // --- El motor ---
+  const BASE = "mex-oaxaca";
+  const escena = () => {
+    const st = newGame("MEX");
+    st.provinces[BASE].buildings.aerobase = 1;
+    return st;
+  };
+
+  {
+    const st = escena();
+    const caza = spawnUnit(st, "MEX", "occ-2-caza", BASE);
+    const fabrica = { ...AC.unitArmas(caza) };
+    check("sin tocar nada, el escuadrón vuela con la dotación de su modelo",
+      JSON.stringify(fabrica) === JSON.stringify(AIR_LOADOUTS["occ-2-caza"].armas) && AC.cargaMision(caza) === "mixta");
+
+    const r = AC.setCarga(st, caza, "aire");
+    check("montar la misión antiaérea deja solo misiles aire-aire",
+      r.ok && Object.keys(AC.unitArmas(caza)).every((id) => AIR_WEAPONS[id].tipo === "aa"),
+      r.msg || Object.keys(AC.unitArmas(caza)).join(" "));
+
+    // Los raíles de lo que ENTRA arrancan vacíos; lo que ya estaba puesto se queda.
+    const ammo = AC.ensureAmmo(caza);
+    check("al cambiar de carga, lo que ya estaba cargado se conserva y lo nuevo entra a cero",
+      ammo.aim120 === AIR_LOADOUTS["occ-2-caza"].armas.aim120 && ammo.aim9x === 2 && suma(ammo) < suma(AC.unitArmas(caza)),
+      JSON.stringify(ammo));
+
+    // El rearme llena los huecos nuevos, misil a misil y cobrando
+    const antes = st.countries.MEX.resources.money;
+    for (let i = 0; i < 400; i++) AC.tickRearm(st, 10);
+    const lleno = AC.airWeapons(caza).every((x) => x.left === x.total);
+    check("el rearme en base propia llena la carga nueva y la paga",
+      lleno && st.countries.MEX.resources.money < antes,
+      `gastado ${antes - st.countries.MEX.resources.money} $`);
+
+    // Y volver a fábrica no deja rastro en el guardado
+    AC.setCarga(st, caza, "mixta");
+    check("volver a la carga de fábrica no guarda nada en la ficha", !caza.carga);
+  }
+  {
+    // Lo que el jugador NO puede hacer
+    const st = escena();
+    const caza = spawnUnit(st, "MEX", "occ-2-caza", BASE);
+    const plazas = AIR_CARGAS["occ-2-caza"].plazas;
+    check("no caben más disparos que huecos", !AC.setCarga(st, caza, "propia", { aim120: plazas + 1 }).ok);
+    check("no se puede colgar un arma que ese aparato no lleva", !AC.setCarga(st, caza, "propia", { r73: 2 }).ok);
+    check("la carga no puede quedarse vacía", !AC.setCarga(st, caza, "propia", {}).ok);
+    check("un F/A-18 no hace una misión que no tiene", !AC.setCarga(st, caza, "inventada").ok);
+
+    const f35 = spawnUnit(st, "MEX", "occ-3-caza-f35", BASE);
+    check("el F-35 no puede colgar un HARM por fuera", !AC.setCarga(st, f35, "propia", { agm88: 2 }).ok);
+
+    const heli = spawnUnit(st, "MEX", "occ-2-helicoptero", BASE);
+    check("un aparato de un arma sola no tiene carga que elegir",
+      !AC.cargaDef("occ-2-helicoptero") && !AC.setCarga(st, heli, "aire").ok);
+
+    // Fuera de una base no se rearma, así que tampoco se cambia la carga
+    const suelto = spawnUnit(st, "MEX", "occ-2-caza", "mex-chiapas");
+    const r = AC.setCarga(st, suelto, "aire");
+    check("sin base aérea debajo, la carga no se toca", !r.ok, r.msg);
+  }
+  {
+    // La carga manda en TODO el motor, no solo en la ficha: un caza cargado de
+    // aire-aire deja de tener alcance contra tierra.
+    const st = escena();
+    const caza = spawnUnit(st, "MEX", "occ-2-caza", BASE);
+    const conMixta = AC.groundContacts(st, caza).length >= 0; // no debe reventar
+    AC.setCarga(st, caza, "aire");
+    for (let i = 0; i < 400; i++) AC.tickRearm(st, 10);
+    const armas = AC.airWeapons(caza);
+    check("con la misión antiaérea montada, el escuadrón no tiene ni un arma aire-suelo",
+      conMixta && armas.length > 0 && !armas.some((x) => x.weapon.tipo === "as"),
+      armas.map((x) => x.weapon.nombre).join(", "));
+    check("y el panel de armamento enseña la carga de la FICHA, no la del modelo",
+      armas.length === Object.keys(AIR_CARGAS["occ-2-caza"].misiones.aire).length);
+  }
+} catch (e) {
+  check("carga de combate sin excepciones", false, e.stack);
+}
+
 // ---------- Resumen ----------
 console.log(`\n=============================================`);
 console.log(`RESULTADO: ${passCount} PASS · ${failCount} FAIL${warnCount ? ` · ${warnCount} avisos informativos` : ""}`);
