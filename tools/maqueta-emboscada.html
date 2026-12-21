@@ -41,7 +41,7 @@
 <body>
 <canvas id="mar"></canvas><div id="voz" aria-live="polite"></div><div id="pausado" hidden>En pausa. Puedes dar órdenes con calma</div><div id="ficha"></div>
 <script type="module">
-import { play, unlockAudio, toggleMute, isMuted } from "../js/ui/sound.js";
+import { play, unlockAudio, toggleMute, isMuted, oleaje } from "./maqueta-sonidos.js";
 import { COUNTRIES } from "../js/data/countries-data.js";
 import { nueva, paso, ponCebo, ordenaSubs, dispara, mandaAvion, mandaGolpe, mejor, tierra, aXY, PROVINCIAS, PASOS, PLANES, SITIOS, puesto, vivas, antiaereos, R } from "./maqueta-emboscada-sim.js";
 const $ = (id) => document.getElementById(id), S = (id) => `../assets/sprites/v-${id}.svg`, imgs = {};
@@ -295,7 +295,7 @@ $("ficha").addEventListener("click", (e) => {
   if ("golpe" in d) { manda(); mandaGolpe(st, 0, apuntado().id); }
   if ("avion" in d) conAvion = !conAvion;
   if ("pausa" in d) pausa = !pausa;
-  if ("sonido" in d) toggleMute(); else play("orden");
+  if ("sonido" in d) toggleMute();
   if ("auto" in d) { L.auto = !L.auto; voz(L.auto ? "Tu flota sigue el plan" : "Mandas tú"); }
   if ("otra" in d) { empieza(); return; }
   if (L.cebo) L.hubo = true;
@@ -313,16 +313,17 @@ $("mar").addEventListener("click", (e) => {
   else if (sel === "ala" && L.ala) { manda(); L.ala.dest = { x, y }; }
   else if (sel === "cebo" && L.cebo) { manda(); L.cebo.dest = { x, y }; }
   else { manda(); L.pide = false; L.dest = { x, y }; }
-  marca = { x, y, t: reloj }; play("orden"); pinta(true);
+  marca = { x, y, t: reloj }; pinta(true);
 });
 addEventListener("keydown", (e) => { if (e.code === "Space" && enMarcha && !st.fin && !e.target.closest("button")) { e.preventDefault(); pausa = !pausa; pinta(true); } const b = { 1: "fuego", 2: "golpe", 3: "avion" }[e.key]; if (b && enMarcha && !st.fin && e.target.tagName !== "INPUT") document.querySelector(`[data-${b}]`)?.click(); });
 for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, unlockAudio);
 let marca = null, tv = 0, sacude = 0;
 function voz(t, col = "#fff") { const v = $("voz"); v.textContent = t; v.style.color = col; v.style.opacity = t ? 1 : 0; tv = reloj + 3.2; }
 const BIEN = "#a8e6b4", MAL = "#ff9a8a", ORO = "#ffd27a";
+const lado = (x) => (x === undefined ? 0 : (x - 460) / 460); // cada sonido viene de su lado del mapa
 function cuenta(s) {
-  const m = s.i === 0, son = { lanza: "misil", despegan: m && "misil", sueltan: m ? "misil" : "alarma", contacto: m && "sonar", satelite: m && "sonar", descubre: m && "sonar", torpedo: "torpedo", cubierta: "explosion", subHundido: "explosion", sumHundido: "explosion", escHundido: "explosion", alaHundido: "explosion", ceboHundido: "explosion", lleno: m && "lista", seco: m && "alarma" }[s.clase];
-  if (son) play(son); if (s.clase === "lanza" && !m) play("alarma");
+  const m = s.i === 0, son = { lanza: m ? "misil" : "zafarrancho", despegan: m && "reactor", guardia: m && "reactor", sueltan: m ? "misil" : "zafarrancho", contacto: m && "sonar", satelite: m && "sonar", torpedo: "torpedo", subHundido: "hundido", sumHundido: "hundido", escHundido: "hundido", alaHundido: "hundido", ceboHundido: "hundido", hundido: "hundido" }[s.clase];
+  if (son) play(son, lado(s.x));
   if (s.clase === "lanza") voz(m ? "Misiles fuera. Ahora saben dónde estás" : "¡Disparan! Y su fogonazo los delata", m ? "#fff" : ORO);
   if (s.clase === "contacto" && m) voz(s.txt === "oído" ? "Oyes un radar enemigo" : "Contacto en el radar", ORO);
   if (s.clase === "descubre") voz(m ? "¡Es un señuelo! No dispares ahí" : "Han descubierto tu señuelo", m ? BIEN : MAL);
@@ -583,8 +584,9 @@ function cuadro(ahora) {
   $("pausado").hidden = !(pausa && enMarcha && !st.fin);
   if (enMarcha) cargas();
   if (reloj - acum > .2 && !apretado) { acum = reloj; pinta(); }
-  if (enMarcha) for (const s of st.salvas) for (const m of s.misiles) if (m.hecho && !m.suena) { m.suena = 1; if (m.r === "da") play("explosion"); else if (m.r !== "agua") play("obus"); }
-  if (st.fin && !st.sono && enMarcha) { st.sono = 1; play(st.fin.gana === 0 ? "victoria" : st.fin.gana === 1 ? "derrota" : "paz"); }
+  if (enMarcha) for (const s of st.salvas) for (const m of s.misiles) if (m.hecho && !m.suena) { m.suena = 1; play({ da: "impacto", agua: "agua", canon: "canon" }[m.r] || "derribo", lado(m.x)); }
+  if (st.fin && !st.sono && enMarcha) { st.sono = 1; if (st.fin.por === "hundido") play("hundido"); }
+  oleaje(enMarcha && !pausa && !st.fin);
   dibuja(); pintaVideo(); requestAnimationFrame(cuadro);
 }
 FLOTAS.flatMap((f) => [0, 1, 2, 3, 5].map((j) => f[j])).concat("occ-2-suministro", "ori-2-suministro").forEach(img); FLOTAS.flatMap((f) => f.slice(0, 3)).concat("occ-2-suministro", "ori-2-suministro").forEach(lamina); ["harpoon", "kh31p", "aim7"].forEach(misil);

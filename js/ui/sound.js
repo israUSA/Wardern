@@ -117,18 +117,6 @@ const SONIDOS = {
   paz: { cada: 2, f(t) {
     [523, 659, 784].forEach((f0, i) => nota(t + i * 0.05, { f0, dur: 1.2, vol: 0.14, ataque: 0.05 }));
   } },
-  sonar: { cada: 1.5, f(t) { // el pitido y su eco
-    nota(t, { f0: 1180, f1: 1120, dur: 0.7, vol: 0.16, ataque: 0.01 });
-    nota(t + 0.42, { f0: 1150, f1: 1110, dur: 0.6, vol: 0.05, ataque: 0.02 });
-  } },
-  torpedo: { cada: 1, f(t) { // golpe sordo bajo el agua
-    soplo(t, { f0: 260, f1: 520, dur: 0.8, vol: 0.25, ataque: 0.1 });
-    nota(t + 0.9, { f0: 70, f1: 24, dur: 1, vol: 0.9 });
-    soplo(t + 0.9, { f0: 600, f1: 60, dur: 1.1, vol: 0.6 });
-  } },
-  alarma: { cada: 3, f(t) { // misiles en camino
-    for (let i = 0; i < 3; i++) nota(t + i * 0.24, { f0: 880, f1: 660, dur: 0.16, vol: 0.12, tipo: "square", ataque: 0.01 });
-  } },
   orden: { cada: 0.08, f(t) { // clic seco de radio
     soplo(t, { f0: 2600, f1: 1500, dur: 0.035, vol: 0.22, tipo: "bandpass" });
     nota(t + 0.03, { f0: 740, dur: 0.05, vol: 0.1, tipo: "triangle" });
