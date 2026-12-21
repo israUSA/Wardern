@@ -29,7 +29,8 @@
   .vida { display: block; height: 4px; background: #ffffff14; border-radius: 2px; margin-top: 4px; overflow: hidden; } .vida u { display: block; height: 100%; transition: width .3s; }
   .tres { display: flex; gap: 5px; flex-wrap: wrap; } #ficha .btn + .btn { margin-top: 6px; } .tres button { flex: 1; text-align: center; padding: 8px 4px; }
   .pista { font-size: 11.5px; line-height: 1.5; color: var(--text-dim); margin: 7px 0 10px; } .pista b { color: var(--text); }
-  #ficha .btn { width: 100%; padding: 10px; } #ficha .btn:disabled { opacity: .5; cursor: default; } .pie { margin-top: 8px; }
+  #ficha .btn { width: 100%; padding: 10px; } .tiro { position: relative; overflow: hidden; } .tiro span { position: relative; } .tiro kbd { position: absolute; right: 9px; top: 50%; translate: 0 -50%; font: 10px var(--font); opacity: .55; } .carga { position: absolute; inset: 0; background: #ffffff2e; transform-origin: left; }
+  #ficha .btn:disabled { opacity: .5; cursor: default; } .pie { margin-top: 8px; }
   .duelo { display: grid; grid-template-columns: 1fr 1fr; font-size: 11.5px; color: var(--text-dim); margin: 10px 0; } .duelo b { display: block; font-size: 26px; color: var(--text); }
   .porque { list-style: none; padding: 0; margin: 0 0 14px; font-size: 12.5px; line-height: 1.5; } .porque li { padding: 6px 0; border-top: 1px solid #ffffff12; } .porque i { font-style: normal; font-weight: 700; margin-right: 6px; } .porque .b { color: var(--ok); } .porque .m { color: var(--danger); }
 </style></head>
@@ -105,24 +106,44 @@ const v = .8 + azar(Math.floor(t * 40)) * .4; // llama corta, detrás de la tobe
 
 
 let reloj = 0;
-function barcoEn(g, n, px, py, k = 1) {
-  g.save(); g.translate(px, py); g.scale(k, k); casco(g, n); g.restore();
+const tope = (v, m) => Math.max(-m, Math.min(m, v));
+// Cada barco recuerda por dónde ha pasado: de ahí salen el giro, la inclinación y la estela.
+// El dibujo es de 3/4, así que no rota entero: se vuelve al otro lado y se inclina hacia su rumbo.
+function navega(n, x, y, k, rb) {
+  const dt = reloj - (n.rt ?? -9), salto = dt > .5 || Math.hypot(x - n.ux, y - n.uy) > 60 * k + 12; n.rt = reloj;
+  if (salto) { n.vx = n.vy = 0; n.hue = []; n.lado = undefined; }
+  else if (dt > 0) { const a = Math.min(1, dt * 4); n.vx += ((x - n.ux) / dt - n.vx) * a; n.vy += ((y - n.uy) / dt - n.vy) * a; }
+  n.ux = x; n.uy = y; n.sp = Math.hypot(n.vx, n.vy);
+  if (rb === undefined) rb = n.sp > 9 * k ? Math.atan2(n.vy, n.vx) : (!salto && n.rb) || (n.i ? Math.PI + .35 : -.35);
+  n.rb = rb;
+  const c = Math.cos(rb), quiero = c > .15 ? 1 : c < -.15 ? -1 : n.lado || 1, inc = tope((Math.atan2(Math.sin(rb), Math.abs(c)) + .35) * .4, n.cv ? .26 : .36); n.lado = quiero;
+  if (salto) { n.cara = quiero; n.inc = inc; } else { n.cara += tope(quiero - n.cara, dt * 2.6); n.inc += (inc - n.inc) * Math.min(1, dt * 3); }
+  const u = n.hue.at(-1); if (!u || Math.hypot(u[0] - x, u[1] - y) > 12 * k) n.hue.push([x, y, reloj]);
+  while (n.hue.length && reloj - n.hue[0][2] > 4) n.hue.shift();
+}
+function barcoEn(g, n, px, py, k = 1, rb) {
+  navega(n, px, py, k, rb);
+  const P = [...n.hue, [px, py, reloj]]; g.lineCap = "round";
+  for (let j = 1; j < P.length; j++) { const e = (reloj - P[j][2]) / 4, a = P[j - 1], b = P[j]; if (e >= 1) continue; g.strokeStyle = `rgba(222,240,252,${.26 * (1 - e) ** 1.5})`; g.lineWidth = (n.cv ? 34 : 20) * k * (.55 + e * 1.5); g.beginPath(); g.moveTo(a[0], a[1] + 12 * k); g.lineTo(b[0], b[1] + 12 * k); g.stroke(); }
+  g.save(); g.translate(px, py + Math.sin(reloj * 1.7 + (n.y || 0) * 9) * 1.6 * k); g.scale(k, k); casco(g, n); g.restore();
 }
 function casco(g, n) {
-  const z = n.cv ? 205 : 150, x = 0, y = 0, s = n.hundeT === undefined ? 0 : Math.min(1, (reloj - n.hundeT) / 4.5), muerto = n.hp <= 0 && n.hundeT === undefined;
-  if (muerto) return;
-  if (!s) for (let k = 0; k < 13; k++) { // la estela de espuma sale por la popa
-    const q = (k + (reloj * 1.6) % 1) / 13, d = z * (.4 + q * .5);
-    for (const l of [-1, 1]) pon(g, ESPUMA, x - d * .92 + l * q * z * .05, y + d * .34 + l * q * z * .12, 5 + q * 9, .38 * (1 - q));
+  const z = n.cv ? 205 : n.z || 150, s = n.hundeT === undefined ? 0 : Math.min(1, (reloj - n.hundeT) / 4.5), im = img(n.t);
+  if (n.hp <= 0 && n.hundeT === undefined) return;
+  const ex = Math.sign(n.cara || 1) * Math.max(.34, Math.abs(n.cara)), co = Math.cos(n.inc), si = Math.sin(n.inc), mundo = (x, y) => [ex * (x * co - y * si), x * si + y * co], brio = Math.min(1, n.sp / 20);
+  pon(g, NEGRO, 0, z * .05, z * .4, .3 * (1 - s));
+  g.save(); g.scale(ex, 1); g.rotate(n.inc);
+  if (!s && brio > .1) for (let k = 0; k < 13; k++) { // la espuma sale por la popa, y más cuanto más corre
+    const q = (k + (reloj * 1.6) % 1) / 13, d = z * (.4 + q * .4 * brio);
+    for (const l of [-1, 1]) pon(g, ESPUMA, -d * .92 + l * q * z * .05, d * .34 + l * q * z * .12, 5 + q * 9, .4 * brio * (1 - q));
+    if (k < 4) pon(g, ESPUMA, z * (.4 - k * .03), -z * (.13 - k * .02), 7, .3 * brio); // y rompe en la proa
   }
-  pon(g, NEGRO, x, y + z * .05, z * .4, .3 * (1 - s));
-  const im = img(n.t);
-  g.save(); g.translate(x, y + s * z * .12); g.rotate(s * .3); g.globalAlpha = 1 - s * s;
+  g.translate(0, s * z * .12); g.rotate(s * .3); g.globalAlpha = (n.alfa ?? 1) * (1 - s * s);
   if (im.complete) g.drawImage(im, -z / 2, -z / 2, z, z);
-  g.restore();
-  if (s) for (let k = 0; k < 9; k++) pon(g, ESPUMA, x + (azar(k + n.x * 9) - .5) * z * .6, y + (azar(k + 30) - .3) * z * .22, 10 + 16 * Math.sin(Math.min(1, s * 1.3) * Math.PI), .5 * Math.sin(s * Math.PI));
+  g.restore(); g.globalAlpha = 1;
+  if (s) for (let k = 0; k < 9; k++) pon(g, ESPUMA, (azar(k + 9) - .5) * z * .6, (azar(k + 30) - .3) * z * .22, 10 + 16 * Math.sin(Math.min(1, s * 1.3) * Math.PI), .5 * Math.sin(s * Math.PI));
   for (const [i, h] of (n.fuegos || []).slice(0, 4).entries()) {
-    const hx = x + h[0], hy = y + h[1];
+    const [hx, hy] = mundo(...h);
     for (let k = 0; k < 9; k++) { const q = (k / 9 + reloj * .32) % 1; pon(g, NEGRO, hx + q * q * 46 + (azar(k + i * 5) - .5) * 10, hy - 6 - q * 88, 7 + q * 24, .6 * (1 - q) * (1 - s)); }
     for (let k = 0; k < 3; k++) { const v = azar(Math.floor(reloj * 14) + k * 7 + i * 31); pon(g, FUEGO, hx + (k - 1) * 6, hy - 4 - v * 7, 9 + v * 6, .85 * (1 - s)); }
     pon(g, LUZ, hx, hy - 2, 6, .9 * (1 - s));
@@ -139,8 +160,10 @@ function empieza() {
   const claves = Object.keys(PLANES); // el rival, siempre uno de los ocho y siempre en secreto
   st = nueva([elegido(), new URLSearchParams(location.search).get("rival") || claves[Math.floor(Math.random() * claves.length)]], [true, true]);
   Object.assign(window, { __st: st }); enMarcha = pausa = conAvion = false; visto = 0; blanco = null; sel = "grupo";
-  humos = [0, 1].map((i) => ({ cv: { t: FLOTAS[i][0], cv: true, hp: 450, fuegos: [] }, esc: SITIOS.map((s) => ({ t: FLOTAS[i][1], hp: 1, ...s })), cebo: { t: FLOTAS[i][1], hp: 224, fuegos: [] } }));
-  humos.forEach((h) => { h.ala = [0, 1].map((j) => ({ t: h.cebo.t, hp: 1, dx: j * 34, dy: j * 24 })); });
+  humos = [0, 1].map((i) => {
+    const b = (t, mas) => ({ t, i, hp: 1, fuegos: [], ...mas }), F = FLOTAS[i];
+    return { cv: b(F[0], { cv: true, hp: 450 }), esc: SITIOS.map((s) => b(F[1], s)), cebo: b(F[1], { hp: 224 }), ala: b(F[1]), sum: b(i ? "ori-2-suministro" : "occ-2-suministro", { z: 136 }), subs: [0, 1].map(() => b(F[2], { z: 118 })) };
+  });
   voz(""); pinta(true);
 }
 const manda = () => { if (yo().auto && enMarcha) { yo().auto = false; voz("Mandas tú. El plan queda en espera"); } };
@@ -148,7 +171,12 @@ const manda = () => { if (yo().auto && enMarcha) { yo().auto = false; voz("Manda
 // ---- Panel ----
 const VER = { cv: "Portaviones", cebo: "Señuelo", ala: "Destructor", sum: "Suministros" };
 const ORDENES = { emboscar: ["Emboscar", "Espera quieto donde lo mandes. Si pasan cerca, pega mucho más fuerte."], cazar: ["Cazar", "Va hacia el último contacto. Moviéndose hace ruido."], escoltar: ["Escoltar", "Va con tu flota y busca submarinos enemigos."], bloquear: ["Suministros", "Rodea su flota para hundir el barco que los recarga."] };
-let firma = "";
+let firma = "", apretado = false;
+addEventListener("pointerdown", (e) => { apretado = !!e.target.closest("#ficha"); }); for (const t of ["pointerup", "pointercancel"]) addEventListener(t, () => { apretado = false; });
+function cargas() { // las barras se llenan solas, sin repintar el panel
+  const L = yo(), v = { fuego: L.recarga > 0 ? 1 - L.recarga / L.recT : 1, golpe: L.golpe ? 0 : L.recF > 0 ? 1 - L.recF / L.recFT : 1, avion: L.avion.vuelo ? 0 : 1 - L.avion.rec / R.recAvion };
+  for (const b of document.querySelectorAll(".carga")) { const x = v[b.dataset.c]; b.style.transform = `scaleX(${x})`; b.style.opacity = x < 1 ? 1 : 0; }
+}
 const hace = (c) => c.vivo ? (c.ve === 1 ? "lo oyes ahora" : "lo ves ahora") : `visto hace ${Math.max(1, Math.round(st.t - c.t))} s`;
 const nombre = (c) => VER[c.tipo] || "¿Portaviones?";
 const apuntado = () => yo().con[blanco] || mejor(yo());
@@ -156,7 +184,7 @@ function estado() {
   const g = el().con.grupo, c = el().con.cebo;
   if (g?.vivo) return ["mal", "Te tienen localizado"];
   if (c && c.tipo === "?") return ["bien", "Siguen a tu señuelo, no a ti"];
-  return g ? ["ojo", "Te han perdido, pero saben por dónde andabas"] : ["bien", "No saben dónde estás"];
+  return g ? ["ojo", "Saben por dónde andabas"] : ["bien", "No saben dónde estás"];
 }
 function fila(id, im, nom, sub, hp, max) {
   return `<button class="nave ${sel === id ? "on" : ""}" data-sel="${id}" ${hp <= 0 ? "disabled" : ""}><img src="${S(im)}" alt=""><span><b>${nom}</b><small>${hp <= 0 ? "Hundido" : sub}</small>${max ? `<i class="vida"><u style="width:${Math.max(0, hp / max * 100)}%;background:var(--${hp / max > .5 ? "ok" : "danger"})"></u></i>` : ""}</span></button>`;
@@ -166,23 +194,24 @@ function pinta(ya) {
   let h = "";
   if (st.fin) h = final();
   else {
-    const [k, txt] = estado();
+    const [k, txt] = estado(), barra = (c) => `<i class="carga" data-c="${c}"></i>`;
     if (!enMarcha) { pintaPlan(ya); return; }
-    const vivos = L.subs.filter((x) => x.vivo), sb = vivos[0] || L.subs[0], carga = vivos.reduce((n, x) => n + x.cargas, 0);
+    const vivos = L.subs.filter((x) => x.vivo), sb = vivos[0] || L.subs[0];
     h = `<div class="aviso ${k}">${txt}</div><div class="naves">${fila("grupo", FLOTAS[0][0], "Portaviones Nimitz", `${L.esc} ${L.esc === 1 ? "destructor" : "destructores"} · radar ${L.radar ? "encendido" : "apagado"}`, L.cv.hp, 450)}
       ${L.cebo || L.hubo ? fila("cebo", FLOTAS[0][1], "Señuelo: USS Cole", "Finge ser el portaviones", L.cebo?.hp || 0, 224) : ""}
       ${L.plan.flota === "pinza" ? fila("ala", FLOTAS[0][1], "Segundo grupo", "Dispara a la vez que el Nimitz", L.ala?.hp || 0, 224) : ""}
-      ${fila("sub", FLOTAS[0][2], vivos.length > 1 ? "Submarinos (2)" : "Submarino", `${ORDENES[sb.orden][0]} · ${carga ? `${carga} ataques de torpedos` : "sin torpedos"}`, vivos.length)}</div>`;
+      ${fila("sub", FLOTAS[0][2], vivos.length > 1 ? "Submarinos (2)" : "Submarino", `${ORDENES[sb.orden][0]} · ${sb.recarga > 0 ? "recargando torpedos" : "torpedos listos"}`, vivos.length)}</div>`;
     if (sel === "sub" && vivos.length) h += `<div class="tres">${Object.entries(ORDENES).map(([id, [t]]) => `<button data-orden="${id}" class="${sb.orden === id ? "on" : ""}">${t}</button>`).join("")}</div><p class="pista">${ORDENES[sb.orden][1]}${sb.orden === "emboscar" ? " <b>Toca el mapa</b> para colocarlo." : ""}</p>`;
     if (sel === "grupo") h += `<div class="tres"><button data-radar class="${L.radar ? "on" : ""}">Radar ${L.radar ? "encendido" : "apagado"}</button>${!L.cebo && L.esc > 1 && !L.hubo ? `<button data-cebo>Enviar señuelo</button>` : ""}</div><p class="pista">${L.radar ? "Ves lejos y tus antiaéreos aciertan más, pero te oyen." : "No te oyen, pero ves poco y tus antiaéreos aciertan menos."}${enMarcha ? " <b>Toca el mapa</b> para moverlo." : ""}</p>`;
     if (sel === "ala") h += `<p class="pista">Si queda en otro lado del enemigo, los dos disparos le parten la defensa. <b>Toca el mapa</b> para moverlo.</p>`;
     if (sel === "cebo") h += `<p class="pista">Emite como un portaviones. Cuanto más lejos de ti, mejor engaña. <b>Toca el mapa</b> para moverlo.</p>`;
     {
-      const no = !c ? "Sin contacto: no sabes a dónde disparar" : L.salvas <= 0 ? "Sin misiles" : L.recarga > 0 ? `Recargando ${Math.ceil(L.recarga)} s` : lejos ? "Demasiado lejos: acércate" : "";
-      h += `<button class="btn primary grande" data-fuego ${no ? "disabled" : ""}>${no || `Disparar 12 misiles`}</button>
-        <p class="pista">${c ? `Al contacto marcado: <b>${nombre(c)}</b>, ${hace(c)}. ` : ""}${L.salvas === 1 ? "Queda 1 salva" : `Quedan ${L.salvas} salvas`}${st.t < R.repone ? L.sum ? `; otra llega en ${Math.ceil((R.repone - st.t) / .7)} s` : ". Sin suministros no llegarán más" : ""}.</p>
-        <button class="btn" data-golpe ${L.golpes > 0 && !L.golpe && c && L.cv.hp >= 225 && Math.hypot(c.x - L.x, c.y - L.y) < R.golpeLejos ? "" : "disabled"}>${L.golpe ? "F/A-18 en vuelo" : L.golpes <= 0 ? "F/A-18 ya usados" : L.cv.hp < 225 ? "Cubierta dañada: sin aviones" : "Atacar con los F/A-18"}</button>
-        <button class="btn" data-avion ${L.avion.queda && L.cv.hp >= 225 ? "" : "disabled"}>${conAvion ? "Toca el mapa: ¿dónde miro?" : L.avion.queda ? "Enviar el avión radar" : L.avion.vuelo ? "Avión radar en vuelo" : "Avión radar gastado"}</button>
+      const no = !c ? "Sin contacto: aún no los ves" : L.recarga > 0 ? "Recargando misiles" : lejos ? "Demasiado lejos: acércate" : "", rota = L.cv.hp < 225;
+      const f18 = rota ? "Cubierta dañada" : L.golpe ? "F/A-18 en vuelo" : L.recF > 0 ? "Rearmando F/A-18" : "Atacar con F/A-18", av = rota ? "Cubierta dañada" : conAvion ? "Toca el mapa: ¿dónde miro?" : L.avion.vuelo ? "Avión radar en vuelo" : L.avion.rec > 0 ? "Repostando avión radar" : "Enviar avión radar";
+      h += `<button class="btn primary grande tiro" data-fuego ${no ? "disabled" : ""}>${barra("fuego")}<span>${no || "Disparar misiles"}</span><kbd>1</kbd></button>
+        <p class="pista">${c ? `Blanco: <b>${nombre(c)}</b>, ${hace(c)}.` : "Sin blanco."}${L.sum ? "" : " Sin suministros recargas mucho más lento."}</p>
+        <button class="btn tiro" data-golpe ${!rota && !L.golpe && !(L.recF > 0) && c && Math.hypot(c.x - L.x, c.y - L.y) < R.golpeLejos ? "" : "disabled"}>${barra("golpe")}<span>${f18}</span><kbd>2</kbd></button>
+        <button class="btn tiro" data-avion ${rota || L.avion.vuelo || L.avion.rec > 0 ? "disabled" : ""}>${barra("avion")}<span>${av}</span><kbd>3</kbd></button>
         <div class="tres pie"><button data-pausa>${pausa ? "Seguir" : "Pausa"}</button><button data-auto class="${L.auto ? "on" : ""}">${L.auto ? "Va con el plan" : "Volver al plan"}</button></div>`;
     }
   }
@@ -211,14 +240,13 @@ function final() {
   if (H.parados) por.push(`<i class="b">+</i>Tus defensas pararon <b>${H.parados}</b> misiles.`);
   if (H.torpedo) por.push(`<i class="b">+</i>Tu submarino hizo <b>${H.torpedo}</b> de daño.`);
   if (H.aire) por.push(`<i class="b">+</i>Tus F/A-18 hicieron <b>${H.aire}</b> de daño.`);
-  if (!b.sum) por.push(`<i class="b">+</i>Hundiste sus suministros.`);
+  if (!b.sum) por.push(`<i class="b">+</i>Hundiste sus suministros: recargaban más lento.`);
   if (V.aire) por.push(`<i class="m">−</i>Sus aviones te hicieron <b>${V.aire}</b> de daño.`);
   if (!a.sum) por.push(`<i class="m">−</i>Perdiste tus suministros.`);
   if (V.alCebo) por.push(`<i class="m">−</i>Gastaste <b>${V.alCebo}</b> golpes en su señuelo.`);
   if (V.alAgua) por.push(`<i class="m">−</i><b>${V.alAgua}</b> de tus misiles cayeron al agua.`);
   if (V.torpedo) por.push(`<i class="m">−</i>Su submarino te hizo <b>${V.torpedo}</b> de daño.`);
-  if (a.salvas && g !== 0) por.push(`<i class="m">−</i>Te quedaste con <b>${a.salvas}</b> salva${a.salvas > 1 ? "s" : ""} sin disparar.`);
-  const t = { hundido: g === 0 ? "Hundiste el Kuznetsov" : "Hundieron el Nimitz", escapa: st.fin.quien ? "El Kuznetsov se escapó" : "El Nimitz se retiró", tiempo: "Se acabó el tiempo" }[st.fin.por];
+  const t = { hundido: g === 0 ? "Hundiste el Kuznetsov" : "Hundieron el Nimitz", tiempo: "Se acabó el tiempo" }[st.fin.por];
   return `<h2 class="${g === 0 ? "gana" : g === 1 ? "pierde" : ""}">${g === 0 ? "Ganas tú" : g === 1 ? "Gana el enemigo" : "Empate"}</h2><p class="pista">${t}. Quien conserva mejor su portaviones gana.</p>
     <div class="duelo"><div><b>${Math.max(0, Math.round(a.cv.hp / 4.5))}%</b>tu Nimitz</div><div><b>${Math.max(0, Math.round(b.cv.hp / 4.5))}%</b>su Kuznetsov</div></div>
     <ul class="porque">${por.map((x) => `<li>${x}</li>`).join("")}</ul><button class="btn primary grande" data-otra>Otra batalla</button><p class="pista">En el mapa ves ahora dónde estaba todo.</p>`;
@@ -262,7 +290,7 @@ $("mar").addEventListener("click", (e) => {
   else { manda(); L.dest = { x, y }; }
   marca = { x, y, t: reloj }; pinta(true);
 });
-addEventListener("keydown", (e) => { if (e.code === "Space" && enMarcha && !st.fin && !e.target.closest("button")) { e.preventDefault(); pausa = !pausa; pinta(true); } });
+addEventListener("keydown", (e) => { if (e.code === "Space" && enMarcha && !st.fin && !e.target.closest("button")) { e.preventDefault(); pausa = !pausa; pinta(true); } const b = { 1: "fuego", 2: "golpe", 3: "avion" }[e.key]; if (b && enMarcha && !st.fin && e.target.tagName !== "INPUT") document.querySelector(`[data-${b}]`)?.click(); });
 let marca = null, tv = 0;
 function voz(t, col = "#fff") { const v = $("voz"); v.textContent = t; v.style.color = col; v.style.opacity = t ? 1 : 0; tv = reloj + 3.2; }
 const BIEN = "#a8e6b4", MAL = "#ff9a8a", ORO = "#ffd27a";
@@ -270,23 +298,22 @@ function cuenta(s) {
   const m = s.i === 0;
   if (s.clase === "lanza") voz(m ? "Misiles fuera. Ahora saben dónde estás" : "¡Disparan! Y su fogonazo los delata", m ? "#fff" : ORO);
   if (s.clase === "contacto" && m) voz(s.txt === "oído" ? "Oyes un radar enemigo" : "Contacto en el radar", ORO);
-  if (s.clase === "descubre") voz(m ? "¡Es un señuelo! No gastes ahí" : "Han descubierto tu señuelo", m ? BIEN : MAL);
-  if (s.clase === "cubierta") voz(m ? "¡Cubierta dañada! El Nimitz no puede lanzar aviones" : "¡Le has roto la cubierta! Va a huir", m ? MAL : BIEN);
+  if (s.clase === "descubre") voz(m ? "¡Es un señuelo! No dispares ahí" : "Han descubierto tu señuelo", m ? BIEN : MAL);
+  if (s.clase === "cubierta") voz(m ? "¡Cubierta dañada! El Nimitz no puede lanzar aviones" : "¡Cubierta enemiga rota! Se quedan sin aviones", m ? MAL : BIEN);
   if (s.clase === "subHundido") voz(m ? "Has perdido el submarino" : "¡Submarino enemigo hundido!", m ? MAL : BIEN);
   if (s.clase === "despegan" && m) voz("Tus F/A-18 despegan");
   if (s.clase === "sueltan" && !m) voz("¡Aviones enemigos atacan!", MAL);
   if (s.clase === "guardia") voz(m ? "Tus cazas frenan parte del ataque" : "Sus cazas frenan parte de tu ataque", m ? BIEN : MAL);
-  if (s.clase === "sumHundido") voz(m ? "Has perdido tus suministros: no llegarán más misiles" : "¡Suministros enemigos hundidos! No recargarán", m ? MAL : BIEN);
+  if (s.clase === "sumHundido") voz(m ? "Has perdido tus suministros: recargas más lento" : "¡Suministros enemigos hundidos! Recargan más lento", m ? MAL : BIEN);
   if (s.clase === "alaHundido") voz(m ? "Has perdido el segundo grupo" : "¡Destructor enemigo hundido!", m ? MAL : BIEN);
-  if (s.clase === "repone" && m) voz("Llegan suministros: una salva más", BIEN);
   if (s.clase === "finge" && m) voz("Finges huir. A ver si te siguen", ORO);
   if (s.clase === "ceboHundido") { if (m) voz("Tu señuelo se hunde, pero cumplió", ORO); }
   if (s.clase === "torpedo") voz(m ? (s.emb ? `¡Emboscada! ${s.n} torpedos dan` : `${s.n} torpedos dan`) : `¡Submarino enemigo! ${s.n} torpedos dan`, m ? BIEN : MAL);
-  if (s.clase === "huye" && m) voz("Tu flota se retira según el plan");
   if (s.clase === "salva") {
     const q = s.s; if (q.a === "cebo" && m && el().cebo) yo().con.cebo && (yo().con.cebo.tipo = "cebo");
-    if (q.agua > 6) voz(m ? "Al agua: ya no estaban ahí" : "Sus misiles caen al agua: te habías movido", m ? MAL : BIEN);
+    if (q.agua > q.n / 2) voz(m ? "Al agua: ya no estaban ahí" : "Sus misiles caen al agua: te habías movido", m ? MAL : BIEN);
     else if (q.a === "cebo") voz(m ? "Era un destructor haciendo de portaviones" : `¡Han picado! Gastaron ${q.n} misiles en tu señuelo`, m ? MAL : BIEN);
+    else if (!q.da) voz(m ? "Han parado todos tus misiles" : "¡Tus defensas los paran todos!", m ? MAL : BIEN);
     else voz(`${q.da} de ${q.n} dan en ${q.a === "grupo" ? m ? "el Kuznetsov" : "el Nimitz" : q.a === "sum" ? "los suministros" : "un destructor"}`, m ? BIEN : MAL);
   }
 }
@@ -311,13 +338,19 @@ function flota(g, i, x, y) {
   const L = st.L[i], v = humos[i]; v.cv.hp = L.cv.hp;
   if (L.cv.hp <= 0 && v.cv.hundeT === undefined) v.cv.hundeT = reloj;
   const n = Math.min(4, Math.floor((450 - L.cv.hp) / 70)); while (v.cv.fuegos.length < n) v.cv.fuegos.push([(azar(v.cv.fuegos.length + i) - .5) * 90, (.5 - azar(v.cv.fuegos.length + i)) * 32]);
-  const t = [[v.cv, 0, 0], ...v.esc.slice(0, L.esc).map((e) => [e, e.x * 122, e.y * 104])].sort((a, b) => a[2] - b[2]);
-  for (const [b, dx, dy] of t) barcoEn(g, b, x + dx, y + dy, ES);
+  const lado = Math.cos(L.rb) < 0 ? -1 : 1, dt = Math.min(.1, reloj - (v.rt || 0)), nuevo = reloj - (v.rt || 0) > .5; v.rt = reloj;
+  for (const e of v.esc.slice(0, L.esc)) { // los destructores siguen al portaviones cada uno a su aire
+    let tx = x + e.x * 122 * lado, ty = y + e.y * 104; if (tierra(tx, ty, 14)) { tx = x + (tx - x) * .55; ty = y + (ty - y) * .55; }
+    if (nuevo) { e.px = tx; e.py = ty; } const a = 1 - Math.exp(-dt * 1.3); e.px += (tx - e.px) * a; e.py += (ty - e.py) * a;
+  }
+  const t = [[v.cv, x, y, L.rb], ...v.esc.slice(0, L.esc).map((e) => [e, e.px, e.py, e.sp > 6 ? undefined : L.rb])].sort((a, b) => a[2] - b[2]);
+  for (const [b, bx, by, rb] of t) barcoEn(g, b, bx, by, ES, rb);
 }
-function sumiEn(g, i, p) { const im = img(i ? "ori-2-suministro" : "occ-2-suministro"); if (im.complete) g.drawImage(im, p.x - 30, p.y - 30, 60, 60); }
-function alaEn(g, i, p) { for (const b of humos[i].ala.slice(0, Math.ceil(p.hp / 224))) { b.fuegos = p.hp < 150 ? [[0, 0]] : []; barcoEn(g, b, p.x + b.dx, p.y + b.dy, ES); } }
-function submarinoEn(g, i, s, a, z = 52) { const im = img(FLOTAS[i][2]); if (!im.complete) return; g.globalAlpha = a; g.drawImage(im, s.x - z / 2, s.y - z / 2, z, z); g.globalAlpha = 1; }
-const sitioEsc = (L, j) => { const s = SITIOS[j % Math.max(1, L.esc)]; return [L.x + s.x * 122, L.y + s.y * 104 - 5]; };
+function sumiEn(g, i, p) { barcoEn(g, humos[i].sum, p.x, p.y, ES, p.rb); }
+function alaEn(g, i, p) { const b = humos[i].ala; b.fuegos = p.hp < 150 ? [[0, 0]] : []; barcoEn(g, b, p.x, p.y, ES, p.rb); }
+function ceboEn(g, i, p) { const b = humos[i].cebo; b.fuegos = p.hp < 150 ? [[0, 0], [-20, 8]] : p.hp < 224 ? [[0, 0]] : []; barcoEn(g, b, p.x, p.y, ES, p.rb); }
+function submarinoEn(g, i, s, a) { const b = humos[i].subs[s.n]; b.alfa = a; barcoEn(g, b, s.x, s.y, ES, s.rb); }
+const sitioEsc = (L, j, i) => { const n = Math.max(1, L.esc), e = humos[i].esc[j % n]; return e.px !== undefined && reloj - humos[i].rt < .3 ? [e.px, e.py - 5] : [L.x + e.x * 122, L.y + e.y * 104 - 5]; };
 
 function dibuja() {
   encaja(); const c = $("mar"), g = c.getContext("2d"), d = devicePixelRatio || 1, L = yo(), o = el(), todo = !!st.fin; T = st.t;
@@ -327,7 +360,7 @@ function dibuja() {
   if (!todo && enMarcha) {
     if (L.radar) { aro(g, L.x, L.y, R.radar, "#ffffff40"); aro(g, L.x, L.y, R.oye, "#ff9a8a44", [4, 9]); }
     if (L.cebo) { aro(g, L.cebo.x, L.cebo.y, R.radar, "#ffffff2e"); aro(g, L.cebo.x, L.cebo.y, R.oye, "#ffd27a44", [4, 9]); }
-    if (sel === "grupo" && enMarcha && L.salvas) aro(g, L.x, L.y, R.alcance, "#d9a44133", [14, 8]);
+    if (sel === "grupo") aro(g, L.x, L.y, R.alcance, "#d9a44133", [14, 8]);
   }
   for (const [id, p] of [["grupo", L], ["cebo", L.cebo], ["ala", L.ala], ...L.subs.map((s) => ["sub", s.vivo && s])]) if (p?.dest && !todo && (id === "sub" ? p.orden === "emboscar" || (sel === id && enMarcha) : id === sel)) {
     g.strokeStyle = "#ffffff66"; g.lineWidth = 1.4; g.setLineDash([5, 6]); g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.dest.x, p.dest.y); g.stroke(); g.setLineDash([]); aro(g, p.dest.x, p.dest.y, 5, "#ffffffaa");
@@ -336,12 +369,12 @@ function dibuja() {
   for (const s of L.subs) if (s.vivo) { submarinoEn(g, 0, s, .92); if (!s.n || Math.hypot(s.x - L.subs[0].x, s.y - L.subs[0].y) > 60) letra(g, "Submarino", s.x, s.y + 27, sel === "sub" ? "#ffd27a" : "#cfe3ff", 11); }
   if (L.sum) { sumiEn(g, 0, L.sum); letra(g, "Suministros", L.sum.x, L.sum.y - 20, "#cfe3ffbb", 10); }
   if (L.ala) { alaEn(g, 0, L.ala); letra(g, "Segundo grupo", L.ala.x, L.ala.y + 31, sel === "ala" ? "#ffd27a" : "#cfe3ff", 11); }
-  if (L.cebo) { humos[0].cebo.hp = L.cebo.hp; humos[0].cebo.fuegos = L.cebo.hp < 150 ? [[0, 0], [-20, 8]] : L.cebo.hp < 224 ? [[0, 0]] : []; barcoEn(g, humos[0].cebo, L.cebo.x, L.cebo.y, ES); letra(g, "Señuelo", L.cebo.x, L.cebo.y + 31, sel === "cebo" ? "#ffd27a" : "#cfe3ff", 11); }
+  if (L.cebo) { ceboEn(g, 0, L.cebo); letra(g, "Señuelo", L.cebo.x, L.cebo.y + 31, sel === "cebo" ? "#ffd27a" : "#cfe3ff", 11); }
   flota(g, 0, L.x, L.y); letra(g, "Tu flota", L.x, L.y + 76, sel === "grupo" ? "#ffd27a" : "#cfe3ff");
   // el enemigo: solo lo que sabes de él
   if (todo) {
     flota(g, 1, o.x, o.y); letra(g, "Flota enemiga", o.x, o.y + 76, "#ffb3a6");
-    if (o.cebo) { barcoEn(g, humos[1].cebo, o.cebo.x, o.cebo.y, ES); letra(g, "Su señuelo", o.cebo.x, o.cebo.y + 31, "#ffb3a6", 11); }
+    if (o.cebo) { ceboEn(g, 1, o.cebo); letra(g, "Su señuelo", o.cebo.x, o.cebo.y + 31, "#ffb3a6", 11); }
     for (const s of o.subs) if (s.vivo) { submarinoEn(g, 1, s, 1); letra(g, "Su submarino", s.x, s.y + 27, "#ffb3a6", 11); }
     if (o.sum) { sumiEn(g, 1, o.sum); letra(g, "Suministros", o.sum.x, o.sum.y - 20, "#ffb3a6", 10); }
     if (o.ala) { alaEn(g, 1, o.ala); letra(g, "Segundo grupo", o.ala.x, o.ala.y + 31, "#ffb3a6", 11); }
@@ -349,7 +382,7 @@ function dibuja() {
     const marcado = apuntado();
     for (const q of Object.values(L.con)) {
       const real = q.id === "grupo" ? o : o[q.id], claro = q.vivo && q.ve === 2 && q.tipo !== "?";
-      if (claro && real) { if (q.id === "grupo") flota(g, 1, real.x, real.y); else if (q.id === "sum") sumiEn(g, 1, real); else if (q.id === "ala") alaEn(g, 1, real); else barcoEn(g, humos[1].cebo, real.x, real.y, ES); }
+      if (claro && real) { if (q.id === "grupo") flota(g, 1, real.x, real.y); else if (q.id === "sum") sumiEn(g, 1, real); else if (q.id === "ala") alaEn(g, 1, real); else ceboEn(g, 1, real); }
       else {
         const u = q.vivo ? .16 + .08 * Math.sin(reloj * 4) : .1; g.fillStyle = `rgba(224,85,69,${u})`; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.fill();
         aro(g, q.x, q.y, q.r, q.vivo ? "#ff8a78" : "#ff8a7899", q.vivo ? [] : [6, 6], 2); letra(g, q.tipo === "?" ? "?" : q.tipo === "cebo" ? "×" : "!", q.x, q.y + 7, "#ffd9d2", 21);
@@ -365,6 +398,11 @@ function dibuja() {
     for (const [dx, dy] of [[0, 0], [-20, 15], [-20, -15]]) { g.save(); g.translate(v.x, v.y); g.rotate(v.rumbo); g.translate(dx, dy); g.rotate(Math.PI / 2); g.drawImage(im, -13, -13, 26, 26); g.restore(); }
   }
   for (const s of st.sucesos) if (s.clase === "torpedo") dibujaTorpedo(g, s);
+    else if (s.clase === "guardia" && T - s.t < 3.4 && (s.i === 0 || todo || Math.hypot(s.x - L.x, s.y - L.y) < 230)) { // los cazas de guardia salen a su encuentro
+      const B = st.L[s.i], im = img(FLOTAS[s.i][5]), lugar = (u) => curva([B.x, B.y], [s.x + 40, s.y - 60], [B.x, B.y], u), u = (T - s.t) / 3.4, [x, y] = lugar(u), [x1, y1] = lugar(Math.min(1, u + .02)); if (!im.complete) continue;
+      for (const l of [-13, 13]) { g.save(); g.translate(x, y); g.rotate(Math.atan2(y1 - y, x1 - x) + Math.PI / 2); g.drawImage(im, l - 12, -12, 24, 24); g.restore(); }
+      if (u < .35) aro(g, s.x, s.y, 14 + u * 60, `rgba(255,232,140,${.8 - u * 2.2})`);
+    }
   for (const s of st.salvas) if (!s.hecha || T - s.hecha < 2.5) misiles(g, s);
   if (marca && reloj - marca.t < .6) { const e = (reloj - marca.t) / .6; aro(g, marca.x, marca.y, 4 + e * 20, `rgba(255,255,255,${1 - e})`, [], 2); }
 }
@@ -385,13 +423,13 @@ function misiles(g, s) {
   const de = st.L[s.i], a = st.L[1 - s.i], L = yo();
   for (const m of s.misiles) {
     if (T < m.sale) continue;
-    m.o ||= s.aire || m.ala ? [m.ox, m.oy] : sitioEsc({ esc: de.esc, x: m.ox, y: m.oy }, m.k);
+    m.o ||= s.aire || m.ala ? [m.ox, m.oy] : sitioEsc({ esc: de.esc, x: m.ox, y: m.oy }, m.k, s.i);
     const tx = m.x ?? s.ax + (azar(m.k + 3) - .5) * 26, ty = m.y ?? s.ay + (azar(m.k + 8) - .5) * 18; m.ex = m.ex === undefined ? tx : m.ex + (tx - m.ex) * .12; m.ey = m.ey === undefined ? ty : m.ey + (ty - m.ey) * .12;
     const b = [m.ex, m.ey], dx = b[0] - m.o[0], dy = b[1] - m.o[1], cu = (azar(m.k + s.t) - .5) * .5, ctl = [m.o[0] + dx * .45 - dy * cu, m.o[1] + dy * .45 + dx * cu - 34];
     const q = (t) => curva(m.o, ctl, b, Math.max(0, Math.min(1, (t - m.sale) / (m.llega - m.sale)))), fin = m.hecho || m.llega, p = q(Math.min(T, fin));
     if (s.i && !st.fin && !m.v) { const d = Math.min(Math.hypot(p[0] - L.x, p[1] - L.y), L.cebo ? Math.hypot(p[0] - L.cebo.x, p[1] - L.cebo.y) : 1e9); if (d > 235 && T - m.sale > .9) continue; if (T - m.sale > .9) m.v = T; }
     cinta(g, q, Math.max(m.sale, m.v || 0), fin, 2, 5.5, .85, 14);
-    if (m.sam) { const t0 = m.llega - 1.1, tc = m.r === "sam" ? m.hecho || m.llega - .45 : m.llega - .5, h = q(tc), u = m.id === "ala" && a.ala ? [a.ala.x, a.ala.y - 5] : sitioEsc(a, m.k), z = (t) => { const e = Math.max(0, Math.min(1, (t - t0) / (tc - t0))); return curva(u, [u[0], Math.min(u[1], h[1]) - 30], h, e); }; cinta(g, z, t0, tc, .8, 3.4, .8, 9); if (T > t0 && T < tc) proyectil(g, "aim7", z, T, 11); }
+    if (m.sam) { const t0 = m.llega - 1.1, tc = m.r === "sam" ? m.hecho || m.llega - .45 : m.llega - .5, h = q(tc), u = m.id === "ala" && a.ala ? [a.ala.x, a.ala.y - 5] : sitioEsc(a, m.k, 1 - s.i), z = (t) => { const e = Math.max(0, Math.min(1, (t - t0) / (tc - t0))); return curva(u, [u[0], Math.min(u[1], h[1]) - 30], h, e); }; cinta(g, z, t0, tc, .8, 3.4, .8, 9); if (T > t0 && T < tc) proyectil(g, "aim7", z, T, 11); }
     if (T < fin) { proyectil(g, FLOTAS[s.i][4], q, T, 17); if (m.r === "canon" && T > m.llega - .7) { g.strokeStyle = "#ffe88c"; g.lineWidth = 1.3; for (let j = 0; j < 3; j++) { const e = (reloj * 5 + j / 3) % 1; g.beginPath(); g.moveTo(b[0] + (p[0] - b[0]) * e, b[1] + (p[1] - b[1]) * e); g.lineTo(b[0] + (p[0] - b[0]) * Math.min(1, e + .15), b[1] + (p[1] - b[1]) * Math.min(1, e + .15)); g.stroke(); } } }
     else estalla(g, m.r, ...q(fin), T - fin);
   }
@@ -414,7 +452,7 @@ const VIDEOS = {
   pinza: { txt: ["La flota se parte en dos", "Cada mitad se coloca a un lado", "Disparan a la vez desde los dos"], v: [mio([[0, 50, 76], [4.5, 92, 34], [9, 92, 34]], 2), uno([[0, 66, 96], [4.5, 110, 116], [9, 110, 116]]), suyo([[0, 236, 78], [9, 230, 78]]), tiro(5, [98, 34], [230, 74], 1.9, 5), tiro(5, [114, 114], [230, 80], 1.9, 5)] },
   manada: { txt: ["Dejas un destructor por otro submarino", "Los dos cazan en silencio", "Atacan juntos, por dos lados"], v: [mio([[0, 46, 76], [9, 50, 76]], 2), suyo([[0, 236, 76], [9, 232, 76]]), sub([[0, 84, 48], [6, 194, 34], [9, 194, 34]]), sub([[0, 84, 108], [6, 192, 114], [9, 192, 114]]), torp(6.3, [194, 34], [228, 70]), torp(6.5, [192, 114], [228, 82])] },
   retirada: { txt: ["Disparas y te das la vuelta", "Creen que huyes y te persiguen", "Pasan por encima de tu submarino"], v: [mio([[0, 128, 62], [2.4, 134, 62], [6.5, 46, 72], [9, 44, 72]]), tiro(1, [138, 60], [240, 74], 1.5, 4, "agua"), suyo([[0, 250, 76], [3, 246, 76], [7.4, 150, 76], [9, 144, 76]]), sub([[0, 128, 112], [9, 128, 112]]), torp(7.3, [128, 112], [148, 80])] },
-  bloqueo: { txt: ["Su barco de suministros va detrás", "Tu submarino da un rodeo y lo hunde", "Sin él, no recargan misiles"], v: [mio([[0, 46, 70], [9, 48, 70]]), suyo([[0, 192, 60], [9, 188, 60]], 2), sumi([[0, 260, 88], [9, 258, 88]], 7), sub([[0, 78, 112], [5.6, 216, 114], [9, 210, 114]]), torp(6, [216, 114], [256, 90])] },
+  bloqueo: { txt: ["Su barco de suministros va detrás", "Tu submarino da un rodeo y lo hunde", "Sin él, recargan mucho más lento"], v: [mio([[0, 46, 70], [9, 48, 70]]), suyo([[0, 192, 60], [9, 188, 60]], 2), sumi([[0, 260, 88], [9, 258, 88]], 7), sub([[0, 78, 112], [5.6, 216, 114], [9, 210, 114]]), torp(6, [216, 114], [256, 90])] },
 };
 function guionPropio(o) { // "A tu gusto" se cuenta solo, con lo que hayas elegido
   const finge = o.mov === "finge", dos = o.manada, n = 3 - (dos ? 1 : 0) - (o.flota === "junta" ? 0 : 1), v = [], h = [[0, 238, 72], [9, finge ? 172 : 228, 72]];
@@ -434,23 +472,24 @@ function guionPropio(o) { // "A tu gusto" se cuenta solo, con lo que hayas elegi
     { junta: "Tu flota va junta", cebo: "Un destructor hace de señuelo", pinza: "Partes la flota en dos" }[o.flota] + (o.aire === "ataque" ? " y atacan los F/A-18" : ""),
     S1[o.sub][dos ? 1 : 0]] };
 }
-let videoDe = "", videoT0 = 0;
+let videoDe = "", videoT0 = 0, guion;
 function pintaVideo() {
   const c = $("video"); if (!c || enMarcha) return;
-  const id = PLANES[plan] ? plan : JSON.stringify({ ...propio(), nombre: "" }); if (id !== videoDe) { videoDe = id; videoT0 = reloj; }
-  const V = VIDEOS[plan] || guionPropio(propio()), t = calma ? 6 : (reloj - videoT0) % (DUR + .8), g = c.getContext("2d"), e = c.width / VW, antesT = T; T = t;
+  const id = PLANES[plan] ? plan : JSON.stringify({ ...propio(), nombre: "" }); if (id !== videoDe) { videoDe = id; videoT0 = reloj; guion = VIDEOS[plan] || guionPropio(propio()); }
+  const V = guion, t = calma ? 6 : (reloj - videoT0) % (DUR + .8), g = c.getContext("2d"), e = c.width / VW, antesT = T; T = t;
   g.setTransform(e, 0, 0, e, 0, 0); const f = g.createLinearGradient(0, 0, 0, VH); f.addColorStop(0, "#3a73a0"); f.addColorStop(1, "#234e72"); g.fillStyle = f; g.fillRect(0, 0, VW, VH);
   g.strokeStyle = "#d6eaf822"; g.lineWidth = .8; for (let j = 0; j < 40; j++) { const x = (azar(j) * VW - t * 2 + VW) % VW, y = azar(j + 90) * VH; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 5, y - 2, x + 10, y); g.stroke(); }
   for (const a of V.v) if (a.q === "onda" && t > a.t && t < a.f) { const [x, y] = lleva(a.p, t); for (let j = 0; j < 3; j++) { const u = (t * .45 + j / 3) % 1; aro(g, x, y, u * a.r, `rgba(${a.col},${.55 * (1 - u)})`, [], 1.5); } }
   const dan = (i, x, y) => V.v.some((s) => s.a && Math.hypot(s.a[0] - x, s.a[1] - y) < 26 && (s.q === "torp" ? i === 1 && t > s.t + 1 : s.r === "da" && s.i !== i && t > s.t + s.T));
   for (const a of V.v) {
     if (a.q === "flota") {
-      const [x, y] = lleva(a.p, t), b = [[{ t: FLOTAS[a.i][0], cv: true, hp: 1, fuegos: dan(a.i, x, y) ? [[0, 0], [-34, 14]] : [] }, 0, 0], ...SITIOS.slice(0, a.n).map((s) => [{ t: FLOTAS[a.i][1], hp: 1 }, s.x * 62, s.y * 58])].sort((p, q) => p[2] - q[2]);
-      for (const [n, dx, dy] of b) barcoEn(g, n, x + dx, y + dy, .25);
+      const [x, y] = lleva(a.p, t), l = a.i ? -1 : 1;
+      a.b ||= [{ t: FLOTAS[a.i][0], i: a.i, cv: true, hp: 1, x: 0, y: 0 }, ...SITIOS.slice(0, a.n).map((s) => ({ t: FLOTAS[a.i][1], i: a.i, hp: 1, x: s.x * 62 * l, y: s.y * 58 }))].sort((p, q) => p.y - q.y);
+      for (const n of a.b) { if (n.cv) n.fuegos = dan(a.i, x, y) ? [[0, 0], [-34, 14]] : []; barcoEn(g, n, x + n.x, y + n.y, .25); }
     }
-    if (a.q === "uno") { const [x, y] = lleva(a.p, t); barcoEn(g, { t: FLOTAS[a.i][1], hp: 1, fuegos: dan(a.i, x, y) ? [[0, 0]] : [] }, x, y, .28); if (a.txt) letra(g, a.txt, x, y - 14, "#ffd27a", 9.5, 1); }
-    if (a.q === "sub") { const [x, y] = lleva(a.p, t); submarinoEn(g, a.i, { x, y }, .92, 32); }
-    if (a.q === "sumi") { const [x, y] = lleva(a.p, t), h = Math.max(0, (t - a.f) / 1.6), im = img("ori-2-suministro"); if (h < 1 && im.complete) { g.save(); g.translate(x, y + h * 6); g.rotate(h * .4); g.globalAlpha = 1 - h; g.drawImage(im, -18, -18, 36, 36); g.restore(); if (h) pon(g, FUEGO, x, y, 13, 1 - h); } }
+    if (a.q === "uno") { const [x, y] = lleva(a.p, t); a.b ||= { t: FLOTAS[a.i][1], i: a.i, hp: 1 }; a.b.fuegos = dan(a.i, x, y) ? [[0, 0]] : []; barcoEn(g, a.b, x, y, .28); if (a.txt) letra(g, a.txt, x, y - 14, "#ffd27a", 9.5, 1); }
+    if (a.q === "sub") { const [x, y] = lleva(a.p, t); a.b ||= { t: FLOTAS[a.i][2], i: a.i, hp: 1, z: 128, alfa: .92 }; barcoEn(g, a.b, x, y, .25); }
+    if (a.q === "sumi") { const [x, y] = lleva(a.p, t), h = Math.max(0, (t - a.f) / 1.6); a.b ||= { t: "ori-2-suministro", i: 1, hp: 1, z: 144 }; if (h < 1) { a.b.alfa = 1 - h; barcoEn(g, a.b, x, y + h * 6, .25); if (h) pon(g, FUEGO, x, y, 13, 1 - h); } }
     if (a.q === "avion" && t > a.p[0][0] && t < a.p.at(-1)[0]) { const [x, y] = lleva(a.p, t), [x1, y1] = lleva(a.p, t + .05), im = img(FLOTAS[a.i][5]); if (im.complete) { g.save(); g.translate(x, y); g.rotate(Math.atan2(y1 - y, x1 - x) + Math.PI / 2); g.drawImage(im, -10, -10, 20, 20); g.restore(); } }
   }
   for (const a of V.v) {
@@ -493,10 +532,11 @@ function editor() {
 let antes = performance.now(), acum = 0;
 function cuadro(ahora) {
   const dt = Math.min(.1, (ahora - antes) / 1000); antes = ahora; reloj += dt;
-  if (enMarcha && !pausa) { const f = st.fin; paso(st, dt * .7); if (yo().cebo) yo().hubo = true; for (; visto < st.sucesos.length; visto++) if (!f) cuenta(st.sucesos[visto]); if (!f && st.fin) $("ficha").scrollTop = 0; }
+  if (enMarcha && !pausa) { const f = st.fin; paso(st, dt); if (yo().cebo) yo().hubo = true; for (; visto < st.sucesos.length; visto++) if (!f) cuenta(st.sucesos[visto]); if (!f && st.fin) $("ficha").scrollTop = 0; }
   if (reloj > tv) $("voz").style.opacity = 0;
   $("pausado").hidden = !(pausa && enMarcha && !st.fin);
-  if (reloj - acum > .2) { acum = reloj; pinta(); }
+  if (enMarcha) cargas();
+  if (reloj - acum > .2 && !apretado) { acum = reloj; pinta(); }
   dibuja(); pintaVideo(); requestAnimationFrame(cuadro);
 }
 FLOTAS.flatMap((f) => [0, 1, 2, 3, 5].map((j) => f[j])).concat("occ-2-suministro", "ori-2-suministro").forEach(img); ["harpoon", "kh31p", "aim7"].forEach(misil);
