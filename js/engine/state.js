@@ -536,6 +536,12 @@ export function hpFrac(u) {
   return m > 0 ? Math.max(0, Math.min(1, u.hp / m)) : 0;
 }
 
+// Cubierta dañada: un portaviones por debajo de media vida sigue a flote, pero no
+// lanza, no recoge y no rearma aviones hasta que lo reparan en puerto.
+export function cubiertaRota(u) {
+  return unitDef(u?.type)?.category === "portaviones" && hpFrac(u) * 100 < C.DECK_MIN_HP;
+}
+
 // Migración de guardados anteriores al HP por unidad.
 //
 // Hasta esta versión TODA unidad tenía 100 HP máximos, así que el `hp` guardado

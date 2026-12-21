@@ -216,6 +216,19 @@ export function numerarFormaciones(state) {
   }
 }
 
+// Formación cerrada (de serie) o abierta (docs/NAVAL.md §Batalla). Cerrada, las
+// escoltas tapan al portaviones; abierta, ven y oyen más lejos.
+export function anilloAbierto(state, u) {
+  return !!(u?.formation && state.formaciones?.[u.formation]?.abierto);
+}
+
+export function setAnillo(state, fid, abierto) {
+  if (formationMembers(state, fid).length < 2) return false;
+  if (abierto) metaDe(state, fid).abierto = true;
+  else if (state.formaciones?.[fid]) delete state.formaciones[fid].abierto;
+  return true;
+}
+
 // El nombre que le ha puesto el jugador, o null si no le ha puesto ninguno.
 export function nombrePropio(state, fid) {
   return state.formaciones?.[fid]?.nombre || null;

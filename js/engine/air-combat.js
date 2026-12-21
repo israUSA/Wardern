@@ -5,13 +5,15 @@
 // PROVINCIA con munición infinita y cooldown; este gasta misiles de una carga
 // finita y apunta a una unidad. Los vuelos se meten en el MISMO `state.missiles`
 // (marcados con `air: true`) para que el render y el tick de vuelo sean únicos.
-import { S, unitDef, controller, atWar, distKm, log, visibleProvinces, hpFrac, maxHp, intelFor, combatDef, unitGeoPos, isNaval, soloMira } from "./state.js";
+import { S, unitDef, controller, atWar, distKm, log, visibleProvinces, hpFrac, maxHp, intelFor, combatDef, unitGeoPos, isNaval, soloMira, cubiertaRota } from "./state.js";
 import { vetLevel } from "./combat.js";
 import { canAfford, pay } from "./economy.js";
 import { misilesDef, misilesDe, quedan } from "./ship-missiles.js";
-import { radaresNavales, seVe, avisarDisparo, esOjoNaval } from "./sensors.js";
+import { radaresNavales, seVe, avisarDisparo, esOjoNaval, cubreAire } from "./sensors.js";
 import { carrierBerths, orderPatrol, orderBoard, airRangeInfo } from "./movement.js";
+import { golpeNaval, anotarGolpe } from "./naval-battle.js";
 import * as C from "../data/constants.js";
+import { VENTANA_MIN, GUARDIA_KM, GUARDIA_TIROS } from "../data/batalla-naval-data.js";
 import {
   AIR_WEAPONS, AIR_LOADOUTS, AIR_CARGAS, MISIONES, GROUND_EVASION, SAM_RANGE_KM, SAM_PK, SAM_DAMAGE,
   PK_RANGE_CURVE, PK_VET_BONUS, REARM_MIN_AEROBASE, AIR_RANGE_SCALE,
@@ -352,7 +354,9 @@ export function weaponCanTarget(w, target) {
 
 // ---------- Disparo ----------
 
-export function fireAirWeapon(state, unitId, weaponId, targetUnitId) {
+// `opts` (salva conjunta y andanadas): `callado` sin avisos sueltos, `salva` su marca y
+// `sinRespuesta` para que al escuadrón le contesten una vez, no una por misil.
+export function fireAirWeapon(state, unitId, weaponId, targetUnitId, opts = {}) {
   const u = state.units.find((x) => x.id === unitId && !x.dead);
   const w = AIR_WEAPONS[weaponId];
   if (!u || !w) return { ok: false, msg: "Arma no disponible" };
@@ -401,28 +405,69 @@ export function fireAirWeapon(state, unitId, weaponId, targetUnitId) {
   // El misil ya está en el raíl: disparar es gratis, lo que cuesta es REPONERLO
   ammo[weaponId] = (ammo[weaponId] || 0) - 1;
 
+  // Los cazas de guardia de la flota cortan el paso antes de que lance
+  if (w.antibuque && isNaval(t.type)) {
+    const corta = cortarElPaso(state, u, t);
+    if (corta) return { ok: true, cortado: true, msg: `${unitDef(corta.type)?.name} enemigos cortan el paso: el ${w.nombre} se pierde` };
+  }
+
   const pk = pkFor(w, u, t, km);
   const minutes = Math.max(0.2, (km / w.velocidadKmH) * 60);
   if (!state.missiles) state.missiles = [];
   state.missiles.push({
     id: `air-${state.time.toFixed(3)}-${Math.random().toString(36).slice(2, 6)}`,
     air: true, weaponId, owner: u.owner, shooterId: u.id, targetUnitId: t.id,
-    fromId: u.pos, toId: t.pos, pk, minutesLeft: minutes, total: minutes,
+    fromId: u.pos, toId: t.pos, pk, minutesLeft: minutes, total: minutes, salva: opts.salva,
   });
 
   const tn = unitDef(t.type)?.name || t.type;
   // Contra un barco, el aviso es el mismo que con los misiles de otro barco
-  const aviso = isNaval(t.type) ? avisarDisparo(state, u, t.pos, [t.owner], w.nombre, 1, minutes) : null;
+  const aviso = isNaval(t.type) ? avisarDisparo(state, u, t.pos, [t.owner], w.nombre, 1, minutes, opts.callado) : null;
   if (aviso && !aviso.visto) state.missiles[state.missiles.length - 1].oculto = true;
-  if (!aviso) log(state, `${S.countries[u.owner].name} lanza ${w.nombre} contra ${tn}`, "war");
+  if (!aviso && !opts.callado) log(state, `${S.countries[u.owner].name} lanza ${w.nombre} contra ${tn}`, "war");
 
   // Suprimir defensas antes de atacar tierra no es opcional: la batería responde
-  const sam = w.tipo === "as" ? samReaction(state, u) : null;
+  const sam = w.tipo === "as" && !opts.sinRespuesta ? samReaction(state, u) : null;
 
   return {
     ok: true,
     msg: `${w.nombre} en vuelo: ${Math.round(km)} km · ${Math.round(pk * 100)}% de impacto${sam ? ` · ${sam}` : ""}`,
   };
+}
+
+// Cazas de guardia (docs/NAVAL.md §Batalla): los que están a bordo o patrullando cerca
+// de la flota, cargados solo de aire-aire y con el fuego AIRE en automático, salen al paso del
+// avión que ataca. Un tiro por misil enemigo, y pocos por ventana: también se saturan.
+// Devuelve el escuadrón que lo ha parado, o null.
+function cortarElPaso(state, u, t) {
+  const alli = S.provinces.get(t.pos);
+  for (const d of state.units) {
+    if (d.dead || d.owner !== t.owner || d.edgeLeft || unitDef(d.type)?.category !== "caza" || !roeOf(d).aire) continue;
+    const nave = d.embarked ? state.units.find((x) => x.id === d.embarked && !x.dead) : null;
+    if (d.embarked ? !nave || !CARRIER_CAPACITY[nave.type] || cubiertaRota(nave) : d.task?.kind !== "patrol" && state.provinces[d.pos]) continue;
+    if (tacticalKm(S.provinces.get((nave || d).pos), alli) > GUARDIA_KM) continue;
+    const now = state.time || 0;
+    if (!d.guardia || now < d.guardia.t || now - d.guardia.t >= VENTANA_MIN) d.guardia = { t: now, n: 0 };
+    if (d.guardia.n >= GUARDIA_TIROS) continue;
+    // Cargado de antibuque va pesado y a otra cosa: la guardia es de los reservados
+    if (Object.keys(unitArmas(d)).some((id) => AIR_WEAPONS[id]?.antibuque)) continue;
+    const ammo = ensureAmmo(d);
+    const w = Object.keys(unitArmas(d)).map((id) => AIR_WEAPONS[id])
+      .filter((x) => x?.tipo === "aa" && ammo[x.id] > 0).sort((a, b) => b.pk - a.pk)[0];
+    if (!w) continue;
+    d.guardia.n++;
+    ammo[w.id]--;
+    if (Math.random() >= w.pk * (1 - targetEvasion(u)) * (1 - rcsOf(u) / 2) * hpFrac(d)) return null;
+    u.hp -= w.danio;
+    const quien = `${unitDef(d.type)?.name} de ${S.countries[d.owner].name}`;
+    if (u.hp <= 0) {
+      u.dead = true;
+      state.stats.lost[u.owner] = (state.stats.lost[u.owner] || 0) + 1;
+      log(state, `${unitDef(u.type)?.name} DERRIBADO al atacar la flota por ${quien}`, "war");
+    } else log(state, `${quien} cortan el paso a ${unitDef(u.type)?.name} (−${w.danio} HP)`, "war");
+    return d;
+  }
+  return null;
 }
 
 // Defensa antiaérea de un buque, o null si no la tiene (submarinos) o no es nave.
@@ -484,6 +529,7 @@ function samReaction(state, shooter) {
       if (!aa || !quedan(e, "sam")) continue; // sin misiles en las celdas no hay escudo
       R = aa.km * AIR_RANGE_SCALE;
       pk = navalAAPk(e, shooter);
+      if (e.radarOff && !cubreAire(state, e.owner, e.pos)) pk /= 2; // sin radar se entera tarde
       dmg = NAVAL_AA_DAMAGE;
     }
     if (!pk || tacticalKm(from, p) > R) continue;
@@ -515,11 +561,16 @@ function samReaction(state, shooter) {
 // ---------- Impacto ----------
 
 // La llama js/engine/missiles.js cuando expira el vuelo de un misil `air`.
-export function resolveAirImpact(state, m) {
+export function resolveAirImpact(state, m, partes = null) {
   const w = AIR_WEAPONS[m.weaponId];
   const t = state.units.find((x) => x.id === m.targetUnitId && !x.dead);
   if (!w) return;
-  if (!t) return; // el blanco murió antes: el misil se pierde sin ruido
+  if (!t) { // el blanco murió antes: el misil se pierde sin ruido, salvo el antibuque, que busca otro barco
+    if (w.antibuque && partes) {
+      anotarGolpe(partes, m, m.toId, golpeNaval(state, { owner: m.owner, pid: m.toId, w, danio: w.danio, pk: m.pk }));
+    }
+    return;
+  }
 
   // El enganche se revalida al llegar: si hubo paz o el blanco se salió de la
   // envolvente huyendo, el misil llega sin energía y falla.
@@ -531,6 +582,13 @@ export function resolveAirImpact(state, m) {
   const tn = unitDef(t.type)?.name || t.type;
   if (from && at && distKm([from.cx, from.cy], at) > effRange(w) * 1.15) {
     log(state, `${w.nombre} pierde el enganche: ${tn} salió de la envolvente`, "war");
+    return;
+  }
+
+  // Antibuque: escudo del grupo, escoltas que se cruzan y cañones (golpeNaval)
+  if (w.antibuque) {
+    const golpe = golpeNaval(state, { owner: m.owner, pid: t.pos, w, danio: w.danio, pk: m.pk, blanco: t });
+    if (partes) anotarGolpe(partes, m, t.pos, golpe);
     return;
   }
 
@@ -570,6 +628,7 @@ export function rearmBlocker(state, u) {
   if (u.embarked) {
     const nave = state.units.find((x) => x.id === u.embarked && !x.dead);
     if (nave && CARRIER_CAPACITY[nave.type]) {
+      if (cubiertaRota(nave)) return "Cubierta dañada: el portaviones tiene que reparar en puerto";
       return nave.edgeLeft ? "El portaviones está navegando: no hay ciclo de vuelo" : null;
     }
     return "Embarcada en un transporte, no en un portaviones";
@@ -762,6 +821,7 @@ export function landOnCarrier(state, aircraftId, carrierId) {
     return { ok: false, msg: `${unitDef(u.type)?.name} no está preparado para cubierta (sin gancho ni alas plegables)` };
   }
   if (u.embarked) return { ok: false, msg: "Ya está embarcada" };
+  if (cubiertaRota(c)) return { ok: false, msg: "Cubierta dañada: hay que repararla en puerto" };
   if (u.edgeLeft || c.edgeLeft) return { ok: false, msg: "Avión y portaviones deben estar detenidos" };
   if (u.pos !== c.pos) return { ok: false, msg: "El avión debe volar hasta el sector del portaviones" };
   // La cubierta se mide en AERONAVES: un destacamento de drones entra donde ya no
@@ -787,6 +847,7 @@ export function launchFromCarrier(state, aircraftId) {
   if (!u || !u.embarked) return { ok: false, msg: "No está embarcada" };
   const c = state.units.find((x) => x.id === u.embarked && !x.dead);
   if (!c || !CARRIER_CAPACITY[c.type]) return { ok: false, msg: "No está en un portaviones" };
+  if (cubiertaRota(c)) return { ok: false, msg: "Cubierta dañada: hay que repararla en puerto" };
   if (c.edgeLeft) return { ok: false, msg: "El portaviones navega: no hay ciclo de vuelo" };
   u.embarked = null;
   u.pos = c.pos;
@@ -1017,18 +1078,21 @@ export const ROE_DEFECTO = { aire: true, tierra: false };
 const ROE_ASW = { aire: false, tierra: true };
 export const roeOf = (u) => u.roe || (AIR_LOADOUTS[u.type]?.asw ? ROE_ASW : ROE_DEFECTO);
 
-// Helicópteros antisubmarinos a bordo: se turnan alrededor del portaviones y atacan
-// lo que oigan sin que haya que despegarlos uno a uno. Al ritmo del turno de IA y
-// para todos los países, igual que el resto del fuego automático.
-export function guardiaAntisubmarina(state) {
+// Los que trabajan desde la cubierta sin que haya que despegarlos uno a uno: el
+// helicóptero antisubmarino ataca lo que oiga y los cazas, a los aviones enemigos que
+// se acerquen. Al ritmo del turno de IA y para todos los países, igual que el resto
+// del fuego automático.
+export function guardiaDeCubierta(state) {
   for (const u of state.units) {
-    if (u.dead || !u.embarked || !AIR_LOADOUTS[u.type]?.asw || !roeOf(u).tierra) continue;
+    if (u.dead || !u.embarked) continue;
+    const asw = AIR_LOADOUTS[u.type]?.asw;
+    if (asw ? !roeOf(u).tierra : unitDef(u.type)?.category !== "caza" || !roeOf(u).aire) continue;
     const buque = state.units.find((x) => x.id === u.embarked && !x.dead);
-    if (!buque) continue;
+    if (!buque || !CARRIER_CAPACITY[buque.type] || cubiertaRota(buque)) continue;
     const casa = u.embarked;
     u.pos = buque.pos; // embarcado viaja con el buque, y el tiro se mide desde ahí
     u.embarked = null;
-    autoEngage(state, u, roeOf(u));
+    autoEngage(state, u, asw ? roeOf(u) : { aire: true, tierra: false });
     if (!u.dead) u.embarked = casa;
   }
 }
@@ -1064,6 +1128,12 @@ export function autoEngage(state, u, roe = { aire: true, tierra: true }) {
     const disparo = suelo.length ? mejorDisparo(state, u, ammo, suelo, "as") : null;
     if (disparo) {
       fireAirWeapon(state, u.id, disparo.weaponId, disparo.targetId);
+      // Contra barcos se suelta la andanada entera: de uno en uno los paran todos
+      if (AIR_WEAPONS[disparo.weaponId].antibuque) {
+        while (!u.dead && ammo[disparo.weaponId] > 0) {
+          if (!fireAirWeapon(state, u.id, disparo.weaponId, disparo.targetId, { callado: true, sinRespuesta: true }).ok) break;
+        }
+      }
       return true;
     }
   }

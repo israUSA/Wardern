@@ -36,11 +36,12 @@ export const MISSILES = {
     para: "Atacar tierra desde muy lejos",
     ayuda: "Misil de crucero: un avioncito sin piloto que vuela bajo cientos de kilómetros y se estrella contra su blanco.",
   },
+  // Antibuque: `danio` es POR MISIL y contra UN barco (golpeNaval), no por salva.
   harpoon: {
     id: "harpoon", nombre: "Antibuque (Harpoon / Kh-35)", modo: "golpe", tierRequerido: 3,
     nombrePorDoctrina: { occidental: "RGM-84 Harpoon", oriental: "Kh-35 Uran" },
     plataformaIds: [],
-    rangoKm: 450, danio: 25, cooldownH: 12, velocidadKmH: 900,
+    rangoKm: 450, danio: 35, cooldownH: 12, velocidadKmH: 900,
     salva: 4, costeUd: { money: 2000, fuel: 250 }, etiqueta: "🚀 Barcos",
     objetivos: "celda-mar", contra: "superficie", probEdificio: 0,
     para: "Hundir barcos",
@@ -48,7 +49,7 @@ export const MISSILES = {
   },
   nsm: {
     id: "nsm", nombre: "NSM", modo: "golpe", tierRequerido: 3, plataformaIds: [],
-    rangoKm: 350, danio: 25, cooldownH: 12, velocidadKmH: 900, evasion: 0.25,
+    rangoKm: 350, danio: 35, cooldownH: 12, velocidadKmH: 900, evasion: 0.25,
     salva: 4, costeUd: { money: 2200, fuel: 200 }, etiqueta: "🚀 Barcos",
     objetivos: "celda-mar", contra: "superficie", probEdificio: 0,
     para: "Hundir barcos",
@@ -56,7 +57,7 @@ export const MISSILES = {
   },
   kalibrAb: {
     id: "kalibrAb", nombre: "3M-54 Kalibr antibuque", modo: "golpe", tierRequerido: 3, plataformaIds: [],
-    rangoKm: 450, danio: 25, cooldownH: 12, velocidadKmH: 900, evasion: 0.25,
+    rangoKm: 450, danio: 35, cooldownH: 12, velocidadKmH: 900, evasion: 0.25,
     salva: 4, costeUd: { money: 2500, fuel: 250 }, etiqueta: "🚀 Barcos",
     objetivos: "celda-mar", contra: "superficie", probEdificio: 0,
     para: "Hundir barcos",
@@ -146,10 +147,11 @@ export const CELDAS_PRESETS = {
 // Horas para llenar un barco ENTERO según dónde esté.
 export const RECARGA_H = { puerto: 6, parado: 18, navegando: 36 };
 
-// Escudo antiaéreo contra misiles: a cuántos de una misma salva dispara cada barco
-// y con qué probabilidad derriba cada uno.
-export const SAM_CANALES = 2;
-export const SAM_PK_MISIL = 0.6;
+// Escudo antiaéreo contra misiles: a cuántos dispara cada barco en cada ventana de
+// VENTANA_MIN minutos, vengan de quien vengan, y con qué probabilidad los derriba.
+export const SAM_CANALES = 3;
+export const SAM_POR_MISIL = 2; // no hay tiempo para más de dos tiros al mismo misil
+export const SAM_PK_MISIL = 0.5;
 
 // Radio de visión de los drones de reconocimiento por tier (km).
 //

@@ -219,26 +219,28 @@ Kh-35 del Udaloy modernizado y las 48 del 22350M, que nunca se ha terminado.
 | Misil | Alcance | Salva | Daño | Espera | Reponer uno | Contra |
 |---|---|---|---|---|---|---|
 | Tomahawk / 3M-14 | 1.200 km (t3 1.500) | 4 | 15 (t3 19) | 18 h | 3.000 $ | tierra |
-| Harpoon / Kh-35 | 450 km | 4 | 25 | 12 h | 2.000 $ | barcos |
-| NSM | 350 km | 4 | 25 | 12 h | 2.200 $ | barcos; evasión 25 % |
-| 3M-54 Kalibr | 450 km | 4 | 25 | 12 h | 2.500 $ | barcos; evasión 25 % |
+| Harpoon / Kh-35 | 450 km | 4 | 35 por misil | 12 h | 2.000 $ | barcos |
+| NSM | 350 km | 4 | 35 por misil | 12 h | 2.200 $ | barcos; evasión 25 % |
+| 3M-54 Kalibr | 450 km | 4 | 35 por misil | 12 h | 2.500 $ | barcos; evasión 25 % |
 | ASROC | 150 km | 2 | 40 | 6 h | 1.200 $ | submarinos |
 | 91R Kalibr | 300 km | 2 | 40 | 8 h | 1.800 $ | submarinos |
 | SM-2, Kinzhal, S-300F, Redut | — | — | — | — | 600 $ | aviones y misiles |
 
-- **Se dispara por salvas.** Una incompleta pega en proporción.
+- **Se dispara por salvas.** Una incompleta pega en proporción. Cada antibuque va contra **un**
+  barco y sigue a la flota si se mueve ([NAVAL.md §Batalla](NAVAL.md)).
 - **Se paga al reponer, no al disparar**, como los aviones. La salva cuesta lo de siempre.
 - El antibuque ya **no toca submarinos** ni aviones: va a lo que asoma del agua.
 
 ### Los antiaéreos se gastan solos
 
-- **Contra una salva antibuque** (`escudoNaval`): cada barco de la celda dispara a dos
-  misiles como mucho (`SAM_CANALES`) y derriba el 60 % (`SAM_PK_MISIL`), menos la
-  evasión. Un barco solo para 1,2 de 4: hacen falta varios para cerrar el paso.
+- **Contra una salva antibuque** (`escudoNaval`): cada barco de la celda dispara a tres
+  misiles como mucho (`SAM_CANALES`) **cada 30 minutos**, vengan de quien vengan, con
+  un 50 % de acierto (`SAM_PK_MISIL`) menos la evasión, y dos tiros por misil a lo sumo.
+  Un barco solo para 1,5 de 4: hacen falta varios para cerrar el paso.
 - **Contra un avión que ataca** (`samReaction`): cada respuesta gasta uno.
 - Sin misiles no hay respuesta ni escudo. El CIWS sigue aparte y no se gasta.
-- Los misiles que lanzan los **aviones** solo se topan con el CIWS, como antes.
-- El combate en la misma celda (`tickCombat`) **no gasta misiles**: es la fase 4.
+- Los antibuque que lanzan los **aviones** pasan por el mismo escudo que los de barco.
+- El combate en la misma celda (`tickCombat`) no gasta misiles.
 
 ### Recargar
 

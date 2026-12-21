@@ -1,9 +1,9 @@
 # Grupo de portaviones y combate naval: diseño acordado
 
-> **Estado: fases 1, 2 y 3 hechas** (v1.31 a v1.35). Falta la 4.
+> **Estado: las cuatro fases hechas** (v1.31 a v1.37).
 > Maqueta que se puede tocar: `tools/maqueta-grupo.html` (con el servidor en marcha,
 > `http://localhost:8099/tools/maqueta-grupo.html`). Sus precios y tiempos son provisionales.
-> **Siguiente paso: la fase 4.**
+> Las reglas de batalla, tal como quedaron: [NAVAL.md §Batalla](NAVAL.md).
 
 ## Lo que pidió el usuario
 

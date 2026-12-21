@@ -11,6 +11,8 @@ import {
   RADAR_SUPERFICIE, RADAR_IDENTIFICA, RADAR_AEREO, SONAR, ESCUCHA_SUBMARINO,
   RUIDO_SUBMARINO, RUIDO_QUIETO, OJOS_AEREOS, DELATADO_H,
 } from "../data/sensors-data.js";
+import { RADAR_DELATA, ABIERTA_SENSORES } from "../data/batalla-naval-data.js";
+import { anilloAbierto } from "./formations.js";
 
 const porTier = (tabla, T) => tabla?.[T.tier ?? 1] || 0;
 
@@ -40,6 +42,23 @@ export function sensoresDe(type) {
     aereo: Math.round(aereo * AIR_RANGE_SCALE),
     sonar: ojo?.sonar || porTier(SONAR[T.category], T),
   };
+}
+
+// ¿Lleva radar que apagar? Solo los barcos de superficie: el submarino escucha.
+export function llevaRadar(type) {
+  return isNaval(type) && !!RADAR_SUPERFICIE[unitDef(type)?.category];
+}
+
+// Lo mismo para ESTA ficha: con el radar apagado no busca, y en formación abierta
+// llega más lejos (docs/NAVAL.md §Batalla).
+export function sensoresDeFicha(state, u) {
+  let s = sensoresDe(u.type);
+  if (!s || !isNaval(u.type)) return s;
+  if (anilloAbierto(state, u)) {
+    const k = (n) => Math.round(n * ABIERTA_SENSORES);
+    s = { ...s, superficie: k(s.superficie), identifica: k(s.identifica), sonar: k(s.sonar) };
+  }
+  return u.radarOff && llevaRadar(u.type) ? { ...s, superficie: 0, identifica: 0, aereo: 0 } : s;
 }
 
 // Cuánto se oye a ese submarino ahora mismo, de 0 a 1
@@ -98,13 +117,15 @@ export function verElMar(state, iso, strong, weak) {
   const sonares = [];
   const presentes = new Set(); // celdas con barco o tropa propia: ahí se pelea, se ve todo
   const hechos = new Set();
+  const oyentes = new Set(); // desde dónde se escuchan los radares enemigos
   for (const u of porId.values()) {
     if (u.owner !== iso) continue;
     if (!u.embarked && !unitDef(u.type)?.air) presentes.add(u.pos);
-    const s = sensoresDe(u.type);
+    const s = sensoresDeFicha(state, u);
     if (!s) continue;
     const pid = celdaDe(u, porId);
     if (!pid) continue;
+    oyentes.add(pid);
     if (s.sonar) sonares.push([pid, s.sonar]);
     const k = pid + "|" + s.superficie; // ocho fragatas juntas ven lo mismo que una
     if (!s.superficie || hechos.has(k)) continue;
@@ -118,6 +139,11 @@ export function verElMar(state, iso, strong, weak) {
     // Delatado al disparar: su celda sale en el mapa del que recibió el misil
     const delatado = x.delata && x.delata.hasta > state.time && x.delata.a.includes(iso);
     if (delatado) weak.add(x.pos);
+    // Un radar encendido se oye más lejos de lo que él ve
+    if (!x.radarOff && !x.embarked && oyentes.size && !weak.has(x.pos) && !strong.has(x.pos) && llevaRadar(x.type)) {
+      const km = sensoresDeFicha(state, x).superficie * RADAR_DELATA;
+      for (const pid of oyentes) if (kmEntre(pid, x.pos) <= km) { weak.add(x.pos); break; }
+    }
     if (!esSubmarino(x.type)) continue;
     const celda = celdaDe(x, porId);
     const ruido = ruidoDe(x);
@@ -144,7 +170,7 @@ export function radaresNavales(state, iso) {
   const out = [];
   for (const u of state.units) {
     if (u.dead || u.owner !== iso) continue;
-    const km = sensoresDe(u.type)?.aereo;
+    const km = sensoresDeFicha(state, u)?.aereo;
     if (!km) continue;
     const prov = S.provinces.get(celdaDe(u, porId));
     if (prov) out.push({ prov, km, antiStealth: 0 });
@@ -154,7 +180,7 @@ export function radaresNavales(state, iso) {
 
 // ¿Tiene `iso` algún radar que cubra esa celda? Es lo que separa "te disparan desde
 // allí" de "te ha caído un misil y no sabes de dónde".
-function cubreAire(state, iso, pid) {
+export function cubreAire(state, iso, pid) {
   if (radaresNavales(state, iso).some((r) => kmEntre(r.prov.id, pid) <= r.km)) return true;
   return state.units.some((u) => {
     if (u.dead || u.embarked || u.owner !== iso) return false;
@@ -177,7 +203,7 @@ function rumbo(desde, hacia) {
 // además se lo dice en el registro (kind "alerta", que la interfaz saca en grande) y
 // devuelve { visto } para que el mapa sepa si puede dibujar de dónde sale la estela.
 // Devuelve null si el jugador no es el blanco.
-export function avisarDisparo(state, quien, targetPid, victimas, arma, n, minutos) {
+export function avisarDisparo(state, quien, targetPid, victimas, arma, n, minutos, callado = false) {
   let mio = null;
   for (const iso of new Set(victimas)) {
     if (iso === quien.owner || !atWar(state, iso, quien.owner)) continue;
@@ -188,6 +214,7 @@ export function avisarDisparo(state, quien, targetPid, victimas, arma, n, minuto
     }
     if (iso !== state.player) continue;
     mio = { visto };
+    if (callado) continue; // salva conjunta: avisa una vez por todos
     const cuantos = n > 1 ? `${n} ${arma}` : arma;
     const en = Math.max(1, Math.round(minutos));
     const donde = S.provinces.get(targetPid)?.isSea ? "tu flota" : S.provinces.get(targetPid)?.name;
@@ -202,7 +229,7 @@ export function avisarDisparo(state, quien, targetPid, victimas, arma, n, minuto
 // un portaviones con un Hawkeye a bordo ve lo que ve el Hawkeye. Para el panel y el
 // círculo del mapa.
 export function sensoresAhora(state, u) {
-  const s = sensoresDe(u.type);
+  const s = sensoresDeFicha(state, u);
   if (!s) return null;
   const out = { ...s, ojo: null, oido: null };
   for (const x of state.units) {

@@ -1016,4 +1016,15 @@ Rescatado de la rama `fase1-portatil`, donde la fase 1 se había hecho por segun
 - [x] **Fallo arreglado**: "Máximo" en un portaviones se llevaba los aviones que iban a otro
 - [x] Bots: arman hasta un tercio de sus cazas contra los barcos que ven
 - [x] `tools/test-naval.mjs` §13: 202 PASS (26 nuevas); `test-variants.mjs` 178 PASS
-- [ ] **Siguiente:** fase 4, reglas de batalla: salvas, anillos, radar apagado y cubierta dañada
+- [x] Fase 4, reglas de batalla: en la v1.37
+
+### v1.37 — Reglas de batalla naval (2026-12-21)
+
+- [x] **Salva conjunta**: un botón y todos los misiles del grupo llegan a la vez
+- [x] **Radar apagado** y **formación cerrada o abierta**, con dos palancas en la ficha
+- [x] **Cubierta dañada**: a media vida el portaviones no opera aviones; se repara en puerto
+- [x] Cazas de guardia desde la cubierta, y emboscadas de submarino
+- [x] Cada antibuque pega a un barco, no a toda la celda, y sigue a la flota si se mueve
+- [x] Bots: salvas conjuntas y radar apagado con radar volador
+- [x] `tools/bench-batalla-naval.mjs`: con plan, el pequeño gana unas 7 de cada 10 contra un 50 % más
+- [x] `tools/test-naval.mjs` §14: 224 PASS (22 nuevas); `test-variants.mjs` 178 PASS

@@ -1060,20 +1060,21 @@ section("[11] Misiles de los barcos y buque de suministros (js/engine/ship-missi
   {
     const st = nuevo(); guerra(st);
     const b = spawnUnit(st, "USA", "occ-2-destructor", mar);
-    const blanco = spawnUnit(st, "BRA", "ori-2-corbeta", vecina);
+    const blanco = spawnUnit(st, "BRA", "ori-1-portaviones", vecina);
     const antes = st.countries.USA.resources.money;
     const r = launchMissile(st, b.id, "harpoon", vecina);
     check("una salva de Harpoon gasta 4 de 8 y no cobra al disparar", r.ok && b.misiles.harpoon === 4 && st.countries.USA.resources.money === antes, r.msg);
     const hp = blanco.hp;
     st.time += 1; tickMissiles(st, 600);
-    check("y le pega a la corbeta, que no tiene escudo", Math.abs(hp - blanco.hp - 25) < 1e-6, `−${(hp - blanco.hp).toFixed(1)}`);
+    check("cada misil que pasa quita lo suyo, y ninguno pega dos veces", (hp - blanco.hp) % 35 === 0 && hp - blanco.hp <= 140, `−${hp - blanco.hp}`);
+    blanco.hp = hp;
     b.mslCd = {}; launchMissile(st, b.id, "harpoon", vecina); b.mslCd = {};
     const seco = launchMissile(st, b.id, "harpoon", vecina);
     check("sin misiles no dispara y dice dónde recargar", !seco.ok && /suministros/.test(seco.msg), seco.msg);
     check("en alta mar y solo, no se repone nada", (tickMissiles(st, 5000), b.misiles.harpoon === 0));
-    b.misiles.harpoon = 2; b.mslCd = {}; blanco.hp = 90; st.missiles = [];
-    launchMissile(st, b.id, "harpoon", vecina); tickMissiles(st, 600);
-    check("media salva hace medio daño", Math.abs(90 - blanco.hp - 12.5) < 1e-6);
+    b.misiles.harpoon = 2; b.mslCd = {}; st.missiles = [];
+    launchMissile(st, b.id, "harpoon", vecina);
+    check("media salva son dos misiles, cada uno con su daño", st.missiles[0].n === 2 && st.missiles[0].danio === 35);
   }
 
   // --- Cada misil a lo suyo
@@ -1100,8 +1101,8 @@ section("[11] Misiles de los barcos y buque de suministros (js/engine/ship-missi
       const c = M.escudoNaval(g, mar, "USA", MISSILES.harpoon, 4);
       if (sam) { conEscudo += c; gastados += 54 - d.misiles.sam; } else sin += c;
     }
-    check("un barco con SM derriba parte de la salva, nunca toda", conEscudo / N > 0.9 && conEscudo / N < 1.5, `${(conEscudo / N).toFixed(2)} de 4`);
-    check("cada disparo gasta un SM, como mucho dos por salva", gastados === N * SAM_CANALES);
+    check("un barco con SM derriba parte de la salva, nunca toda", conEscudo / N > 1.2 && conEscudo / N < 1.8, `${(conEscudo / N).toFixed(2)} de 4`);
+    check("cada disparo gasta un SM, como mucho tres por ventana", gastados === N * SAM_CANALES);
     check("sin SM no hay escudo", sin === 0);
   }
   function nuevoEstadoMini(...units) {
@@ -1249,7 +1250,7 @@ section("[12] Ver y ser visto: radar, sonar y aviso de quién dispara (js/engine
   const { RUIDO_QUIETO } = await import("../js/data/sensors-data.js");
   const { launchMissile, tickMissiles } = await import("../js/engine/missiles.js");
   const { tickCombat } = await import("../js/engine/combat.js");
-  const { radarContacts, guardiaAntisubmarina } = await import("../js/engine/air-combat.js");
+  const { radarContacts, guardiaDeCubierta } = await import("../js/engine/air-combat.js");
   const { aiOjos } = await import("../js/engine/ai-naval.js");
   const { canOverfly, orderAttack, tickHunt } = await import("../js/engine/movement.js");
   const { tick } = await import("../js/engine/sim.js");
@@ -1327,15 +1328,15 @@ section("[12] Ver y ser visto: radar, sonar y aviso de quién dispara (js/engine
     const pid = aKm(90, 150);
     const sub = spawnUnit(st, "BRA", "ori-2-submarino", pid);
     check("desde la cubierta oye a un submarino parado", Z.seVe(st, "USA", sub), `${Math.round(km(mar, pid))} km`);
-    guardiaAntisubmarina(st);
+    guardiaDeCubierta(st);
     check("y le suelta un torpedo sin que nadie lo mande", st.missiles?.length === 1 && st.missiles[0].weaponId === "mk54" && h.embarked === cv.id);
     let bajo = false;
-    for (let i = 0; i < 40 && !bajo; i++) { tickMissiles(st, 600); bajo = sub.hp < unitDef(sub.type).hp || !st.units.includes(sub); if (!bajo) { h.ammo = null; h.rearm = null; st.missiles = []; otra(st); guardiaAntisubmarina(st); } }
+    for (let i = 0; i < 40 && !bajo; i++) { tickMissiles(st, 600); bajo = sub.hp < unitDef(sub.type).hp || !st.units.includes(sub); if (!bajo) { h.ammo = null; h.rearm = null; st.missiles = []; otra(st); guardiaDeCubierta(st); } }
     check("que le hace daño", bajo);
     const pz = nuevo(); pz.countries.USA.wars = []; pz.countries.BRA.wars = [];
     const c2 = spawnUnit(pz, "USA", "occ-2-portaviones", mar), h2 = spawnUnit(pz, "USA", "occ-2-helicoptero-asw", mar); h2.embarked = c2.id;
     spawnUnit(pz, "BRA", "ori-2-submarino", pid);
-    guardiaAntisubmarina(pz);
+    guardiaDeCubierta(pz);
     check("en paz no dispara a nadie", !pz.missiles?.length);
   }
 
@@ -1344,7 +1345,7 @@ section("[12] Ver y ser visto: radar, sonar y aviso de quién dispara (js/engine
     const st = nuevo();
     const yo = spawnUnit(st, "USA", "occ-2-corbeta", mar);
     const pid = aKm(300, 420);
-    const el = spawnUnit(st, "BRA", "ori-2-destructor", pid);
+    const el = spawnUnit(st, "BRA", "ori-2-destructor", pid); el.radarOff = true; // callado: solo lo delata disparar
     spawnUnit(st, "BRA", "ori-2-awacs", pid);
     const arma = "harpoon";
     const r = launchMissile(st, el.id, arma, mar);
@@ -1358,7 +1359,7 @@ section("[12] Ver y ser visto: radar, sonar y aviso de quién dispara (js/engine
     check("pero luego se pierde", !Z.seVe(st, "USA", el));
     const ciego = nuevo();
     spawnUnit(ciego, "USA", "occ-2-suministro", mar);
-    const e2 = spawnUnit(ciego, "BRA", "ori-2-destructor", pid); spawnUnit(ciego, "BRA", "ori-2-awacs", pid);
+    const e2 = spawnUnit(ciego, "BRA", "ori-2-destructor", pid); e2.radarOff = true; spawnUnit(ciego, "BRA", "ori-2-awacs", pid);
     launchMissile(ciego, e2.id, arma, mar);
     const a2 = ciego.log.at(-1);
     check("sin radar solo sabes que vienen", /no se sabe quién/.test(a2.msg) && !a2.msg.includes("Brasil") && ciego.missiles[0].oculto === true && !Z.seVe(ciego, "USA", e2), a2.msg);
@@ -1591,6 +1592,159 @@ console.log("\n[13] Antibuque de avión y escoltas a un botón");
     M.orderJoin(st, spawnUnit(st, "USA", "occ-2-destructor", [...mares].find(([, n]) => n === 4)[0]), c);
     for (let i = 0; i < 96; i++) tick(st, 30);
     check("dos días de guerra sin un solo NaN", st.units.every((u) => Number.isFinite(u.hp) && Number.isFinite(u.morale ?? 1)));
+  }
+}
+
+// =====================================================================
+section("[14] Reglas de batalla: salva conjunta, escoltas, radar y cubierta (js/engine/naval-battle.js)");
+{
+  const { newGame, spawnUnit, declareWar, S, unitDef, distKm, maxHp, cubiertaRota } = await import("../js/engine/state.js");
+  const B = await import("../js/engine/naval-battle.js");
+  const { seVe, sensoresAhora } = await import("../js/engine/sensors.js");
+  const { misilesDe } = await import("../js/engine/ship-missiles.js");
+  const { launchMissile, tickMissiles } = await import("../js/engine/missiles.js");
+  const { mergeUnits, setAnillo, anilloAbierto, numerarFormaciones } = await import("../js/engine/formations.js");
+  const { setCarga, launchFromCarrier, landOnCarrier, rearmBlocker, fireAirWeapon, unitArmas } = await import("../js/engine/air-combat.js");
+  const { regenTick } = await import("../js/engine/economy.js");
+  const { aiSalvas } = await import("../js/engine/ai-naval.js");
+  const { intelFor } = await import("../js/engine/state.js");
+  const { tickCombat } = await import("../js/engine/combat.js");
+  const { tick } = await import("../js/engine/sim.js");
+  const { VENTANA_MIN } = await import("../js/data/batalla-naval-data.js");
+  const km = (a, b) => distKm([S.provinces.get(a).cx, S.provinces.get(a).cy], [S.provinces.get(b).cx, S.provinces.get(b).cy]);
+  const mares = S.provinceList.filter((p) => p.isSea && (S.edges.get(p.id) || []).every((e) => S.provinces.get(e.to)?.isSea)).map((p) => p.id);
+  const mar = mares[Math.floor(mares.length / 2)];
+  const aKm = (x, y) => mares.find((id) => km(id, mar) > x && km(id, mar) < y);
+  const nuevo = () => {
+    const st = newGame("USA");
+    declareWar(st, "USA", "BRA");
+    st.units = []; st.missiles = [];
+    for (const iso in st.countries) Object.assign(st.countries[iso].resources, { money: 5e6, supplies: 1e6, fuel: 1e6, manpower: 1e6 });
+    return st;
+  };
+  const grupo = (st, iso, pos, tipos) => { const us = tipos.map((t) => spawnUnit(st, iso, t, pos)); mergeUnits(st, us.map((u) => u.id)); return us; };
+  const cerca = aKm(200, 270);
+
+  // --- Salva conjunta
+  {
+    const st = nuevo();
+    const [cv, d1, d2, d3] = grupo(st, "USA", mar, ["occ-2-portaviones", "occ-2-destructor", "occ-2-destructor", "occ-2-destructor"]);
+    const f = spawnUnit(st, "USA", "occ-2-caza", mar); f.embarked = cv.id; setCarga(st, f, "mar"); f.ammo = null;
+    const malo = spawnUnit(st, "BRA", "ori-2-portaviones", cerca);
+    const L = B.listosSalva(st, cv, cerca);
+    check("cuenta los barcos y los escuadrones que pueden tirar", L.barcos === 3 && L.escuadrones === 1 && L.n === 12 + unitArmas(f).harpoon, JSON.stringify([L.barcos, L.escuadrones, L.n]));
+    const r = B.salvaConjunta(st, d1.id, cerca);
+    check("sale toda junta y llega a la vez", r.ok && r.n === L.n && new Set(st.missiles.map((m) => m.minutesLeft)).size === 1, r.msg);
+    check("cada barco gasta los suyos y el avión vuelve a bordo", [d1, d2, d3].every((d) => misilesDe(d).harpoon === 4) && f.embarked === cv.id);
+    check("y se cuenta en una sola línea", (tickMissiles(st, 600), st.log.filter((l) => /^Llegan 16 misiles/.test(l.msg)).length === 1), st.log.at(-1)?.msg);
+    check("sin nadie enfrente no dispara", !B.salvaConjunta(st, d1.id, aKm(100, 150)).ok);
+    check("contra tierra tampoco", !B.salvaConjunta(st, d1.id, S.land.find((p) => !p.isSea).id).ok);
+    check("recargando, lo dice", (malo.hp = maxHp(malo.type), /listos/.test(B.salvaConjunta(st, d1.id, cerca).msg)));
+  }
+  // --- Junta satura, por tandas no
+  {
+    const pasan = (tandas) => {
+      let dan = 0;
+      for (let i = 0; i < 150; i++) {
+        const st = { time: 0, units: [], log: [], stats: { lost: {} }, countries: { USA: { wars: ["BRA"] }, BRA: { wars: ["USA"] } } };
+        for (let k = 0; k < 4; k++) st.units.push({ id: k, owner: "BRA", type: "occ-2-destructor", pos: mar, hp: 1e6, morale: 1, misiles: { sam: 54 } });
+        for (let t = 0; t < tandas; t++) { st.time = t * (VENTANA_MIN + 1); for (let n = 0; n < 24 / tandas; n++) if (B.golpeNaval(st, { owner: "USA", pid: mar, w: { id: "harpoon", nombre: "x" }, danio: 1 }).r === "impacta") dan++; }
+      }
+      return dan / 150;
+    };
+    const junta = pasan(1), sueltas = pasan(6);
+    check("24 misiles juntos dan mucho más que en seis tandas", junta > sueltas * 1.5, `${junta.toFixed(1)} frente a ${sueltas.toFixed(1)}`);
+  }
+  // --- Escoltas que tapan, y formación
+  {
+    const alCentro = (abierta, solo) => {
+      let n = 0, tot = 0;
+      for (let i = 0; i < 600; i++) {
+        const st = { time: i * 100, units: [], log: [], stats: { lost: {} }, formaciones: { f1: { abierto: abierta } }, countries: { USA: { wars: ["BRA"] }, BRA: { wars: ["USA"] } } };
+        for (const t of solo ? ["occ-2-portaviones"] : ["occ-2-portaviones", "occ-2-corbeta", "occ-2-corbeta"]) st.units.push({ id: st.units.length, owner: "BRA", type: t, pos: mar, hp: 1e6, morale: 1, formation: "f1" });
+        const g = B.golpeNaval(st, { owner: "USA", pid: mar, w: { id: "harpoon", nombre: "x" }, danio: 1 });
+        tot++; if (g.t?.type === "occ-2-portaviones") n++;
+      }
+      return n / tot;
+    };
+    const c = alCentro(false), a = alCentro(true), s = alCentro(false, true);
+    check("cerrada tapa más que abierta, y solo no lo tapa nadie", c < 0.4 && a > 0.55 && a < 0.75 && s === 1, `${c.toFixed(2)} · ${a.toFixed(2)} · ${s}`);
+    const st = nuevo();
+    const [d] = grupo(st, "USA", mar, ["occ-2-destructor", "occ-2-fragata"]);
+    const antes = sensoresAhora(st, d).superficie;
+    setAnillo(st, d.formation, true); numerarFormaciones(st);
+    check("abierta ve más lejos y se guarda con la partida", sensoresAhora(st, d).superficie > antes && anilloAbierto(JSON.parse(JSON.stringify(st)), d));
+    setAnillo(st, d.formation, false);
+    check("y se puede volver a cerrar", !anilloAbierto(st, d) && sensoresAhora(st, d).superficie === antes);
+  }
+  // --- Radar apagado
+  {
+    const pid = aKm(330, 400);
+    const st = nuevo();
+    const yo = spawnUnit(st, "USA", "occ-2-destructor", mar), el = spawnUnit(st, "BRA", "ori-2-destructor", pid);
+    yo.radarOff = true;
+    check("callado, oyes al que lleva el radar encendido", seVe(st, "USA", el), `${Math.round(km(mar, pid))} km`);
+    check("y él a ti no te ve", !seVe(st, "BRA", yo));
+    st.time += 1; el.radarOff = true;
+    check("callados los dos, no se ve nadie", !seVe(st, "USA", el) && !seVe(st, "BRA", yo));
+    check("sin radar tampoco ves aviones", sensoresAhora(st, yo).aereo === 0 && sensoresAhora(st, yo).sonar > 0);
+  }
+  // --- Cazas de guardia
+  {
+    let cortados = 0, conMar = 0;
+    for (let i = 0; i < 60; i++) for (const mision of ["aire", "mar"]) {
+      const st = nuevo();
+      const cv = spawnUnit(st, "BRA", "occ-2-portaviones", cerca);
+      const g = spawnUnit(st, "BRA", "occ-2-caza", cerca); g.embarked = cv.id; setCarga(st, g, mision); g.ammo = null;
+      const a = spawnUnit(st, "USA", "occ-2-caza", mar); a.embarked = spawnUnit(st, "USA", "occ-2-portaviones", mar).id; setCarga(st, a, "mar"); a.ammo = null; a.embarked = null;
+      spawnUnit(st, "USA", "occ-2-awacs", mar);
+      if (fireAirWeapon(st, a.id, "harpoon", cv.id).cortado) mision === "aire" ? cortados++ : conMar++;
+    }
+    check("los cazas reservados cortan el paso; los cargados de antibuque, no", cortados > 5 && conMar === 0, `${cortados} de 60`);
+  }
+  // --- Cubierta dañada
+  {
+    const st = nuevo();
+    const costa = S.provinceList.find((p) => !p.isSea && st.provinces[p.id].owner === "USA" && S.edges.get(p.id).some((e) => S.provinces.get(e.to)?.isSea));
+    st.provinces[costa.id].buildings.puerto = 1;
+    const agua = S.edges.get(costa.id).find((e) => S.provinces.get(e.to)?.isSea).to;
+    const cv = spawnUnit(st, "USA", "occ-2-portaviones", agua);
+    const f = spawnUnit(st, "USA", "occ-2-caza", agua); f.embarked = cv.id;
+    const g = spawnUnit(st, "USA", "occ-2-caza", agua);
+    cv.hp = maxHp(cv.type) * 0.4;
+    check("con la cubierta rota no lanza, ni recoge, ni rearma", cubiertaRota(cv) && !launchFromCarrier(st, f.id).ok && !landOnCarrier(st, g.id, cv.id).ok && /dañada/.test(rearmBlocker(st, f)));
+    let n = 0; while (cubiertaRota(cv) && n++ < 100) regenTick(st);
+    check("y junto a un puerto propio se repara", !cubiertaRota(cv) && launchFromCarrier(st, f.id).ok, `${n} pasos`);
+    const m = spawnUnit(st, "USA", "occ-2-destructor", mar); m.hp = 50; regenTick(st);
+    check("en alta mar el casco no se repara solo", m.hp === 50);
+  }
+  // --- Emboscada
+  {
+    const danio = (espera) => {
+      let t = 0;
+      for (let i = 0; i < 60; i++) {
+        const st = nuevo(); st.time = 1000;
+        const s = spawnUnit(st, "USA", "occ-2-submarino", mar), d = spawnUnit(st, "BRA", "ori-2-destructor", mar);
+        s.llego = espera ? 0 : 999; d.llego = espera ? 999 : 0;
+        const hp = d.hp; for (let k = 0; k < 4; k++) tickCombat(st, 6); t += hp - d.hp;
+      }
+      return t;
+    };
+    const si = danio(true), no = danio(false);
+    check("el submarino que esperaba pega casi el doble", si / no > 1.5 && si / no < 2.4, `×${(si / no).toFixed(2)}`);
+  }
+  // --- Los bots y los guardados
+  {
+    const st = nuevo();
+    const ds = [0, 1, 2].map(() => spawnUnit(st, "BRA", "ori-2-destructor", mar));
+    spawnUnit(st, "BRA", "ori-2-awacs", mar);
+    spawnUnit(st, "USA", "occ-2-portaviones", cerca);
+    aiSalvas(st, "BRA", intelFor(st, "BRA"));
+    check("los bots disparan juntos y callan el radar si vigila el volador", ds.every((d) => d.radarOff && misilesDe(d).harpoon < 8) && new Set(st.missiles.map((m) => m.minutesLeft)).size === 1, `${st.missiles.reduce((s, m) => s + (m.n || 1), 0)} misiles`);
+    const viejo = JSON.parse(JSON.stringify(st));
+    viejo.missiles = [{ id: "v", weaponId: "harpoon", owner: "BRA", fromId: mar, toId: cerca, danio: 25, n: 4, minutesLeft: 1, total: 30 }];
+    tick(viejo, 6);
+    check("un guardado con misiles ya en vuelo sigue", !viejo.missiles.some((m) => m.id === "v") && viejo.units.every((u) => Number.isFinite(u.hp)));
   }
 }
 

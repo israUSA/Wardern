@@ -7,7 +7,8 @@ import { canAfford, pay } from "./economy.js";
 import { resolveAirImpact } from "./air-combat.js";
 import { tickArtillery } from "./artillery.js";
 import { seVe, avisarDisparo } from "./sensors.js";
-import { misilesDef, misilesDe, quedan, blancoNaval, escudoNaval, tickMisiles } from "./ship-missiles.js";
+import { misilesDef, misilesDe, quedan, blancoNaval, tickMisiles } from "./ship-missiles.js";
+import { golpeNaval, anotarGolpe, contarSalvas } from "./naval-battle.js";
 
 // Nombre del arma SEGÚN LA DOCTRINA de quien la dispara (ver nombrePorDoctrina
 // en missiles-data.js). Sin doctrina reconocible cae al nombre genérico.
@@ -41,7 +42,8 @@ export function salvasDe(u, w) {
   return Math.ceil(quedan(u, w.id) / (w.salva || 1));
 }
 
-export function launchMissile(state, unitId, weaponId, targetPid) {
+// `opts` lo usa la salva conjunta (naval-battle.js): sin avisos sueltos y con su marca.
+export function launchMissile(state, unitId, weaponId, targetPid, opts = {}) {
   const u = state.units.find((x) => x.id === unitId && !x.dead);
   const w = MISSILES[weaponId];
   if (!u || !w || w.modo !== "golpe") return { ok: false, msg: "Arma no disponible" };
@@ -90,7 +92,7 @@ export function launchMissile(state, unitId, weaponId, targetPid) {
   const minutes = (km / w.velocidadKmH) * 60;
   const nombre = weaponName(w, u.type);
   // Quién lo recibe: los barcos de la celda o, en tierra, el dueño y la tropa que haya
-  const aviso = avisarDisparo(state, u, targetPid, [...enemyUnits.map((x) => x.owner), ...(ctrl ? [ctrl] : [])], nombre, salva, minutes);
+  const aviso = avisarDisparo(state, u, targetPid, [...enemyUnits.map((x) => x.owner), ...(ctrl ? [ctrl] : [])], nombre, salva, minutes, opts.callado);
   state.missiles.push({
     id: `msl-${state.time.toFixed(3)}-${Math.random().toString(36).slice(2, 6)}`,
     weaponId, owner: u.owner, fromId: u.pos, toId: targetPid,
@@ -100,9 +102,12 @@ export function launchMissile(state, unitId, weaponId, targetPid) {
     // El jugador lo recibe y su radar no lo ha visto salir: el mapa no enseña el origen
     oculto: (aviso && !aviso.visto) || undefined,
     // Una salva incompleta pega en proporción a lo que lleva
-    danio: sw.danio * (salva / (w.salva || 1)), n: salva, minutesLeft: minutes, total: minutes,
+    // (el antibuque no: su daño ya es por misil, y pega con los que lleguen)
+    danio: w.contra === "superficie" ? sw.danio : sw.danio * (salva / (w.salva || 1)), n: salva, salva: opts.salva,
+    // Lleva buscador: si la flota da un paso durante el vuelo, va tras ella
+    sigue: w.contra === "superficie" ? enemyUnits[0]?.id : undefined, minutesLeft: minutes, total: minutes,
   });
-  if (!aviso) log(state, `${S.countries[u.owner].name} lanza un ${nombre} desde ${from.isSea ? "alta mar" : from.name}`, "war");
+  if (!aviso && !opts.callado) log(state, `${S.countries[u.owner].name} lanza un ${nombre} desde ${from.isSea ? "alta mar" : from.name}`, "war");
   return { ok: true, msg: `${nombre} en vuelo: ${Math.round(km)} km, impacto en ~${Math.max(1, Math.round(minutes))} min` };
 }
 
@@ -117,6 +122,7 @@ export function tickMissiles(state, dt) {
   }
   if (!state.missiles?.length) return;
   const alive = [];
+  const partes = new Map(); // lo que hace cada salva antibuque, para contarlo en una línea
   for (const m of state.missiles) {
     // Los misiles aire-aire/aire-suelo persiguen a una UNIDAD: la estela se
     // recalcula cada tick contra su posición actual (docs/AIR-COMBAT.md).
@@ -124,16 +130,21 @@ export function tickMissiles(state, dt) {
       const t = state.units.find((x) => x.id === m.targetUnitId && !x.dead);
       if (t) m.toId = t.pos;
     }
+    if (m.sigue) {
+      const t = state.units.find((x) => x.id === m.sigue && !x.dead);
+      if (t && !t.embarked && S.provinces.get(t.pos)?.isSea) m.toId = t.pos;
+    }
     m.minutesLeft -= dt;
     if (m.minutesLeft > 0) alive.push(m);
-    else impact(state, m);
+    else impact(state, m, partes);
   }
+  contarSalvas(state, partes);
   state.missiles = alive;
   // Las explosiones caducan solas; si no, se acumularían en el guardado
   if (state.fx?.length) state.fx = state.fx.filter((f) => state.time - f.t < C.FX_MINUTES);
 }
 
-function impact(state, m) {
+function impact(state, m, partes) {
   // Marca visual del impacto. Vive en el estado (no en el render) porque el
   // render no sabe cuándo desaparece un misil: solo ve la lista de vuelos.
   state.fx = state.fx || [];
@@ -141,7 +152,7 @@ function impact(state, m) {
   // Guiado contra unidad: lo resuelve el motor de combate aéreo (Pk, evasión,
   // pérdida de enganche). Los golpes contra provincia siguen abajo.
   if (m.air) {
-    resolveAirImpact(state, m);
+    resolveAirImpact(state, m, partes);
     return;
   }
   if (m.arty) {
@@ -159,14 +170,14 @@ function impact(state, m) {
     (x) => x.pos === m.toId && !x.embarked && !x.dead && atWar(state, m.owner, x.owner)
       && (!w.contra || blancoNaval(w, x))
   );
-  // Antibuque: antes de llegar, el escudo de los barcos que están ahí
-  let danio = m.danio;
-  if (w.contra === "superficie" && m.n && enemies.length) {
-    const caidos = escudoNaval(state, m.toId, m.owner, w, m.n);
-    danio *= 1 - caidos / m.n;
-    if (caidos) log(state, `Los antiaéreos navales derriban ${caidos} de ${m.n} ${m.nombre || w.nombre}`, "war");
-    if (danio <= 0) return;
+  // Antibuque: misil a misil, cada uno contra un barco
+  if (w.contra === "superficie") {
+    for (let i = 0; i < (m.n || 1); i++) {
+      anotarGolpe(partes, m, m.toId, golpeNaval(state, { owner: m.owner, pid: m.toId, w, danio: m.danio }));
+    }
+    return;
   }
+  const danio = m.danio;
   let hits = 0;
   for (const e of enemies) {
     e.hp -= danio;

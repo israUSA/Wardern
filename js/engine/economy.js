@@ -2,6 +2,7 @@
 import * as C from "../data/constants.js";
 import { S, unitDef, isNaval, availableVariants, log, checkElimination, controller, spawnUnit, TIERS, atWar, difficulty , maxHp } from "./state.js";
 import { battleSet } from "./combat.js";
+import { enPuerto } from "./ship-missiles.js";
 
 export function economyHour(state) {
   const acc = {};
@@ -324,7 +325,8 @@ export function regenTick(state) {
       const p = S.provinces.get(u.pos);
       if (!controller(ps) || controller(ps) !== u.owner) continue;
     } else {
-      // celda de mar: recupera igualmente (regreso a puerto lo arregla de todas formas)
+      // En el mar vuelve la moral; el casco solo se repara junto a un puerto propio
+      if (isNaval(u.type) && u.hp < maxHp(u.type) && enPuerto(state, u)) u.hp = Math.min(maxHp(u.type), u.hp + maxHp(u.type) * C.PORT_REPAIR);
       if (u.morale < 1) u.morale = Math.min(1, u.morale + C.MORALE_REGEN_PER_H * 6);
       continue;
     }

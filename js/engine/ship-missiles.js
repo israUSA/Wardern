@@ -9,8 +9,10 @@
 // al momento; llenar las celdas cuesta dinero y horas, misil a misil. Un guardado
 // anterior no trae ninguno de los tres campos y sale con la dotación completa.
 import { S, unitDef, controller, atWar, isNaval, aBordo, soloMira } from "./state.js";
-import { MISSILES, SHIP_MISSILES, CELDAS_PRESETS, RECARGA_H, SAM_CANALES, SAM_PK_MISIL } from "../data/missiles-data.js";
+import { MISSILES, SHIP_MISSILES, CELDAS_PRESETS, RECARGA_H, SAM_CANALES, SAM_POR_MISIL, SAM_PK_MISIL } from "../data/missiles-data.js";
+import { VENTANA_MIN } from "../data/batalla-naval-data.js";
 import { canAfford, pay } from "./economy.js";
+import { anilloAbierto } from "./formations.js";
 
 export function misilesDef(type) {
   return SHIP_MISSILES[type] || null;
@@ -87,7 +89,7 @@ export function nombreMisil(type, id) {
 
 // --- Dónde se recarga -------------------------------------------------------
 
-function enPuerto(state, u) {
+export function enPuerto(state, u) {
   return (S.edges.get(u.pos) || []).some((e) => {
     const ps = state.provinces[e.to];
     return ps && (ps.buildings?.puerto || 0) > 0 && controller(ps) === u.owner;
@@ -206,17 +208,29 @@ export function blancoNaval(w, x) {
   return (unitDef(x.type)?.category === "submarino") === (w.contra === "submarino");
 }
 
+// Tiros que le quedan a ese barco en la ventana actual, que empieza con el primer misil.
+function ventana(state, x) {
+  const t = state.time || 0;
+  if (!x.escudo || t < x.escudo.t || t - x.escudo.t >= VENTANA_MIN) {
+    let max = SAM_CANALES - (anilloAbierto(state, x) ? 1 : 0);
+    x.escudo = { t, max, n: 0 };
+  }
+  return x.escudo;
+}
+
 // El escudo antiaéreo de los barcos que están en esa celda frente a una salva de
-// `n` misiles antibuque. Cada barco dispara como mucho a SAM_CANALES misiles de la
-// salva —por eso una salva grande satura y un barco solo no basta—, y cada disparo
-// gasta un misil acierte o no. Devuelve cuántos derriba.
+// `n` misiles antibuque. Cada barco dispara como mucho a SAM_CANALES misiles por
+// ventana, sumando todo lo que le llegue —por eso una salva junta satura y las tandas
+// sueltas no—, y cada disparo gasta un misil acierte o no. Devuelve cuántos derriba.
 export function escudoNaval(state, pid, atacante, w, n) {
   let vivos = n;
+  let tiros = n * SAM_POR_MISIL;
   for (const x of state.units) {
-    if (vivos <= 0) break;
+    if (vivos <= 0 || tiros <= 0) break;
     if (x.dead || x.embarked || x.pos !== pid || !misilesDef(x.type) || !atWar(state, atacante, x.owner)) continue;
     const hay = misilesDe(x);
-    for (let k = 0; k < SAM_CANALES && vivos > 0 && (hay.sam || 0) > 0; k++) {
+    if (!(hay.sam > 0)) continue;
+    for (const v = ventana(state, x); v.n < v.max && vivos > 0 && tiros > 0 && hay.sam > 0; v.n++, tiros--) {
       hay.sam--;
       if (Math.random() < SAM_PK_MISIL * (1 - (w.evasion || 0))) vivos--;
     }

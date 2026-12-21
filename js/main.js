@@ -4,10 +4,12 @@ import { tick } from "./engine/sim.js";
 import { soundTick, unlockAudio, play } from "./ui/sound.js";
 import { SCENARIOS, newScenarioGame, scenarioOf, seguirTrasEscenario, zonaDelEscenario } from "./engine/scenario.js";
 import { orderMove, orderAppend, orderStop, neutralBlocker, orderReturnToBase, carrierBerths, orderPatrol, orderAttack, airRangeInfo, canOverfly, orderBoard, orderJoin, escoltasLibres, sitioEnGrupo } from "./engine/movement.js";
-import { mergeUnits, mergeBlocker, detachUnit, dissolveFormation, formationMembers, formationLead, formationName, renombrarFormacion, pruneFormations } from "./engine/formations.js";
+import { mergeUnits, mergeBlocker, detachUnit, dissolveFormation, formationMembers, formationLead, formationName, renombrarFormacion, pruneFormations, anilloAbierto, setAnillo } from "./engine/formations.js";
 import { startAnnex, startBuilding, startRecruit, startResearch, trade, disbandUnit } from "./engine/economy.js";
 import { launchMissile, strikeWeaponsFor, weaponName } from "./engine/missiles.js";
 import { setCeldas } from "./engine/ship-missiles.js";
+import { grupoNaval, listosSalva, salvaConjunta } from "./engine/naval-battle.js";
+import { llevaRadar } from "./engine/sensors.js";
 import { canShell, shellUnit, artilleryRange, shellDistanceTo } from "./engine/artillery.js";
 import {
   fireAirWeapon, landOnCarrier, launchFromCarrier, isCarrierCapable, roeOf,
@@ -558,6 +560,31 @@ const hooks = {
     if (!sw) return;
     ui.strike = { unitId, weaponId: sw.weapon.id };
     UI.toast(`${weaponName(sw.weapon, u.type)}: clic en la provincia/celda objetivo (clic derecho cancela) · ${sw.rangoKm} km de alcance`);
+  },
+  // Órdenes de batalla del grupo (docs/NAVAL.md §Batalla)
+  onSalva(unitId) {
+    const u = state.units.find((x) => x.id === unitId && !x.dead);
+    const L = u && listosSalva(state, u);
+    if (!L?.n) return;
+    ui.strike = { unitId, salva: true, rangoKm: L.alcance };
+    UI.toast(`Salva conjunta de hasta ${L.n} misiles: clic en la flota enemiga (clic derecho cancela) · ${L.alcance} km de alcance`);
+  },
+  onRadarBarco(unitId) {
+    const u = state.units.find((x) => x.id === unitId && !x.dead);
+    if (!u) return;
+    const barcos = grupoNaval(state, u).filter((x) => llevaRadar(x.type));
+    const apagar = barcos.some((x) => !x.radarOff);
+    for (const x of barcos) { if (apagar) x.radarOff = true; else delete x.radarOff; }
+    UI.toast(apagar ? "Radar apagado: navegas a escondidas" : "Radar encendido: ves más lejos, y te oyen");
+    updateUI();
+  },
+  onAnillo(fid) {
+    const u = state.units.find((x) => x.formation === fid && !x.dead);
+    if (!u) return;
+    const abrir = !anilloAbierto(state, u);
+    if (!setAnillo(state, fid, abrir)) return;
+    UI.toast(abrir ? "Formación abierta: más vista, menos escudo" : "Formación cerrada: las escoltas tapan al portaviones");
+    updateUI();
   },
   openResearch() {
     UI.showResearchPanel(state, hooks.onResearch);
@@ -1157,7 +1184,7 @@ function bindInput() {
       const st = ui.strike;
       ui.strike = null;
       if (pid) {
-        const res = launchMissile(state, st.unitId, st.weaponId, pid);
+        const res = st.salva ? salvaConjunta(state, st.unitId, pid) : launchMissile(state, st.unitId, st.weaponId, pid);
         UI.toast(res.msg);
       }
       updateUI();

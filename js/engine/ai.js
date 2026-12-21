@@ -11,7 +11,7 @@ import { misilesDef, blancoNaval } from "./ship-missiles.js";
 import { canShell, shellUnit, artilleryRange, shellDistance, shellDistanceTo } from "./artillery.js";
 import { aiAirCombat, aiAirSupport, aiCargas, rearmStatus } from "./air-combat.js";
 import { seVe } from "./sensors.js";
-import { aiNaval, aiOjos, aiNavalRecruit, navalBase, wantedPortLevel, buyShortfall } from "./ai-naval.js";
+import { aiNaval, aiOjos, aiSalvas, aiNavalRecruit, navalBase, wantedPortLevel, buyShortfall } from "./ai-naval.js";
 import { aiLanding, landingUnitIds, seaNeighbors, seaEnemies, forwardPortSite } from "./ai-landing.js";
 
 export function aiTickAll(state) {
@@ -25,6 +25,7 @@ export function aiTickAll(state) {
       // cero en cada turno, y la salva de obús se paga en suministros: con el
       // fuego detrás, la artillería de los bots no tenía munición casi nunca.
       aiMissiles(state, iso, vis);
+      aiSalvas(state, iso, vis); // antibuque: la flota dispara junta (docs/NAVAL.md §Batalla)
       aiAirCombat(state, iso); // docs/AIR-COMBAT.md: mismas reglas que el jugador
       aiCargas(state, iso, vis); // misiles antibuque si ve barcos enemigos
       aiRearm(state, iso); // que el avión que gastó la carga pueda volver a volar
@@ -510,6 +511,7 @@ function aiMissiles(state, iso, vis) {
     const from = S.provinces.get(u.pos);
     if (!from) continue;
     for (const sw of strikeWeaponsFor(u.type)) {
+      if (sw.weapon.contra === "superficie") continue; // van en salva conjunta: aiSalvas
       if ((u.mslCd?.[sw.weapon.id] || 0) > 0) continue;
       // Los barcos disparan lo que llevan cargado; los demás pagan cada tiro
       if (misilesDef(u.type) ? !salvasDe(u, sw.weapon) : !canAfford(state, iso, sw.weapon.coste)) continue;

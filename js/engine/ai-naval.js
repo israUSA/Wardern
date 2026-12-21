@@ -18,7 +18,9 @@ import * as C from "../data/constants.js";
 import { NAVAL_UNITS } from "../data/naval-data.js";
 import { S, unitDef, isNaval, controller, atWar, hpFrac, distKm } from "./state.js";
 import { orderMove, orderPatrol, airRangeInfo } from "./movement.js";
-import { seVe, esOjoNaval } from "./sensors.js";
+import { seVe, esOjoNaval, sensoresDe, llevaRadar } from "./sensors.js";
+import { listosSalva, salvaConjunta } from "./naval-battle.js";
+import { blancoNaval } from "./ship-missiles.js";
 import { strikeWeaponsFor } from "./missiles.js";
 import { canAfford, startRecruit, startRecruitCategory, trade } from "./economy.js";
 import { misilesDef, esSuministro, fraccionMisiles, sitioRecarga, buquesSuministro, puedePagarMisil } from "./ship-missiles.js";
@@ -319,6 +321,45 @@ export function aiNaval(state, iso, vis, P, battles) {
   const celda = (S.edges.get(costa.id) || []).map((e) => e.to).find((t) => S.provinces.get(t)?.isSea);
   if (!celda) return;
   mandar(state, libres, celda, { kind: "naval", mode: "costa", pid: celda, enemy: enemigo });
+}
+
+// Batalla (docs/NAVAL.md §Batalla): los barcos de cada celda disparan juntos contra la
+// flota más gorda que vean a tiro, y apagan el radar cuando el volador vigila por ellos.
+export function aiSalvas(state, iso, vis) {
+  const guerra = !!state.countries[iso]?.wars.length;
+  const flota = navalUnitsOf(state, iso);
+  if (!flota.length) return;
+  const ojos = guerra ? state.units.filter((u) => u.owner === iso && !u.dead && !u.embarked && !state.provinces[u.pos]
+    && unitDef(u.type)?.category === "awacs") : [];
+  for (const u of flota) {
+    if (llevaRadar(u.type) && ojos.some((o) => distKm(geo(o.pos), geo(u.pos)) <= sensoresDe(o.type).identifica)) u.radarOff = true;
+    else delete u.radarOff;
+  }
+  if (!guerra) return;
+
+  const celdas = new Map();
+  for (const u of flota) {
+    if (u.edgeLeft || !strikeWeaponsFor(u.type).some((s) => s.weapon.contra === "superficie")) continue;
+    // La salva la da la formación entera o, si van sueltos, los de la celda
+    const k = u.formation || u.pos;
+    if (!celdas.has(k)) celdas.set(k, []);
+    celdas.get(k).push(u);
+  }
+  for (const barcos of celdas.values()) {
+    const { pos } = barcos[0];
+    const listos = listosSalva(state, barcos[0]);
+    if (!listos.n || listos.barcos * 2 < barcos.length) continue; // medio grupo recargando: espera y tira junto
+    const porCelda = new Map();
+    for (const x of state.units) {
+      if (x.dead || x.embarked || !atWar(state, iso, x.owner) || !S.provinces.get(x.pos)?.isSea) continue;
+      if (!vis.union.has(x.pos) || !blancoNaval({ contra: "superficie" }, x)) continue;
+      // Con un simple contacto ve bulto, no fichas
+      porCelda.set(x.pos, (porCelda.get(x.pos) || 0) + x.hp * (vis.strong.has(x.pos) ? 1 : 0.5));
+    }
+    const pid = [...porCelda].filter(([id, hp]) => hp >= 150 && distKm(geo(pos), geo(id)) <= listos.alcance)
+      .sort((a, b) => b[1] - a[1])[0]?.[0];
+    if (pid) salvaConjunta(state, barcos[0].id, pid);
+  }
 }
 
 // Los ojos de la flota (docs/NAVAL.md §Ver y ser visto): con flota y en guerra compra

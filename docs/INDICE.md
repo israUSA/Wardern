@@ -146,6 +146,7 @@ Si añades o renombras un documento, actualiza este índice.
 | Economía y colas | `js/engine/economy.js` | `GDD.md` §4 |
 | Tiro a distancia (artillería) | `js/engine/artillery.js` | `FORMACIONES.md` §4 |
 | Radar de barcos, sonar, aviso de disparo | `js/engine/sensors.js` | `NAVAL.md` |
+| Batalla naval: salva conjunta, escoltas, cubierta | `js/engine/naval-battle.js` (cifras en `js/data/batalla-naval-data.js`) | `NAVAL.md` §Batalla |
 | Estado, inteligencia, reconocimiento | `js/engine/state.js` | `RECONOCIMIENTO.md` |
 | IA de los bots | `js/engine/ai.js` | `GDD.md` §7 |
 | Constantes de reloj y balance | `js/data/constants.js` | `GDD.md` §9 |

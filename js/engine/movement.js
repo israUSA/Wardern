@@ -2,7 +2,7 @@
 // Reglas por clase de unidad: terrestre por tierra, y por mar solo embarcándose
 // en un puerto propio · naval solo mar · aéreo todo (vuelo).
 import * as C from "../data/constants.js";
-import { S, unitDef, isNaval, controller, atWar, log, aBordo, combatDef, unitGeoPos, hpFrac, soloMira } from "./state.js";
+import { S, unitDef, isNaval, controller, atWar, log, aBordo, combatDef, unitGeoPos, hpFrac, soloMira, cubiertaRota } from "./state.js";
 // AIR_LOADOUTS se toma del módulo de DATOS, no de air-combat.js: ese importa
 // movement.js y la dependencia circular dejaría la tabla sin inicializar.
 import { CARRIER_CAPACITY, CARRIER_CAPABLE, AIR_LOADOUTS, SQUADRON_AIRCRAFT, firmaDe } from "../data/air-combat-data.js";
@@ -291,7 +291,7 @@ export function carrierBerths(state, unit, pid) {
   const mide = SQUADRON_AIRCRAFT[unitDef(unit.type)?.category] || 1;
   return state.units.filter((c) => {
     if (c.dead || c.embarked || c.owner !== unit.owner || !CARRIER_CAPACITY[c.type]) return false;
-    if (c.pos !== pid) return false;
+    if (c.pos !== pid || cubiertaRota(c)) return false;
     let ocupado = 0;
     for (const x of state.units) {
       if (x.dead || x.embarked !== c.id) continue;
@@ -577,7 +577,7 @@ export function orderAttack(state, unit, target) {
 // una unidad enemiga (tickHunt), solo que el desenlace es apontar y no disparar.
 export function orderBoard(state, unit, carrier) {
   if (!carrier || carrier.dead || !CARRIER_CAPABLE.has(unit.type)) return false;
-  if (carrier.owner !== unit.owner) return false;
+  if (carrier.owner !== unit.owner || cubiertaRota(carrier)) return false;
   if (unit.pos === carrier.pos) {
     landIfCarrier(state, unit);
     return !!unit.embarked;
@@ -604,7 +604,7 @@ export function tickBoard(state) {
       landIfCarrier(state, u);
       if (u.embarked) continue;
       // Misma celda pero sin plaza: la cubierta se llenó mientras volaba.
-      log(state, `${unitDef(u.type)?.name} llega al ${unitDef(c.type)?.name} y no queda plaza`, "info");
+      log(state, `${unitDef(u.type)?.name} llega al ${unitDef(c.type)?.name} y no puede tomar cubierta`, "info");
       u.task = null;
       continue;
     }
@@ -838,6 +838,7 @@ export function tickMovement(state, dt) {
     if (u.edgeLeft.minutesLeft > 0) continue;
 
     u.pos = u.edgeLeft.to;
+    if (isNaval(u.type)) u.llego = state.time; // para saber quién esperaba a quién (emboscadas)
     u.edgeLeft = null;
     u.path.shift();
     if (u.paradas?.[0] === u.pos) u.paradas.shift();

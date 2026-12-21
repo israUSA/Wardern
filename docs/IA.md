@@ -323,6 +323,11 @@ tierra falla, pero después de recorrer las 25.000 celdas de mar.
 
 Probado en `tools/test-naval.mjs` §7 (18 aserciones).
 
+- **Disparan juntos** (`aiSalvas`): los barcos de una formación o de una celda lanzan en salva
+  conjunta contra la flota más gorda que vean a tiro. Con más de la mitad recargando, esperan.
+- **Apagan el radar** en guerra si un radar volador suyo vigila la zona. No usan la
+  formación abierta.
+
 ### Medido
 
 Los nueve países grandes con costa, 16 días de juego, dos partidas; el resto de

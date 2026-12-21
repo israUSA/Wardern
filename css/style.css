@@ -244,6 +244,8 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 /* ---- Cubierta de vuelo de un portaviones ---- */
 .deck-bar { height: 6px; border-radius: 3px; background: #ffffff10; overflow: hidden; margin: 6px 0 8px; }
 .deck-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), #e8c477); }
+.deck-rota { margin: 6px 0; padding: 7px 9px; border-left: 3px solid var(--danger); background: #c0504d22; font-size: 12px; line-height: 1.4; }
+.btn-salva { width: 100%; margin-bottom: 4px; }
 .deck-call { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 2px; }
 
 /* ---- Carga de combate (qué armas lleva un escuadrón) ----

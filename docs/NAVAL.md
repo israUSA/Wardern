@@ -223,6 +223,50 @@ hundidos en tres partidas; ahora 29 y 24 en dos. Submarinos: 9, 10 y 15 antes, 1
 azar pesa más que el cambio, así que no se ve que el equilibrio se haya movido. Los bots acaban
 con 9 radares voladores y 9 helicópteros entre todos.
 
+## Batalla
+
+Que gane quien piensa, no solo quien lleva más misiles. Cifras en
+`js/data/batalla-naval-data.js`; motor en `js/engine/naval-battle.js`. En la ficha de
+cualquier barco propio, bloque **Órdenes de batalla**.
+
+| Decisión | Qué ganas | Qué pagas |
+|---|---|---|
+| **Salva conjunta** | Todos los misiles del grupo, y los de sus aviones de a bordo, llegan a la vez y el escudo enemigo no da abasto | Te quedas sin antibuque 12 h |
+| **Radar apagado** | Los barcos enemigos dejan de oírte (te oían a 1,5 veces lo que ves) | No ves barcos ni aviones, solo oyes a quien lo lleve encendido. Sin nadie que avise, tu antiaéreo acierta la mitad contra aviones |
+| **Formación cerrada** (de serie) | Una escolta se cruza ante 7 de cada 10 misiles que van al portaviones, y cada barco para uno más | Un submarino al acecho pega el doble |
+| **Formación abierta** | Ve y oye un 25 % más lejos; la emboscada pega solo un 30 % más | Tapa 3 o 4 de cada 10 y para menos misiles |
+| **Cazas en reserva** | Los cargados solo de aire-aire, a bordo o patrullando cerca, cortan el paso al avión que ataca | No llevan antibuque |
+
+- **Cada antibuque va contra un barco.** Antes la salva hacía su daño a todos los de la celda.
+  Va al más valioso (portaviones, suministros, transporte) y sigue a la flota si se mueve.
+- **Cubierta dañada:** por debajo del 50 % de vida el portaviones no lanza, no recoge y no
+  rearma. Se repara junto a un puerto propio, un 10 % al día. En alta mar el casco no se repara.
+- **Emboscada:** el submarino quieto que ya estaba cuando entras en su celda, las dos primeras horas.
+- Un guardado viejo carga con el radar encendido y la formación cerrada.
+
+### Medido
+
+`node tools/bench-batalla-naval.mjs` enfrenta dos grupos con el motor de verdad: un Nimitz con
+4 Burke y 3 escuadrones, contra otro igual o un 50 % mayor (6 Burke y 4 escuadrones). El
+"plan" es salva conjunta, radar apagado y un escuadrón en reserva. 150 batallas por fila,
+así que cada cifra baila unos 8 puntos.
+
+| Batalla | Gana el primero |
+|---|---|
+| Iguales, sin plan | 46 % |
+| 50 % más de flota, los dos sin plan | 83 % |
+| 50 % más de flota, los dos con plan | 95 % |
+| **El pequeño con plan contra 50 % más de flota sin él** | **76 %** (71 % en otra tanda de 300) |
+| Solo la salva conjunta | 97 % |
+| Solo el radar apagado | 37 % |
+| Con plan: radar apagado contra encendido | 53 % |
+| Con plan: un escuadrón en reserva contra ninguno | 59 % |
+| Con plan: abierta contra cerrada | 17 % |
+
+La salva conjunta es con diferencia lo que más pesa: "sin plan" es disparar de uno en uno.
+La abierta pierde en un duelo de misiles; su sitio es buscar y navegar entre submarinos, y
+eso el banco no lo mide.
+
 ## Roster y nombres (36 variantes, ids `occ/ori-{tier}-{categoría}`)
 
 | Categoría | T1 | T2 | T3 |

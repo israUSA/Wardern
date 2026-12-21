@@ -10,9 +10,10 @@ import { NAVAL_CATEGORIES, SEALIFT_CATEGORY } from "../data/naval-data.js";
 import {
   S, unitDef, isNaval, controller, unitsIn, atWar, visibleProvinces, intel,
   availableVariants, doctrineVariants, scoutRangeKm, maxHp, TIERS, DOCTRINES, personalityOf, aBordo, combatDef,
-  unitGeoPos, distKm, soloMira,
+  unitGeoPos, distKm, soloMira, cubiertaRota,
 } from "../engine/state.js";
-import { seVe, sensoresAhora, ruidoDe, esSubmarino } from "../engine/sensors.js";
+import { seVe, sensoresAhora, ruidoDe, esSubmarino, llevaRadar } from "../engine/sensors.js";
+import { grupoNaval, listosSalva } from "../engine/naval-battle.js";
 import { vetLevel, esRetaguardia } from "../engine/combat.js";
 import { strikeWeaponsFor, weaponName, salvasDe } from "../engine/missiles.js";
 import { MISSILES, RECARGA_H } from "../data/missiles-data.js";
@@ -28,7 +29,7 @@ import {
   cargaDef, cargaMision, cargaHuecos, misionesDe, unitArmas,
 } from "../engine/air-combat.js";
 import { AIR_WEAPONS } from "../data/air-combat-data.js";
-import { formationSummary, leadRank, domainOf, mergeBlocker, MAX_MEMBERS, MAX_NOMBRE } from "../engine/formations.js";
+import { formationSummary, leadRank, domainOf, mergeBlocker, MAX_MEMBERS, MAX_NOMBRE, anilloAbierto } from "../engine/formations.js";
 import { airRangeKm, canOverfly, escoltasLibres, escoltasEnCamino, sitioEnGrupo } from "../engine/movement.js";
 import { buildingCost, canAfford } from "../engine/economy.js";
 import { drawUnitSymbol } from "../render/symbols.js";
@@ -1180,6 +1181,7 @@ export function updateUnitPanel(state, ui) {
   if (mine && airLoadout(u.type) && T.category !== "awacs") html += roeSection(state, u);
   // Portaviones: cubierta de vuelo con su ala embarcada
   if (isCarrier(u.type)) html += carrierSection(state, u, mine);
+  if (mine) html += batallaSection(state, u);
   if (mine) html += sensoresSection(state, u);
   if (mine) html += misilesSection(state, u);
   html += suministroSection(state, u, mine);
@@ -1361,6 +1363,9 @@ export function updateUnitPanel(state, ui) {
   panel.querySelectorAll("[data-strike]").forEach((b) =>
     b.addEventListener("click", () => hooks.onStrike(parseInt(b.dataset.strike, 10), b.dataset.strikeArma))
   );
+  panel.querySelector("[data-salva]")?.addEventListener("click", () => hooks.onSalva(u.id));
+  panel.querySelector("[data-radar-off]")?.addEventListener("click", () => hooks.onRadarBarco(u.id));
+  panel.querySelector("[data-anillo]")?.addEventListener("click", (e) => hooks.onAnillo(e.currentTarget.dataset.anillo));
   panel.querySelectorAll("[data-up-pick]").forEach((b) =>
     b.addEventListener("click", () => hooks.onSelectUnit(parseInt(b.dataset.upPick, 10)))
   );
@@ -1658,6 +1663,45 @@ function suministroSection(state, u, mine) {
       Llena un barco en ${RECARGA_H.parado} h parados juntos, o en ${RECARGA_H.navegando} h navegando en la misma formación. En puerto son ${RECARGA_H.puerto} h y no hace falta. No se defiende: protégelo.</div></div>`;
 }
 
+// Órdenes de batalla del grupo (docs/NAVAL.md §Batalla): disparar todos a la vez,
+// callar el radar y navegar juntos o separados. Valen para todo el grupo.
+function batallaSection(state, u) {
+  if (!isNaval(u.type) || u.embarked) return "";
+  const grupo = grupoNaval(state, u);
+  const conRadar = grupo.filter((x) => llevaRadar(x.type));
+  const L = listosSalva(state, u);
+  const antibuque = grupo.some((x) => isCarrier(x.type) || strikeWeaponsFor(x.type).some((s) => s.weapon.contra === "superficie"));
+  if (!conRadar.length && !antibuque) return "";
+  const palanca = (attr, etiqueta, on, texto, hay, ayuda) => `
+    <button class="cockpit${on ? " on" : ""}${hay ? "" : " vacia"}" ${attr} title="${ayuda}" ${hay ? "" : "disabled"}>
+      <span class="ck-label">${etiqueta}</span>
+      <span class="ck-body"><span class="ck-bat"></span><span class="ck-nut"></span></span>
+      <span class="ck-state">${texto}</span>
+    </button>`;
+  let html = `<div class="pp-section"><h4>Órdenes de batalla</h4>`;
+  if (antibuque) {
+    const quien = [L.barcos && `${L.barcos} ${L.barcos === 1 ? "barco" : "barcos"}`,
+      L.escuadrones && `${L.escuadrones} ${L.escuadrones === 1 ? "escuadrón" : "escuadrones"} de a bordo`].filter(Boolean).join(" y ");
+    html += `<button class="btn primary btn-salva" data-salva="${u.id}" ${L.n ? "" : "disabled"}
+        title="Todos disparan para que los misiles lleguen a la vez: el escudo enemigo no da abasto. De uno en uno, los derriba casi todos">🚀 Salva conjunta${L.n ? ` · ${L.n} misiles` : ""}</button>
+      <div class="garrison-note">${L.n ? `Listos: ${quien}. Llega a ${L.alcance.toLocaleString("es-ES")} km.`
+        : grupo.some((x) => x.edgeLeft) ? "Navegando no se dispara: detén el grupo."
+          : "Nadie tiene misiles contra barcos listos: están recargando, o los aviones de a bordo no llevan la carga «Hundir barcos»."}</div>`;
+  }
+  const encendido = conRadar.some((x) => !x.radarOff);
+  const cerrada = !anilloAbierto(state, u);
+  html += `<div class="roe-panel">
+      ${palanca(`data-radar-off="${u.id}"`, "RADAR", encendido, !conRadar.length ? "—" : encendido ? "ENCENDIDO" : "APAGADO", conRadar.length > 0,
+        "Encendido ve barcos y aviones, pero los barcos enemigos lo oyen desde más lejos. Apagado navegas a escondidas y solo oyes a quien lo lleve encendido")}
+      ${palanca(`data-anillo="${u.formation || ""}"`, "FORMACIÓN", cerrada, !u.formation ? "—" : cerrada ? "CERRADA" : "ABIERTA", !!u.formation,
+        u.formation ? "Cerrada: las escoltas tapan al portaviones y derriban más misiles. Abierta: ven y oyen un 25 % más lejos y un submarino hace menos daño por sorpresa, pero protegen menos"
+          : "Une varios barcos en un grupo para elegir cómo navegan")}
+    </div>
+    <div class="garrison-note">${conRadar.length ? encendido ? "Radar encendido: ves lejos y te oyen de más lejos todavía. " : "Radar apagado: les cuesta encontrarte, pero tú tampoco ves lejos. Un radar volador puede ver por ti. " : ""}${
+      u.formation ? cerrada ? "Cerrada: las escoltas se cruzan ante el misil que va al portaviones." : "Abierta: más vista, menos escudo." : ""}</div>`;
+  return html + `</div>`;
+}
+
 // Cabecera de la formación: su nombre —editable en las propias— y, si lleva
 // portaviones, de qué se compone. El automático se enseña debajo cuando hay uno
 // propio, para que "Los Halcones" no esconda que son la 1.ª Flota.
@@ -1694,8 +1738,10 @@ function carrierSection(state, u, mine) {
   const dentro = carrierLoad(state, u);
   const libre = carrierFreeEta(state, u);
   const pct = cap ? Math.round((dentro / cap) * 100) : 0;
+  const rota = cubiertaRota(u);
 
   let html = `<div class="pp-section"><h4>Ala embarcada</h4>
+    ${rota ? `<div class="deck-rota"><b>Cubierta dañada.</b> No puede lanzar, recoger ni rearmar aviones hasta pasar de ${C.DECK_MIN_HP} % de vida. ${mine ? "Llévalo junto a un puerto tuyo para repararlo." : ""}</div>` : ""}
     <div class="up-radarline">✈ <b>${dentro} / ${cap}</b> aeronaves
       <span class="cost">· ${aboard.length} ${aboard.length === 1 ? "escuadrón" : "escuadrones"} · ${libre} plazas libres</span></div>
     <div class="deck-bar"><span style="width:${pct}%"></span></div>`;
@@ -1711,7 +1757,7 @@ function carrierSection(state, u, mine) {
     html += `<div class="up-wrow">
       <span class="up-wname">${T?.name || a.type} <span class="cost">×${squadronSize(a.type)}</span></span>
       <span class="up-wtag">${Math.round(a.hp)} HP · ${T?.category === "awacs" ? "radar" : `${municion} ${airLoadout(a.type)?.asw ? "torpedos" : "misiles"}`}${nota}</span>
-      ${mine ? `<button class="btn small" data-up-launch="${a.id}" ${u.edgeLeft ? 'disabled title="El portaviones navega: no hay ciclo de vuelo"' : ""}>Lanzar</button>` : ""}
+      ${mine ? `<button class="btn small" data-up-launch="${a.id}" ${rota ? 'disabled title="Cubierta dañada: hay que repararla en puerto"' : u.edgeLeft ? 'disabled title="El portaviones navega: no hay ciclo de vuelo"' : ""}>Lanzar</button>` : ""}
     </div>`;
   }
 
@@ -1727,7 +1773,9 @@ function carrierSection(state, u, mine) {
     </div>`;
   }
 
-  if (libre <= 0) {
+  if (rota) {
+    html += `<div class="garrison-note">Nadie puede tomar cubierta mientras esté dañada.</div>`;
+  } else if (libre <= 0) {
     html += `<div class="garrison-note">Cubierta completa.</div>`;
   } else if (!libres.length) {
     html += `<div class="garrison-note">Ningún escuadrón apto para cubierta, libre y con este sector dentro de su radio de acción. Solo embarcan los que llevan gancho y alas plegables.</div>`;

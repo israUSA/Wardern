@@ -3,6 +3,8 @@ import * as C from "../data/constants.js";
 import { S, unitDef, controller, atWar, log, checkElimination, hpFrac, maxHp, combatDef, aBordo, soloMira } from "./state.js";
 import { edgeMinutes } from "./movement.js";
 import { MISSILES } from "../data/missiles-data.js";
+import { EMBOSCADA, EMBOSCADA_MIN } from "../data/batalla-naval-data.js";
+import { anilloAbierto } from "./formations.js";
 
 // Categorías de APOYO: no forman la línea de contacto. Ver el escudo de
 // retaguardia en tickCombat y docs/UNITS.md.
@@ -166,6 +168,11 @@ export function tickCombat(state, dt) {
         overstack *
         vetA *
         C.COMBAT_SCALE;
+      // Emboscada: el submarino que ya esperaba quieto cuando el otro entró en su celda
+      if (atkKey === "submarino" && !u.path?.length && u.battleMinutes <= EMBOSCADA_MIN && (target.llego || 0) > (u.llego || 0)) {
+        dmg *= anilloAbierto(state, target) ? EMBOSCADA.abierta : EMBOSCADA.cerrada;
+        if (u.battleMinutes <= dt + 1e-9) log(state, `Emboscada: ${unitDef(u.type)?.name} de ${S.countries[u.owner].name} esperaba en silencio`, "war");
+      }
       dmg *= C.DEF_SOFTENER / (C.DEF_SOFTENER + defVal);
       if (tapaFrente?.has(target.owner) && esRetaguardia(target.type) && !aBordo(target)) dmg *= C.REAR_COVER_DMG;
       // El daño va por TIEMPO DE JUEGO, no por tick. Antes era por tick: el

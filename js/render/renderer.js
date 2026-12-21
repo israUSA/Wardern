@@ -499,7 +499,7 @@ export class MapRenderer {
           rDeg = scoutRangeKm(u.type) / 111;
           color = "rgba(150,225,180,0.45)";
         } else if (ui.strike?.unitId === u.id) {
-          const sw = strikeWeaponsFor(u.type).find((x) => x.weapon.id === ui.strike.weaponId);
+          const sw = ui.strike.salva ? ui.strike : strikeWeaponsFor(u.type).find((x) => x.weapon.id === ui.strike.weaponId);
           rDeg = sw ? sw.rangoKm / 111 : 0;
         }
         if (!rDeg) continue;
