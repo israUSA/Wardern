@@ -6,11 +6,12 @@ import { MAP } from "../js/data/map-data.js";
 
 export const R = {
   radar: 215, oye: 335, vista: 85, identifica: 205, alcance: 340,
-  salva: 8, recarga: 8, sinSum: 4, vuelo: 130, danio: 30, // los misiles no se acaban: se recargan
-  antiaereos: 2, sam: .4, samRadar: .62, ventana: 6, canon: .25, canonCebo: .25, dosLados: .2,
+  salva: 8, recarga: 8, sinSum: 4, vuelo: 130, danio: 36, // los misiles no se acaban: se recargan
+  antiaereos: 2, sam: .4, samRadar: .68, ventana: 6, canon: .25, canonCebo: .25, dosLados: .2,
   torpedos: 3, torpedoPk: .6, torpedoDanio: 36, emboscada: 2, quieto: 5, tiroSub: 55, recTorpedo: 9,
-  oyeSub: 78, oyeSubQuieto: 26, crece: 9, fin: 100, finge: 7, fingeRadar: false, rastro: 25, persigue: 90, secoSam: 0,
-  vel: { grupo: 27, cebo: 31, ala: 33, sub: 23, avion: 125, golpe: 120 }, giro: 1.1,
+  oyeSub: 78, oyeSubQuieto: 26, crece: 9, fin: 100, finge: 7, fingeRadar: false, rastro: 25, persigue: 90,
+  destructor: 100, aa: 8, aDestructor: .35, aDestructorApunta: .8, torpedoDestructor: .35, junto: 95, vuelveCon: .2, repone: .7,
+  vel: { grupo: 27, cebo: 31, ala: 33, sum: 26, sub: 23, avion: 125, golpe: 120 }, giro: 1.1,
   golpeMisiles: 5, guardia: 4, golpeLejos: 350, recGolpe: 17, recAvion: 12,
 };
 // Un plan es solo esta lista de decisiones. "A tu gusto" usa exactamente las mismas.
@@ -22,7 +23,7 @@ export const PLANES = {
   pinza: { t: "Pinza", s: "Partes la flota y disparas desde dos lados a la vez.", radar: false, flota: "pinza", sub: "escoltar", aire: "guardia", mov: "avanza" },
   manada: { t: "Manada", s: "Sales con 2 submarinos y 2 destructores. Los submarinos cazan juntos.", radar: false, flota: "junta", sub: "cazar", aire: "guardia", mov: "distancia", manada: true },
   retirada: { t: "Retirada falsa", s: "Disparas, finges huir y los llevas hasta tu submarino.", radar: false, flota: "junta", sub: "emboscar", aire: "guardia", mov: "finge" },
-  bloqueo: { t: "Bloqueo", s: "Hundes su barco de suministros y recargan mucho más lento.", radar: false, flota: "junta", sub: "bloquear", aire: "guardia", mov: "distancia" },
+  bloqueo: { t: "Bloqueo", s: "Hundes su barco de suministros: recargan lento y no reponen antiaéreos.", radar: false, flota: "junta", sub: "bloquear", aire: "guardia", mov: "distancia" },
 };
 
 // ---- El mapa ----
@@ -45,7 +46,8 @@ export function tierra(x, y, m = 16) {
 }
 export const PASOS = [{ n: "Canal de Yucatán", x: 505, y: 590 }, { n: "Estrecho de Florida", x: 748, y: 432 }];
 const CASA = [{ x: 190, y: 290 }, { x: 600, y: 440 }];
-const TRAS = [{ x: -96, y: -36 }, { x: 98, y: 8 }]; // el de suministros navega detrás
+const TRAS = [{ x: -112, y: -30 }, { x: 105, y: 8 }]; // el de suministros espera en la retaguardia: hay que ir hasta él
+export const SITIOS = [{ x: -.34, y: -.36 }, { x: .5, y: .16 }, { x: -.1, y: .44 }]; // los destructores, alrededor del portaviones
 
 const D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), az = Math.random, sorteo = (v) => v[Math.floor(az() * v.length)];
 const hacia = (a, b) => Math.atan2(b.y - a.y, b.x - a.x), punto = (a, ang, d) => ({ x: a.x + Math.cos(ang) * d, y: a.y + Math.sin(ang) * d });
@@ -59,18 +61,22 @@ export function nueva(planes, auto = [false, true]) {
     st.L.push({ i, auto: auto[i], x, y, x0: x, y0: y, dest: null, v: 0, rb: hacia(c, CASA[1 - i]), cv: { hp: 450, max: 450 }, tiros: 0, recarga: 0,
       sum: { x: x + TRAS[i].x, y: y + TRAS[i].y, hp: 170, max: 170, dest: null }, recF: 0, golpe: null,
       avion: { rec: 0, vuelo: null }, con: {}, duda: az() < .5, ruta: sorteo([0, 1]), piensa: 0, prox: az(), sinContacto: 0,
-      hechos: { alAgua: 0, alCebo: 0, torpedo: 0, dado: 0, parados: 0, aire: 0, guardia: 0 } });
+      hechos: { gastados: 0, alAgua: 0, alCebo: 0, torpedo: 0, dado: 0, parados: 0, aire: 0, guardia: 0 } });
+    Object.defineProperty(st.L[i], "esc", { get() { return vivas(this).length; } });
     ponPlan(st, i, planes[i]);
   }
   return st;
 }
+export const vivas = (L) => L.naves.filter((n) => n.hp > 0 && !n.fuera);
+export const antiaereos = (L) => vivas(L).reduce((n, b) => n + b.aa, 0);
+const sitio = (L, n) => ({ x: L.x + SITIOS[n.k].x * 122 * (Math.cos(L.rb) < 0 ? -1 : 1), y: L.y + SITIOS[n.k].y * 104 });
 const nuevoSub = (L, n) => ({ n, x: L.x - 72 + n * 30, y: L.y + 48 + n * 26, dest: null, vivo: true, orden: "escoltar", quieto: 0, recarga: 0, oido: 0 });
 export function ponPlan(st, i, plan) { // solo antes de empezar
   const L = st.L[i], P = typeof plan === "string" ? PLANES[plan] : plan;
-  Object.assign(L, { plan: P, radar: !!P.radar, cebo: null, ala: null, esc: P.manada ? 2 : 3 });
+  Object.assign(L, { plan: P, radar: !!P.radar, cebo: null, ala: null, mira: "cv", naves: SITIOS.slice(0, P.manada ? 2 : 3).map((_, k) => ({ k, hp: R.destructor, max: R.destructor, aa: R.aa })) });
   L.subs = [nuevoSub(L, 0)]; if (P.manada) L.subs.push(nuevoSub(L, 1));
   if (P.flota === "cebo") ponCebo(st, i);
-  if (P.flota === "pinza") { const n = 1; L.esc -= n; L.ala = { x: L.x + (i ? -80 : 80), y: L.y + (i ? -80 : 90), hp: 224 * n, max: 224 * n, dest: null }; }
+  if (P.flota === "pinza") { vivas(L).at(-1).fuera = true; L.ala = { x: L.x + (i ? -80 : 80), y: L.y + (i ? -80 : 90), hp: 224, max: 224, aa: R.aa, dest: null }; }
   ordenaSubs(L, P.sub);
 }
 // a mitad de camino, a un lado: por donde el rival tendrá que venir
@@ -85,7 +91,7 @@ export function ordenaSubs(L, orden, donde = null) {
 }
 export function ponCebo(st, i) {
   const L = st.L[i]; if (L.cebo || L.esc < 2) return;
-  L.esc--; L.cebo = { x: L.x + (i ? -100 : 100), y: L.y + (i ? -75 : 85), hp: 224, max: 224, dest: null };
+  vivas(L).at(-1).fuera = true; L.cebo = { x: L.x + (i ? -100 : 100), y: L.y + (i ? -75 : 85), hp: 224, max: 224, dest: null };
   if (st.t) Object.assign(L.cebo, { x: L.x + (i ? -50 : 50), y: L.y + 30 });
 }
 const di = (st, i, clase, txt, x, y, mas) => st.sucesos.push({ t: st.t, i, clase, txt, x, y, ...mas });
@@ -111,7 +117,7 @@ export function dispara(st, i, id) {
   if (!c || L.recarga > 0 || D(L, c) > R.alcance || L.cv.hp <= 0) return false;
   L.tiros++; L.recarga = L.recT = R.recarga * (L.sum ? 1 : R.sinSum);
   const ala = L.ala && D(L.ala, c) < R.alcance ? L.ala : null, T = 1.2 + Math.max(D(L, c), ala ? D(ala, c) : 0) / R.vuelo;
-  const s = { i, id, x0: L.x, y0: L.y, ax: c.x, ay: c.y, t: st.t, n: R.salva, misiles: [], agua: 0, sam: 0, canon: 0, da: 0, a: null, hecha: false, dos: ala && Math.abs(Math.sin((hacia(c, L) - hacia(c, ala)) / 2)) > .42 };
+  const s = { i, id, x0: L.x, y0: L.y, ax: c.x, ay: c.y, t: st.t, n: R.salva, mira: L.mira, misiles: [], agua: 0, sam: 0, canon: 0, da: 0, a: null, hecha: false, dos: ala && Math.abs(Math.sin((hacia(c, L) - hacia(c, ala)) / 2)) > .42 };
   for (let k = 0; k < R.salva; k++) { const d = ala && k % 2 ? ala : L; s.misiles.push({ k, ala: d === ala, ox: d.x, oy: d.y, sale: st.t + k * .07, llega: st.t + T + k * .12, r: null }); }
   st.salvas.push(s);
   o.con.grupo = { id: "grupo", x: L.x, y: L.y, r: 22, t: st.t, vivo: false, tipo: "cv" }; // el fogonazo delata
@@ -148,7 +154,12 @@ function herido(st, L, n, porQue) {
   if (antes >= 225 && L.cv.hp < 225 && L.cv.hp > 0) di(st, L.i, "cubierta", "", L.x, L.y);
   if (L.cv.hp <= 0 && !st.fin) { di(st, L.i, "hundido", porQue, L.x, L.y); st.fin = { gana: 1 - L.i, por: "hundido" }; }
 }
-function toca(st, o, id, n, porQue) { // daño a cualquier parte de la flota
+function toca(st, o, id, n, porQue, nave) { // daño a cualquier parte de la flota
+  if (nave) {
+    if (nave.hp <= 0) return; nave.hp -= n;
+    if (nave.hp <= 0) { nave.aa = 0; di(st, o.i, "escHundido", "", o.x, o.y, { k: nave.k }); }
+    return;
+  }
   if (id === "grupo") return herido(st, o, n, porQue);
   const p = o[id]; if (!p) return;
   p.hp -= n; if (p.hp <= 0) { di(st, o.i, id + "Hundido", "", p.x, p.y); o[id] = null; }
@@ -193,7 +204,7 @@ function submarino(st, i, s, dt) {
   s.recarga -= dt;
   const lado = s.n ? 40 : 0;
   if (s.orden === "escoltar") { const p = { x: L.x - 72 + s.n * 30, y: L.y + 48 + s.n * 26 }; if (D(s, p) > 14) s.dest = p; }
-  if (s.orden === "bloquear") { const c = L.con.sum; if (!o.sum) s.orden = "cazar"; else s.dest = c ? { x: c.x, y: c.y } : D(s, { x: CASA[1 - i].x + TRAS[1 - i].x, y: CASA[1 - i].y + TRAS[1 - i].y }) > 30 ? { x: CASA[1 - i].x + TRAS[1 - i].x, y: CASA[1 - i].y + TRAS[1 - i].y } : L.con.grupo ? { x: L.con.grupo.x + TRAS[1 - i].x, y: L.con.grupo.y + TRAS[1 - i].y } : s.dest; }
+  if (s.orden === "bloquear") { const c = L.con.sum; if (!o.sum) s.orden = "cazar"; else s.dest = c ? { x: c.x, y: c.y } : { x: CASA[1 - i].x + TRAS[1 - i].x, y: CASA[1 - i].y + TRAS[1 - i].y }; }
   if (s.orden === "cazar") { const c = mejor(L); s.dest = c ? { x: c.x + lado, y: c.y - lado * .6 } : s.dest || { x: CASA[1 - i].x + lado, y: CASA[1 - i].y - lado }; }
   if (mueve(s, s.orden === "escoltar" ? R.vel.grupo * 1.15 : R.vel.sub, dt, 16, 1.6)) s.quieto = 0; else s.quieto += dt;
   if (s.recarga > 0) return;
@@ -203,9 +214,10 @@ function submarino(st, i, s, dt) {
     for (let k = 0; k < R.torpedos; k++) if (az() < R.torpedoPk) n++;
     s.recarga = R.recTorpedo; s.delatado = st.t + 6;
     const total = n * R.torpedoDanio * (emb ? R.emboscada : 1) * (id === "sum" ? 1.5 : 1);
-    di(st, i, "torpedo", "", p.x, p.y, { n, emb, id, x0: s.x, y0: s.y });
-    if (id === "grupo") L.hechos.torpedo += Math.round(total); if (id === "cebo") o.hechos.alCebo += n;
-    toca(st, o, id, total, "torpedos"); return;
+    const nave = id === "grupo" && az() < R.torpedoDestructor ? sorteo(vivas(o)) : null, q = nave ? sitio(o, nave) : p;
+    di(st, i, "torpedo", "", q.x, q.y, { nave: !!nave, n, emb, id, x0: s.x, y0: s.y });
+    if (id === "grupo" && !nave) L.hechos.torpedo += Math.round(total); if (id === "cebo") o.hechos.alCebo += n;
+    toca(st, o, id, total, "torpedos", nave); return;
   }
 }
 
@@ -220,10 +232,15 @@ function vuelan(st) {
         const p = cand.d < 40 ? 1 : 1 - (cand.d - 40) / 60;
         if (az() >= p) { m.r = "agua"; m.x = s.ax + (az() - .5) * 60; m.y = s.ay + (az() - .5) * 50; continue; }
         const e = cand.p; m.id = s.a = cand.id; m.x = e.x; m.y = e.y;
-        const n = barcosDe(o, cand.id) * R.antiaereos * (s.dos ? R.dosLados : 1) * (o.sum ? 1 : R.secoSam); // sin suministros, menos antiaéreos
-        if (n) {
+        if (m.id === "grupo" && o.esc && az() < (s.mira === "esc" ? R.aDestructorApunta : R.aDestructor)) { const b = m.nave = sorteo(vivas(o)), p = sitio(o, b); m.x = p.x; m.y = p.y; } // el misil busca un barco, y no siempre encuentra el grande
+        const n = barcosDe(o, cand.id) * R.antiaereos * (s.dos ? R.dosLados : 1), arma = cand.id === "ala" ? o.ala : cand.id === "grupo" ? vivas(o).sort((a, b) => b.aa - a.aa)[0] : null;
+        if (n && arma?.aa > 0) {
           if (st.t - (e.tEsc || 0) > R.ventana) e.gastado = 0;
-          if ((e.gastado || 0) < n) { if (!e.gastado) e.tEsc = st.t; e.gastado = (e.gastado || 0) + 1; m.sam = true; if (az() < (o.radar ? R.samRadar : R.sam)) { m.r = "sam"; continue; } }
+          if ((e.gastado || 0) < n) {
+            if (!e.gastado) e.tEsc = st.t; e.gastado = (e.gastado || 0) + 1; m.sam = true; arma.aa--; o.hechos.gastados++;
+            if (cand.id === "grupo" && !antiaereos(o)) di(st, o.i, "seco", "", o.x, o.y);
+            if (az() < (o.radar ? R.samRadar : R.sam)) { m.r = "sam"; continue; }
+          }
         }
         m.r = az() < (cand.id === "cebo" ? R.canonCebo : cand.id === "sum" ? .15 : R.canon) ? "canon" : "da";
       }
@@ -232,7 +249,7 @@ function vuelan(st) {
         if (m.r === "agua") o.hechos.alAgua++;
         else {
           if (m.id === "cebo") o.hechos.alCebo++;
-          if (m.r === "da") { if (s.aire && m.id === "grupo") L.hechos.aire += R.danio; toca(st, o, m.id, R.danio, "misiles"); } else if (m.id !== "cebo") o.hechos.parados++;
+          if (m.r === "da") { if (m.nave) s.naves = (s.naves || 0) + 1; else if (s.aire && m.id === "grupo") L.hechos.aire += R.danio; toca(st, o, m.id, R.danio, "misiles", m.nave); } else if (m.id !== "cebo") o.hechos.parados++;
         }
       }
     }
@@ -249,7 +266,9 @@ function comandante(st, i) {
   L.sinContacto = c ? 0 : L.sinContacto + 1;
   if (P !== L.plan && !L.vuelve) { L.vuelve = true; for (const m of L.subs) if (m.orden === "emboscar") { m.orden = "cazar"; m.dest = null; } } // se acabó el teatro: todos a por ellos
   if (P !== L.plan && L.radar && !L.apago) { L.apago = true; L.radar = false; }
-  if (viene && !(P.mov === "avanza" && L.radar)) { if (!L.quiebra || st.t - L.quiebra > 4) { L.quiebra = st.t; L.dest = punto(L, hacia(L, casa) + (L.ruta ? 1.6 : -1.6), 100); } }
+  const aa = antiaereos(L), lleno = L.esc * R.aa; if (L.sum && L.esc && aa <= lleno * R.vuelveCon) L.repone = true; else if (!L.sum || !L.esc || aa >= lleno * .85) L.repone = false;
+  if (L.repone) L.dest = D(L, L.sum) > R.junto - 25 ? { x: L.sum.x + (i ? -60 : 60), y: L.sum.y + 45 } : null; // seco: a por más antiaéreos
+  else if (viene && !(P.mov === "avanza" && L.radar)) { if (!L.quiebra || st.t - L.quiebra > 4) { L.quiebra = st.t; L.dest = punto(L, hacia(L, casa) + (L.ruta ? 1.6 : -1.6), 100); } }
   else if (P.mov === "finge" && (L.cedo ? st.t < L.cedo + R.finge : L.tiros || viene)) { // ya lo han visto: vuelve hacia casa
     if (!L.cedo) { L.cedo = st.t; L.radar = R.fingeRadar; di(st, i, "finge", "", L.x, L.y); }
     L.dest = { x: L.x0, y: L.y0 };
@@ -282,7 +301,15 @@ export function paso(st, dt) {
     L.recarga = Math.max(0, L.recarga - dt); if (L.gastado && st.t - L.tEsc > R.ventana) L.gastado = 0;
     L.recF = Math.max(0, L.recF - dt); L.avion.rec = Math.max(0, L.avion.rec - dt);
     mueve(L, R.vel.grupo * (L.cv.hp < 225 ? .8 : 1), dt, 44);
-    if (L.sum) { const p = { x: L.x + TRAS[L.i].x, y: L.y + TRAS[L.i].y }; if (D(L.sum, p) > 10) L.sum.dest = p; mueve(L.sum, R.vel.grupo * 1.2, dt, 22, 1.5); }
+    if (L.sum) { // si vas a reponer, sale a tu encuentro; y si no, espera
+      if (L.pide && antiaereos(L) >= L.esc * R.aa) L.pide = false;
+      L.sum.dest = (L.repone || L.pide) && D(L, L.sum) > R.junto - 30 ? { x: L.x, y: L.y } : null; mueve(L.sum, R.vel.sum, dt, 22, 1.5);
+    }
+    L.cargando = false; // junto al de suministros se reponen los antiaéreos, uno a uno
+    if (L.sum) for (const [p, bs] of [[L, vivas(L)], [L.ala, [L.ala]]]) {
+      const b = p && D(p, L.sum) < R.junto && bs.filter((x) => x.aa < R.aa).sort((x, y) => x.aa - y.aa)[0]; if (!b) continue;
+      if (p === L) L.cargando = true; p.carga = (p.carga || 0) + dt; if (p.carga >= R.repone) { p.carga = 0; b.aa++; if (p === L && antiaereos(L) === L.esc * R.aa) di(st, L.i, "lleno", "", L.x, L.y); }
+    }
     if (L.cebo) mueve(L.cebo, R.vel.cebo, dt, 24, 1.5);
     if (L.ala) mueve(L.ala, R.vel.ala, dt, 24, 1.5);
     aviones(st, L, dt);
