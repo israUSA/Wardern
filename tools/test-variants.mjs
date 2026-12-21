@@ -9,7 +9,7 @@
 // preparación artillera, terreno, fortaleza, retirada) sale del motor.
 //
 // Secciones:
-//   [1] Schema completo de las 60 variantes + 10 alias legacy      (assert d/e)
+//   [1] Schema completo de las 90 variantes + 10 alias legacy      (assert d/e)
 //   [2] Ancla t2: identidad con el roster legacy + deltas doctrina (assert e)
 //   [3] Reglas de balance R1-R12 por doctrina y tier               (assert a)
 //   [4] Escalado monótono t1<t2<t3 en duelo espejo                 (assert b)
@@ -189,15 +189,15 @@ const id = (pfx, tier, cat) => `${pfx}-${tier}-${cat}`;
 // ---------- [1] Schema ----------
 section("[1] Schema completo: 60 variantes + 10 alias legacy (assert d/e)");
 {
-  check("GROUND_VARIANTS tiene exactamente 60 variantes", Object.keys(GROUND_VARIANTS).length === 60, `${Object.keys(GROUND_VARIANTS).length}`);
+  check("GROUND_VARIANTS tiene exactamente 90 variantes", Object.keys(GROUND_VARIANTS).length === 90, `${Object.keys(GROUND_VARIANTS).length}`);
   check("LEGACY_UNITS tiene exactamente 10 alias", Object.keys(LEGACY_UNITS).length === 10);
-  check("UNITS = 76 definiciones (60 variantes + 6 EXTRA_VARIANTS + 10 legacy)", Object.keys(UNITS).length === 76, `${Object.keys(UNITS).length}`);
+  check("UNITS = 109 definiciones (90 variantes + 9 EXTRA_VARIANTS + 10 legacy)", Object.keys(UNITS).length === 109, `${Object.keys(UNITS).length}`);
   check("UNIT_CATEGORIES: las 10 de combate y el radar volador, que no combate", UNIT_CATEGORIES.map((c) => c.id).join(",") === [...KEYS, "awacs"].join(","));
 
   let bad = [];
   for (const v of Object.values(GROUND_VARIANTS)) {
     const errs = [];
-    if (!/^(occ|ori)-[123]-(infanteria|motorizada|mbt|cazatanques|artilleria|antiaereo|caza|bombardero|helicoptero|drone)$/.test(v.id)) errs.push("id");
+    if (!/^(occ|ori|eur)-[123]-(infanteria|motorizada|mbt|cazatanques|artilleria|antiaereo|caza|bombardero|helicoptero|drone)$/.test(v.id)) errs.push("id");
     if (!DOCTRINES[v.doctrine]) errs.push("doctrine");
     if (![1, 2, 3].includes(v.tier)) errs.push("tier");
     if (v.category !== v.id.slice(v.id.indexOf("-", 4) + 1) || !KEYS.includes(v.category)) errs.push("category");
@@ -220,7 +220,7 @@ section("[1] Schema completo: 60 variantes + 10 alias legacy (assert d/e)");
     if (v.air !== KEYS.slice(6).includes(v.category)) errs.push("air");
     if (errs.length) bad.push(`${v.id}: ${errs.join(",")}`);
   }
-  check("las 60 variantes tienen campos completos y claves attack/defense válidas (10 claves)", bad.length === 0, bad.slice(0, 3).join(" | "));
+  check("las 90 variantes tienen campos completos y claves attack/defense válidas (10 claves)", bad.length === 0, bad.slice(0, 3).join(" | "));
 
   bad = [];
   for (const [lid, u] of Object.entries(LEGACY_UNITS)) {
@@ -373,7 +373,7 @@ function runRules(pfx, tier, gated) {
   const r12 = mcBattle({ sideA: [u("infanteria"), u("infanteria"), u("infanteria"), u("infanteria"), u("infanteria"), u("antiaereo")], sideB: [u("bombardero")] });
   gate("R12 gana el bando con antiaéreo", r12.wA / r12.n >= 0.95, `${Math.round((r12.wA / r12.n) * 100)}% victorias; pierde ${Math.max(0, 600 - r12.hpA).toFixed(0)} de 600 HP`);
 }
-for (const pfx of ["occ", "ori"]) {
+for (const pfx of ["occ", "ori", "eur"]) {
   for (const tier of [2, 1, 3]) runRules(pfx, tier, true);
 }
 
@@ -394,10 +394,10 @@ section("[4] Escalado t1 < t2 < t3: sumas de stats y duelo espejo entre tiers (a
       }
     }
   }
-  check("suma attack/defense estrictamente creciente t1<t2<t3 en las 20 variantes base", badSum.length === 0, badSum.slice(0, 3).join(" | "));
+  check("suma attack/defense estrictamente creciente t1<t2<t3 en las 30 series", badSum.length === 0, badSum.slice(0, 3).join(" | "));
 
   let badDuel = [];
-  for (const pfx of ["occ", "ori"]) {
+  for (const pfx of ["occ", "ori", "eur"]) {
     for (const cat of KEYS) {
       for (const [low, high] of [[1, 2], [2, 3]]) {
         // el tier superior debe ganar el duelo espejo en ambos órdenes de inserción
@@ -409,7 +409,7 @@ section("[4] Escalado t1 < t2 < t3: sumas de stats y duelo espejo entre tiers (a
       }
     }
   }
-  check("duelo espejo: t2 vence a t1 y t3 vence a t2 en las 10 categorías × 2 doctrinas", badDuel.length === 0, badDuel.slice(0, 4).join(" | "));
+  check("duelo espejo: t2 vence a t1 y t3 vence a t2 en las 10 categorías × 3 doctrinas", badDuel.length === 0, badDuel.slice(0, 4).join(" | "));
 }
 
 // ---------- [5] Competitividad entre doctrinas (assert c) ----------
@@ -441,12 +441,25 @@ section("[5] Occidental t2 vs Oriental t2: sin barrido de doctrina y contadores 
   ];
   let badCounter = [];
   for (const [a, b, terrain, label] of counters) {
-    for (const pa of ["occ", "ori"]) for (const pb of ["occ", "ori"]) {
+    for (const pa of ["occ", "ori", "eur"]) for (const pb of ["occ", "ori", "eur"]) {
       const d = duel1v1(id(pa, 2, a), id(pb, 2, b), { terrain }, 10);
       if (d.winner !== "A") badCounter.push(`${label} falla con ${pa} vs ${pb}`);
     }
   }
-  check("los 8 contadores clásicos se cumplen en los 4 emparejamientos de doctrina", badCounter.length === 0, badCounter.slice(0, 3).join(" | "));
+  check("los 8 contadores clásicos se cumplen en los 9 emparejamientos de doctrina", badCounter.length === 0, badCounter.slice(0, 3).join(" | "));
+
+  // La europea contra las otras dos, en los tres niveles
+  for (const rival of ["occ", "ori"]) for (const t of [1, 2, 3]) {
+    const gana = { eur: [], [rival]: [], empate: [] };
+    for (const cat of KEYS) {
+      const a = duel1v1(id("eur", t, cat), id(rival, t, cat), {}, 20).winner, b = duel1v1(id(rival, t, cat), id("eur", t, cat), {}, 20).winner;
+      gana[a === "A" && b === "B" ? "eur" : a === "B" && b === "A" ? rival : "empate"].push(cat);
+    }
+    check(`europea vs ${rival} t${t}: nadie gana más de 7 de 10 duelos`, gana.eur.length <= 7 && gana[rival].length <= 7, `eur ${gana.eur.length} (${gana.eur}) · ${rival} ${gana[rival].length} (${gana[rival]})`);
+    const pila = (p) => ["infanteria", "infanteria", "infanteria", "infanteria", "mbt", "mbt", "artilleria", "antiaereo"].map((c) => id(p, t, c));
+    const m = mcBattle({ sideA: pila("eur"), sideB: pila(rival) }), pct = Math.round((m.wA / m.n) * 100);
+    check(`europea vs ${rival} t${t}: ejército mixto competitivo (25-75%)`, pct >= 25 && pct <= 75, `europea gana ${pct}%`);
+  }
 
   // Batalla mixta de stacks: competitividad agregada (30-70%)
   const stack = (p) => [id(p, 2, "infanteria"), id(p, 2, "infanteria"), id(p, 2, "infanteria"), id(p, 2, "infanteria"), id(p, 2, "mbt"), id(p, 2, "mbt"), id(p, 2, "artilleria"), id(p, 2, "antiaereo")];
@@ -564,18 +577,18 @@ try {
 
   initStatic(MAP, COUNTRIES);
   const state = newGame("BRA");
-  check("newGame asigna doctrina por país (BRA occidental, CUB oriental)",
-    state.countries.BRA.doctrine === "occidental" && state.countries.CUB.doctrine === "oriental",
+  check("newGame asigna doctrina por país (USA occidental, CUB oriental, BRA y CAN europeas)",
+    state.countries.USA.doctrine === "occidental" && ["BRA", "CAN"].every((x) => state.countries[x].doctrine === "europea") && state.countries.CUB.doctrine === "oriental",
     `${state.countries.BRA.doctrine}/${state.countries.CUB.doctrine}`);
   check("DOCTRINES cubren todos los países del mapa sin ids desconocidas", (() => {
-    const assigned = new Set([...DOCTRINES.occidental.countries, ...DOCTRINES.oriental.countries]);
+    const assigned = new Set(Object.values(DOCTRINES).flatMap((d) => d.countries));
     const missing = Object.keys(COUNTRIES).filter((iso) => !assigned.has(iso));
     const unknown = [...assigned].filter((iso) => !COUNTRIES[iso]);
     return missing.length === 0 && unknown.length === 0;
-  })(), `faltan: ${Object.keys(COUNTRIES).filter((iso) => ![...DOCTRINES.occidental.countries, ...DOCTRINES.oriental.countries].includes(iso)).join(",") || "ninguno"}`);
+  })(), `faltan: ${Object.keys(COUNTRIES).filter((iso) => !Object.values(DOCTRINES).flatMap((d) => d.countries).includes(iso)).join(",") || "ninguno"}`);
   check("researchedTier inicial = 1 (decisión de diseño: partida completa desde Años 80)",
     Object.values(state.countries).every((c) => c.researchedTier === 1));
-  const badStart = state.units.filter((u) => LEGACY_UNITS[u.type] || !/^(occ|ori)-1-/.test(u.type));
+  const badStart = state.units.filter((u) => LEGACY_UNITS[u.type] || !/^(occ|ori|eur)-1-/.test(u.type));
   check("ejércitos iniciales usan variantes t1 de la doctrina del país", badStart.length === 0, `${badStart.length} fuera de patrón`);
   const badDoc = state.units.filter((u) => unitDef(u.type).doctrine !== state.countries[u.owner].doctrine);
   check("cada unidad inicial pertenece a la doctrina de su dueño", badDoc.length === 0, `${badDoc.length} discrepan`);

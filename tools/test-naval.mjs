@@ -12,7 +12,7 @@
 // constantes reales y las fichas reales, no reimplementa nada de memoria.
 //
 // Secciones:
-//   [1] Schema de las 36 variantes navales
+//   [1] Schema de las 54 variantes navales
 //   [2] Vida: escalado por tier y margen de doctrina
 //   [3] Triángulo naval (quién gana a quién)
 //   [4] Competitividad entre doctrinas
@@ -130,11 +130,11 @@ function mc(sideA, sideB, n = 60) {
 }
 
 // ---------------------------------------------------------------------
-section("[1] Schema de las 36 variantes navales");
+section("[1] Schema de las 54 variantes navales");
 {
   const bad = [];
   let n = 0;
-  for (const doc of ["occ", "ori"]) {
+  for (const doc of ["occ", "ori", "eur"]) {
     for (let t = 1; t <= 3; t++) {
       for (const cat of CLASES) {
         const v = NAVAL_UNITS[id(doc, t, cat)];
@@ -155,15 +155,15 @@ section("[1] Schema de las 36 variantes navales");
       }
     }
   }
-  check("las 36 variantes navales existen y tienen campos completos", bad.length === 0 && n === 36, bad.slice(0, 3).join(" | ") || `${n} variantes`);
+  check("las 54 variantes navales existen y tienen campos completos", bad.length === 0 && n === 54, bad.slice(0, 3).join(" | ") || `${n} variantes`);
 
   // Costes idénticos entre doctrinas: es la simetría que declara docs/NAVAL.md
   const costBad = [];
   for (let t = 1; t <= 3; t++) {
     for (const cat of CLASES) {
-      const o = NAVAL_UNITS[id("occ", t, cat)], r = NAVAL_UNITS[id("ori", t, cat)];
+      const o = NAVAL_UNITS[id("occ", t, cat)], r = NAVAL_UNITS[id("ori", t, cat)], e = NAVAL_UNITS[id("eur", t, cat)];
       for (const k of ["money", "supplies", "manpower", "fuel"]) {
-        if (o.cost[k] !== r.cost[k]) costBad.push(`${cat} t${t}.${k}`);
+        if (o.cost[k] !== r.cost[k] || o.cost[k] !== e.cost[k]) costBad.push(`${cat} t${t}.${k}`);
       }
     }
   }
@@ -174,13 +174,13 @@ section("[1] Schema de las 36 variantes navales");
 section("[2] Vida: escalado por tier y margen de doctrina");
 {
   const noMono = [];
-  for (const doc of ["occ", "ori"]) {
+  for (const doc of ["occ", "ori", "eur"]) {
     for (const cat of CLASES) {
       const h = [1, 2, 3].map((t) => NAVAL_UNITS[id(doc, t, cat)].hp);
       if (!(h[0] < h[1] && h[1] < h[2])) noMono.push(`${doc}-${cat}: ${h.join("/")}`);
     }
   }
-  check("la vida crece estrictamente con el tier en las 12 series", noMono.length === 0, noMono.slice(0, 3).join(" | "));
+  check("la vida crece estrictamente con el tier en las 18 series", noMono.length === 0, noMono.slice(0, 3).join(" | "));
 
   // El abanico por desplazamiento es la razón de ser de todo esto: si se
   // aplanara, volveríamos al portaviones que encaja lo mismo que una corbeta.
@@ -259,6 +259,11 @@ section("[4] Competitividad entre doctrinas");
   // de la banda, así que el banco fallaba sin que nada hubiera cambiado. Un banco
   // que falla al azar es peor que no tenerlo: enseña a ignorarlo.
   const f = mc(flota("occ"), flota("ori"), 400);
+  for (const rival of ["occ", "ori"]) for (const t of [1, 2, 3]) {
+    const fl = (p) => ["destructor", "destructor", "fragata", "submarino", "portaviones"].map((c) => id(p, t, c));
+    const m = mc(fl("eur"), fl(rival), 200), pct = Math.round((m.wA / m.n) * 100);
+    check(`flota europea vs ${rival} t${t} competitiva (20-80 %)`, pct >= 20 && pct <= 80, `europea gana ${pct}%`);
+  }
   const oriPct = Math.round((f.wB / f.n) * 100);
   check("flota mixta competitiva (oriental gana entre el 20 % y el 80 %)",
     oriPct >= 20 && oriPct <= 80, `oriental gana ${oriPct}% (occ ${f.wA}, empates ${f.draw})`);
@@ -275,7 +280,7 @@ section("[5] Defensa antiaérea de los buques");
     subs.every((s) => navalAA(s) === null), subs.filter((s) => navalAA(s)).join(", "));
 
   const noMono = [];
-  for (const doc of ["occ", "ori"]) {
+  for (const doc of ["occ", "ori", "eur"]) {
     for (const cat of CLASES.filter((c) => c !== "submarino")) {
       const km = [1, 2, 3].map((t) => NAVAL_AA[id(doc, t, cat)].km);
       const pk = [1, 2, 3].map((t) => NAVAL_AA[id(doc, t, cat)].pk);
@@ -325,7 +330,7 @@ section("[6] Los aviones contra los buques");
     pesadas.every((k) => flotan.every((c) => AIR_WEAPONS[k].clases.includes(c))),
     pesadas.filter((k) => !flotan.every((c) => AIR_WEAPONS[k].clases.includes(c))).join(", "));
   check("al submarino, desde el aire, solo le llega un torpedo",
-    antibuque.filter((w) => w.clases.includes("submarino")).map((w) => w.id).sort().join() === "apr2,mk54");
+    antibuque.filter((w) => w.clases.includes("submarino")).map((w) => w.id).sort().join() === "apr2,mk54,mu90");
 
   const ligeras = ["tow", "shturm"];
   check("el anticarro ligero de helicóptero NO hunde un destructor",
@@ -1414,7 +1419,7 @@ section("[12] Ver y ser visto: radar, sonar y aviso de quién dispara (js/engine
     check("bot: con dos barcos no gasta en ojos", !encargados());
     spawnUnit(st, "BRA", "ori-2-destructor", orilla);
     aiOjos(st, "BRA"); aiOjos(st, "BRA"); aiOjos(st, "BRA");
-    check("bot: con flota encarga un radar volador y un antisubmarino, uno de cada", encargados() === "occ-2-awacs,occ-2-helicoptero-asw", encargados());
+    check("bot: con flota encarga un radar volador y un antisubmarino, uno de cada", encargados() === "eur-2-awacs,eur-2-helicoptero-asw", encargados());
     const a = spawnUnit(st, "BRA", "occ-2-awacs", base.id);
     aiOjos(st, "BRA");
     check("bot: y los pone a patrullar sobre la flota", a.standing?.kind === "patrol" && a.standing.pid === orilla);
@@ -1469,7 +1474,7 @@ console.log("\n[13] Antibuque de avión y escoltas a un botón");
     const { SPRITES } = await import("../js/data/sprites.js");
     const fs = await import("node:fs");
     const anti = Object.values(D.AIR_WEAPONS).filter((w) => w.antibuque);
-    check("todo antibuque de avión tiene dibujo", anti.length === 5 && anti.every((w) => fs.existsSync(new URL("../" + SPRITES.proyectiles[w.id], import.meta.url))));
+    check("todo antibuque de avión tiene dibujo", anti.length === 7 && anti.every((w) => fs.existsSync(new URL("../" + SPRITES.proyectiles[w.id], import.meta.url))));
     check("hunde barcos y suministros; ni tierra ni submarinos", anti.every((w) => !AC.weaponCanTarget(w, { type: "ori-2-destructor" }) && !AC.weaponCanTarget(w, { type: "ori-2-suministro" })
       && AC.weaponCanTarget(w, { type: "ori-2-submarino" }) && AC.weaponCanTarget(w, { type: "ori-2-mbt" })));
   }
