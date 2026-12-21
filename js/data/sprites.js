@@ -180,6 +180,11 @@ export const SPRITES = {
     lrasm: "assets/sprites/m-jassm.svg",  // LRASM: deriva del JASSM
     kh31a: "assets/sprites/m-kh31p.svg",  // Kh-31A: el mismo cuerpo que el P
     kh35: "assets/sprites/m-harpoon.svg", // Kh-35
+    // --- de barco, igual: mientras no tengan dibujo propio ---
+    nsm: "assets/sprites/m-harpoon.svg",       // NSM
+    kalibrAb: "assets/sprites/m-tomahawk.svg", // Kalibr contra barcos
+    asroc: "assets/sprites/m-mk54.svg",        // ASROC: lo que se ve es su torpedo
+    kalibrAs: "assets/sprites/m-apr2.svg",     // Kalibr contra submarinos
     // --- bombas guiadas ---
     gbu: "assets/sprites/m-gbu.svg", // GBU-31 JDAM
     kab: "assets/sprites/m-kab.svg", // KAB-500S
@@ -204,7 +209,7 @@ export const SPRITES = {
   // Grados a corregir para los que no siguen la convencion de morro al norte.
   // Solo el Tomahawk: se dibujo apuntando a la derecha antes de que existiera
   // la regla. Sus copias (Harpoon, JASSM) nacen ya rotadas al norte.
-  rotProyectil: { tomahawk: -90 },
+  rotProyectil: { tomahawk: -90, kalibrAb: -90 },
   // Efectos: un fotograma que el render escala y desvanece
   efectos: {
     explosion: "assets/sprites/fx-explosion.svg",

@@ -7,7 +7,8 @@ archivo exista con su nombre.
 
 ## Como va la cosa
 
-**26 de 26 hechos.** Ya no hay ningun proyectil heredando la silueta de otro:
+**26 de 26 hechos**, mas ocho que aun toman prestado el dibujo de otro: JSM, LRASM, Kh-31A,
+Kh-35, NSM, ASROC y los dos Kalibr de barco (`kalibrAb`, `kalibrAs`). Del resto, ya no hay ningun proyectil heredando la silueta de otro:
 cada arma tiene su propio archivo dibujado.
 
 Lo unico que queda es opcional: repasar las cuatro siluetas de la seccion 2, que
@@ -33,6 +34,8 @@ de la seccion 1.
 - La proporcion del lienzo si se respeta: el render mide el lado largo del
   sprite y saca el corto de la proporcion del propio SVG, asi que un dibujo
   apaisado no se aplasta.
+- **Una salva se ve entera**: el render (`salvo()` en `js/render/renderer.js`) pinta cada
+  misil con su dibujo, hasta seis, con humo y curva. La sala de batalla usa los mismos.
 - Sin tinte por pais — un misil es del color de su fabricante, no de quien lo
   dispara.
 - `generico` y `aire` (`m-misil.svg` y `m-aire.svg`) siguen ahi como respaldo por

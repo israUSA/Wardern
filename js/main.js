@@ -10,6 +10,8 @@ import { launchMissile, strikeWeaponsFor, weaponName } from "./engine/missiles.j
 import { setCeldas } from "./engine/ship-missiles.js";
 import { grupoNaval, listosSalva, salvaConjunta } from "./engine/naval-battle.js";
 import { llevaRadar } from "./engine/sensors.js";
+import { encuentroDe, encuentroNuevo, avisado, preparaSala, aplicaSala } from "./engine/encuentro.js";
+import { abreSala, salaAbierta } from "./ui/sala.js";
 import { canShell, shellUnit, artilleryRange, shellDistanceTo } from "./engine/artillery.js";
 import {
   fireAirWeapon, landOnCarrier, launchFromCarrier, isCarrierCapable, roeOf,
@@ -569,6 +571,10 @@ const hooks = {
     ui.strike = { unitId, salva: true, rangoKm: L.alcance };
     UI.toast(`Salva conjunta de hasta ${L.n} misiles: clic en la flota enemiga (clic derecho cancela) · ${L.alcance} km de alcance`);
   },
+  onDirigir(unitId) {
+    const e = encuentroDe(state, state.units.find((x) => x.id === unitId && !x.dead));
+    if (e) dirige(e); else UI.toast("La flota enemiga ya no está a la vista");
+  },
   onRadarBarco(unitId) {
     const u = state.units.find((x) => x.id === unitId && !x.dead);
     if (!u) return;
@@ -583,7 +589,7 @@ const hooks = {
     if (!u) return;
     const abrir = !anilloAbierto(state, u);
     if (!setAnillo(state, fid, abrir)) return;
-    UI.toast(abrir ? "Explorar: barcos repartidos, ves más lejos y te cubres menos" : "Proteger: barcos pegados, las escoltas tapan al portaviones");
+    UI.toast(abrir ? "Explorar: barcos repartidos, ves más lejos y te cubres menos" : "Proteger: barcos pegados, y entre todos paran más misiles");
     updateUI();
   },
   openResearch() {
@@ -712,7 +718,7 @@ function bindClock() {
 // setInterval de respaldo (siempre)—; es seguro porque el que llega primero
 // consume el tiempo transcurrido y el otro se encuentra con ~0.
 function pump(now = Date.now()) {
-  if (!state) {
+  if (!state || salaAbierta()) { // dirigiendo una batalla, el resto del mundo espera
     lastSimT = now;
     return;
   }
@@ -758,6 +764,8 @@ function pump(now = Date.now()) {
     lastUi = now;
     updateUI();
     pollEvents();
+    if (!lastFlotas) lastFlotas = now; // recién abierta, primero se ve el mapa
+    if (now - lastFlotas > 1000) { lastFlotas = now; buscaBatalla(); }
   }
   checkEnd();
 
@@ -773,7 +781,35 @@ function pump(now = Date.now()) {
 function loop(t) {
   requestAnimationFrame(loop);
   pump();
-  renderer?.draw(state, ui, t);
+  if (!salaAbierta()) renderer?.draw(state, ui, t);
+}
+
+// Tu flota tiene otra a tiro: se para el reloj y eliges si la batalla la diriges tú
+// (docs/NAVAL.md §Sala de batalla). Los oficiales la pelean como siempre, en el mapa.
+let lastFlotas = 0;
+function buscaBatalla() {
+  if (!state.speed || state.gameOver || !document.getElementById("modal").classList.contains("hidden")) return;
+  const e = encuentroNuevo(state); if (!e) return;
+  avisado(state, e);
+  const antes = state.speed, sigue = () => { state.speed = antes; updateUI(); };
+  state.speed = 0; const A = S.provinces.get(e.a), B = S.provinces.get(e.b);
+  if (renderer) { // las dos flotas a la vista, por encima del aviso
+    renderer.centerOn(e.a, 6); const v = renderer.view;
+    v.cx = (A.pcx + B.pcx) / 2; v.cy = (A.pcy + B.pcy) / 2 + renderer.h * 0.25 / v.scale;
+  }
+  play("guerra");
+  UI.showModal("Batalla naval", `Tu flota tiene cerca a la de ${S.countries[e.rival].name}. Puedes elegir el plan y dirigirla tú, o dejar que la peleen tus oficiales.`, [
+    { label: "Que la lleven mis oficiales", cb: sigue },
+    { label: "Dirigir la batalla", cls: "primary", cb: () => { state.speed = antes; dirige(e); } },
+  ]);
+}
+function dirige(e) {
+  const sala = preparaSala(state, e); avisado(state, e);
+  abreSala(sala, (fin) => {
+    lastSimT = Date.now(); acc = 0;
+    if (fin) { aplicaSala(state, sala, fin); Save.saveGame(state); }
+    updateUI();
+  });
 }
 
 function updateUI() {

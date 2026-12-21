@@ -217,7 +217,7 @@ export function numerarFormaciones(state) {
 }
 
 // Formación cerrada (de serie) o abierta (docs/NAVAL.md §Batalla). Cerrada, las
-// escoltas tapan al portaviones; abierta, ven y oyen más lejos.
+// escoltas paran más misiles; abierta, ven y oyen más lejos.
 export function anilloAbierto(state, u) {
   return !!(u?.formation && state.formaciones?.[u.formation]?.abierto);
 }

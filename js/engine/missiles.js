@@ -148,7 +148,7 @@ function impact(state, m, partes) {
   // Marca visual del impacto. Vive en el estado (no en el render) porque el
   // render no sabe cuándo desaparece un misil: solo ve la lista de vuelos.
   state.fx = state.fx || [];
-  state.fx.push({ pid: m.toId, t: state.time, aim: m.aim || undefined });
+  state.fx.push({ pid: m.toId, t: state.time, aim: m.aim || undefined, n: m.n > 1 ? m.n : undefined });
   // Guiado contra unidad: lo resuelve el motor de combate aéreo (Pk, evasión,
   // pérdida de enganche). Los golpes contra provincia siguen abajo.
   if (m.air) {

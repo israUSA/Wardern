@@ -1,0 +1,56 @@
+/* Sala de batalla naval (js/ui/sala.js). Todo cuelga de #sala para no tocar el resto del juego. */
+#sala {
+  position: fixed; inset: 0; z-index: 80; background: #204e78; overflow: hidden; user-select: none;
+  #mar, #tierra { position: absolute; inset: 0; width: 100%; height: 100%; } #mar { cursor: crosshair; }
+  #ficha { position: absolute; right: 12px; top: 12px; width: 320px; max-height: calc(100% - 24px); overflow-y: auto; padding: 14px; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; }
+  #ficha h2 { font-size: 17px; margin: 0 0 10px; } .gana { color: var(--ok); } .pierde { color: var(--danger); }
+  #voz { position: absolute; left: 0; right: 344px; top: 22px; text-align: center; font-size: 19px; font-weight: 700; text-shadow: 0 1px 4px #000, 0 0 14px #000; transition: opacity .3s; pointer-events: none; }
+  #pausado { position: absolute; left: 0; right: 344px; top: 52px; text-align: center; font-size: 13px; color: #ffffffcc; text-shadow: 0 1px 3px #000; pointer-events: none; }
+  .rejilla button, .op button, .nave, .tres button { background: #ffffff0a; border: 1px solid transparent; border-radius: 6px; color: var(--text-dim); font: 12px/1.4 var(--font); cursor: pointer; text-align: left; }
+  .rejilla button:hover, .op button:hover, .nave:hover, .tres button:hover { background: #ffffff16; }
+  .rejilla button.on, .op button.on, .nave.on, .tres button.on { border-color: var(--accent); background: #d9a4411c; color: var(--text); }
+  .cine { position: relative; border-radius: 6px; overflow: hidden; background: #2e5f8a; } #video { display: block; width: 100%; aspect-ratio: 292 / 150; }
+  #subtitulo { position: absolute; left: 8px; right: 8px; bottom: 9px; text-align: center; font-size: 12.5px; font-weight: 700; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+  .barra { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #0005; } .barra i { display: block; height: 100%; background: var(--accent); }
+  .rotulo { margin: 9px 0 10px; font-size: 12px; line-height: 1.45; color: var(--text-dim); min-height: 56px; } .rotulo b { display: block; font-size: 15px; color: var(--text); }
+  .rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 10px; } .rejilla button { width: 100%; padding: 9px 10px; font-size: 12.5px; color: var(--text); }
+  .rejilla .gusto { grid-column: 1 / -1; text-align: center; border: 1px dashed #ffffff30; } .rejilla .gusto.on { border-style: solid; }
+  .mio { position: relative; } .rejilla .mio button:first-child { padding-right: 28px; } .rejilla .mio button + button { position: absolute; right: 2px; top: 2px; bottom: 2px; width: 26px; padding: 0; text-align: center; background: none; border: 0; color: var(--text-dim); font-size: 16px; } .rejilla .mio button + button:hover { color: var(--danger); }
+  .op { margin-bottom: 8px; } .op > span { font-size: 11px; color: var(--text-dim); } .op > div { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; } .op button { flex: 1 1 auto; text-align: center; padding: 6px 7px; font-size: 11.5px; }
+  .volver { float: right; background: none; border: 0; color: var(--accent); font: 12px var(--font); padding: 4px 0; cursor: pointer; } .volver:hover { text-decoration: underline; }
+  .guarda { display: flex; gap: 6px; margin: 10px 0; } .guarda input { flex: 1; min-width: 0; background: #ffffff0d; border: 1px solid var(--panel-border); border-radius: 6px; color: var(--text); font: 13px var(--font); padding: 8px 10px; } #ficha .guarda .btn { width: auto; padding: 8px 12px; }
+  .aviso { font-size: 14px; font-weight: 700; margin-bottom: 10px; } .aviso.bien { color: var(--ok); } .aviso.mal { color: var(--danger); } .aviso.ojo { color: var(--accent); }
+  .naves { display: grid; gap: 4px; margin: 8px 0; }
+  .nave { display: grid; grid-template-columns: 40px 1fr; gap: 9px; align-items: center; padding: 5px 9px 6px; } .nave img { width: 40px; height: 36px; object-fit: contain; } .nave:disabled { opacity: .45; cursor: default; }
+  .nave b { color: var(--text); font-size: 13px; } .nave small { display: block; font-size: 11px; }
+  .vida { display: block; height: 4px; background: #ffffff14; border-radius: 2px; margin-top: 4px; overflow: hidden; } .vida u { display: block; height: 100%; transition: width .3s; }
+  .escolta { display: flex; gap: 5px; margin: 1px 0 3px; } .escolta div { flex: 1; background: #ffffff08; border-radius: 6px; padding: 5px 7px; font-size: 11px; min-width: 0; } .escolta b { font-weight: 600; } .escolta small { display: block; margin-top: 3px; font-size: 10px; color: var(--text-dim); white-space: nowrap; } .escolta .poco { color: var(--danger); } .escolta .hundido { opacity: .45; }
+  .mira { margin-top: 6px; }
+  .tres { display: flex; gap: 5px; flex-wrap: wrap; } #ficha .btn + .btn { margin-top: 6px; } .tres button { flex: 1; text-align: center; padding: 8px 4px; }
+  .pista { font-size: 11.5px; line-height: 1.5; color: var(--text-dim); margin: 7px 0 10px; } .pista b { color: var(--text); }
+  #ficha .btn { width: 100%; padding: 10px; } .tiro { position: relative; overflow: hidden; } .tiro span { position: relative; } .tiro kbd { position: absolute; right: 9px; top: 50%; translate: 0 -50%; font: 10px var(--font); opacity: .55; } .carga { position: absolute; inset: 0; background: #ffffff2e; transform-origin: left; }
+  #ficha .btn:disabled { opacity: .5; cursor: default; } .pie { margin-top: 8px; }
+  .duelo { display: grid; grid-template-columns: 1fr 1fr; font-size: 11.5px; color: var(--text-dim); margin: 10px 0; } .duelo b { display: block; font-size: 26px; color: var(--text); }
+  .porque { list-style: none; padding: 0; margin: 0 0 14px; font-size: 12.5px; line-height: 1.5; } .porque li { padding: 6px 0; border-top: 1px solid #ffffff12; } .porque i { font-style: normal; font-weight: 700; margin-right: 6px; } .porque .b { color: var(--ok); } .porque .m { color: var(--danger); }
+  #queda { float: right; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; } #queda.poco { color: var(--danger); }
+  @media (max-width: 759px) { #ficha { left: 8px; right: 8px; top: 44%; bottom: 8px; width: auto; max-height: none; } #voz { right: 0; top: 10px; font-size: 15px; padding: 0 12px; } #pausado { right: 0; top: 34px; } }
+  .par { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; } .par .nave { grid-template-columns: 1fr; } .par .nave img { display: none; } .nave em { font-style: normal; color: var(--accent); }
+  .titulo { font-size: 11.5px; color: var(--text-dim); margin: 2px 0 5px; } .blancos { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 10px; }
+  .blancos button, .caido { background: #e055451a; border: 1px solid transparent; border-radius: 6px; padding: 6px 9px; text-align: left; color: var(--text); font: 12px/1.35 var(--font); cursor: pointer; } .blancos button:hover { background: #e0554533; } .blancos button.on { border-color: #ff8a78; background: #e0554540; }
+  .blancos b { font-weight: 600; } .blancos small { display: block; font-size: 10.5px; color: var(--text-dim); } .blancos .falta { background: none; border: 1px dashed #ffffff30; } .caido { opacity: .5; cursor: default; } .tres button:disabled { opacity: .5; cursor: default; }
+  #pista { position: absolute; left: 0; right: 344px; bottom: 26px; text-align: center; font-size: 15px; font-weight: 600; color: #fff; text-shadow: 0 1px 4px #000, 0 0 12px #000; pointer-events: none; } @media (max-width: 759px) { #pista { right: 0; bottom: 58%; font-size: 13px; } }
+  #ficha .tres.dos { display: grid; grid-template-columns: 1fr 1fr; } #ficha .btn.on { border-color: var(--accent); color: var(--accent); } .titulo b { color: var(--accent); }
+  @media (max-width: 759px) { /* en el móvil todo cabe sin deslizar: fuera las explicaciones y los tres ataques en una fila */
+    #ficha:has(.tiro) { padding: 9px 10px; display: flex; flex-wrap: wrap; gap: 5px; align-content: flex-start; } #ficha:has(.tiro) > * { flex: 1 1 100%; margin: 0; } #ficha:has(.tiro) .pista, .tiro kbd, #ficha:has(.tiro) .titulo:not(:has(b)) { display: none; }
+    #ficha > .btn.tiro { flex: 1 1 30%; width: 30%; margin: 0; padding: 8px 5px; font-size: 12px; line-height: 1.25; order: 1; } #ficha:has(.tiro) > .btn.tiro ~ .tres { order: 2; }
+    .blancos { grid-template-columns: repeat(3, 1fr); } .tres.dos { grid-template-columns: repeat(4, 1fr) !important; } .tres.dos button { padding: 5px 2px; font-size: 11.5px; line-height: 1.25; }
+  }
+  #voz.gordo { font-size: 23px; } .bajas { list-style: none; margin: 0 0 14px; padding: 0; font-size: 12.5px; } .bajas li { display: grid; grid-template-columns: 34px 1fr auto; gap: 6px; align-items: baseline; padding: 4px 0; } .bajas time { color: var(--text-dim); font-variant-numeric: tabular-nums; font-size: 11.5px; } .bajas small { color: var(--text-dim); font-size: 11px; } .bajas .b b { color: var(--ok); } .bajas .m b { color: var(--danger); } .bajas b { font-weight: 600; }
+  @media (max-width: 759px) { #voz.gordo { font-size: 17px; } }
+  .marcador { text-align: center; margin: 8px 0 0; } .pie button { padding: 8px 2px; }
+  .rival { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; } .op.rival > div { margin: 0; }
+  .tres.dos button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  @media (max-width: 759px) { [data-go] { position: sticky; bottom: 0; z-index: 1; box-shadow: 0 0 0 6px var(--panel); } .cine { max-width: 250px; margin: 0 auto; } .rotulo { min-height: 0; } .tres.dos button:last-child:nth-child(odd) { grid-column: auto; } }
+  .rejilla button:disabled, .op button:disabled { opacity: .45; cursor: default; } .rejilla small { display: block; font-size: 10.5px; } .tres button.huye { background: #e0554540; color: var(--text); }
+  .escolta { flex-wrap: wrap; } .escolta div { flex: 1 1 30%; } .escolta b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+}

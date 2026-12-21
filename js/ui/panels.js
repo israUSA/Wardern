@@ -14,6 +14,7 @@ import {
 } from "../engine/state.js";
 import { seVe, sensoresAhora, ruidoDe, esSubmarino, llevaRadar } from "../engine/sensors.js";
 import { grupoNaval, listosSalva } from "../engine/naval-battle.js";
+import { encuentroDe } from "../engine/encuentro.js";
 import { vetLevel, esRetaguardia } from "../engine/combat.js";
 import { strikeWeaponsFor, weaponName, salvasDe } from "../engine/missiles.js";
 import { MISSILES, RECARGA_H } from "../data/missiles-data.js";
@@ -1363,6 +1364,7 @@ export function updateUnitPanel(state, ui) {
   panel.querySelectorAll("[data-strike]").forEach((b) =>
     b.addEventListener("click", () => hooks.onStrike(parseInt(b.dataset.strike, 10), b.dataset.strikeArma))
   );
+  panel.querySelector("[data-dirigir]")?.addEventListener("click", () => hooks.onDirigir(u.id));
   panel.querySelector("[data-salva]")?.addEventListener("click", () => hooks.onSalva(u.id));
   panel.querySelector("[data-radar-off]")?.addEventListener("click", () => hooks.onRadarBarco(u.id));
   panel.querySelector("[data-anillo]")?.addEventListener("click", (e) => hooks.onAnillo(e.currentTarget.dataset.anillo));
@@ -1679,6 +1681,8 @@ function batallaSection(state, u) {
       <span class="ck-state">${texto}</span>
     </button>`;
   let html = `<div class="pp-section"><h4>Órdenes de batalla</h4>`;
+  if (u.owner === state.player && encuentroDe(state, u)) html += `<button class="btn primary" data-dirigir title="Eliges un plan y mandas tus barcos, submarinos y aviones en la batalla">Dirigir la batalla</button>
+      <div class="garrison-note">Hay una flota enemiga cerca. Lo que pase ahí les pasa a tus barcos.</div>`;
   if (antibuque) {
     const quien = [L.barcos && `${L.barcos} ${L.barcos === 1 ? "barco" : "barcos"}`,
       L.escuadrones && `${L.escuadrones} ${L.escuadrones === 1 ? "escuadrón" : "escuadrones"} de a bordo`].filter(Boolean).join(" y ");
@@ -1694,11 +1698,11 @@ function batallaSection(state, u) {
       ${palanca(`data-radar-off="${u.id}"`, "RADAR", encendido, !conRadar.length ? "—" : encendido ? "ENCENDIDO" : "APAGADO", conRadar.length > 0,
         "Encendido ve barcos y aviones, pero los barcos enemigos lo oyen desde más lejos. Apagado navegas a escondidas y solo oyes a quien lo lleve encendido")}
       ${palanca(`data-anillo="${u.formation || ""}"`, "FORMACIÓN", cerrada, !u.formation ? "—" : cerrada ? "PROTEGER" : "EXPLORAR", !!u.formation,
-        u.formation ? "Proteger: los barcos van pegados, tapan al portaviones y derriban más misiles. Para pelear contra otra flota. Explorar: van repartidos, ven y oyen un 25 % más lejos y un submarino hace menos daño por sorpresa, pero se cubren menos"
+        u.formation ? "Proteger: los barcos van pegados y entre todos derriban más misiles. Para pelear contra otra flota. Explorar: van repartidos, ven y oyen un 25 % más lejos y un submarino hace menos daño por sorpresa, pero se cubren menos"
           : "Une varios barcos en un grupo para elegir cómo navegan")}
     </div>
     <div class="garrison-note">${conRadar.length ? encendido ? "Radar encendido: ves lejos y te oyen de más lejos todavía. " : "Radar apagado: les cuesta encontrarte, pero tú tampoco ves lejos. Un radar volador puede ver por ti. " : ""}${
-      u.formation ? cerrada ? "Proteger: las escoltas se cruzan ante el misil que va al portaviones." : "Explorar: ves más lejos, pero el portaviones va menos cubierto." : ""}</div>`;
+      u.formation ? cerrada ? "Proteger: van pegados y paran más misiles." : "Explorar: ves más lejos, pero el portaviones va menos cubierto." : ""}</div>`;
   return html + `</div>`;
 }
 

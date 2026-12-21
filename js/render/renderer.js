@@ -8,7 +8,7 @@ import { vetLevel } from "../engine/combat.js";
 import { drawUnitSymbol, drawBattleMarker, drawOrderPath } from "./symbols.js";
 import { buildingReady, flatReady } from "./sprite-cache.js";
 import { SPRITES } from "../data/sprites.js";
-import { BUILDINGS, FX_MINUTES, FERRY_MULT } from "../data/constants.js";
+import { BUILDINGS, FERRY_MULT } from "../data/constants.js";
 import { airRangeKm, airBaseFor } from "../engine/movement.js";
 import { leadRank, formationName, nombrePropio } from "../engine/formations.js";
 import { esSubmarino, sensoresAhora } from "../engine/sensors.js";
@@ -25,6 +25,8 @@ export class MapRenderer {
     this.mapBounds = null;
     // Rumbo dibujado de cada unidad, para que virar sea un giro y no un salto
     this.headings = new Map();
+    this.vuelos = new Map(); // salvas en vuelo, para moverlas sin saltos entre ticks
+    this.golpes = new Map(); // impactos que se están dibujando
     // Hacia dónde cae el mar desde cada provincia costera (para plantar el puerto
     // en la orilla). El mapa es estático: se calcula una vez y se guarda.
     this.seaDir = new Map();
@@ -808,25 +810,7 @@ export class MapRenderer {
         }
       }
 
-      // Explosiones de impacto: crecen y se apagan con la edad. El estado solo
-      // guarda dónde y cuándo (ver impact() en missiles.js); la animación es
-      // cosa del render, así que no gasta un byte del guardado por fotograma.
-      if (state.fx?.length) {
-        const boom = flatReady("efectos", "explosion");
-        if (boom) {
-          for (const f of state.fx) {
-            const p = S.provinces.get(f.pid);
-            if (!p || (vis && !vis.has(f.pid))) continue;
-            const edad = Math.max(0, Math.min(1, (state.time - f.t) / FX_MINUTES));
-            const [fx, fy] = this.w2s(...puntoBlanco(f.aim, p));
-            const tam = (unitSize * 1.1) * (0.5 + edad * 1.1); // se expande
-            ctx.save();
-            ctx.globalAlpha = 1 - edad * edad;                 // se apaga al final
-            ctx.drawImage(boom, fx - tam / 2, fy - tam / 2, tam, tam);
-            ctx.restore();
-          }
-        }
-      }
+      this.impactos(ctx, state, vis, unitSize, timeMs);
 
       // Marcadores de batalla (solo en zonas visibles)
       for (const pid of battleProvinces(state)) {
@@ -885,56 +869,82 @@ export class MapRenderer {
         ctx.restore();
       }
 
-      // Misiles en vuelo: estela punteada desde el lanzador y cabeza brillante
-      if (state.missiles?.length) {
-        for (const m of state.missiles) {
-          const a = S.provinces.get(m.fromId);
-          const b = S.provinces.get(m.toId);
-          if (!a || !b) continue;
-          const t = Math.max(0, Math.min(1, 1 - m.minutesLeft / (m.total || 1)));
-          const [ax, ay] = this.w2s(a.pcx, a.pcy);
-          const [bx, by] = this.w2s(...puntoBlanco(m.aim, b));
-          const sx = ax + (bx - ax) * t;
-          const sy = ay + (by - ay) * t;
-          // Sin radar que lo haya visto salir (avisarDisparo): solo aparece ya encima
-          if (m.oculto && t < 0.7) continue;
-          ctx.strokeStyle = "rgba(255,150,70,0.65)";
-          ctx.lineWidth = 1;
-          ctx.setLineDash([3, 3]);
-          ctx.beginPath();
-          if (m.oculto) ctx.moveTo(sx, sy);
-          else ctx.moveTo(ax, ay);
-          ctx.lineTo(sx, sy);
-          ctx.stroke();
-          ctx.setLineDash([]);
-          // La cabeza del misil: su sprite girado al rumbo. El punto naranja se
-          // queda de respaldo para el primer frame (el SVG aún se está
-          // cacheando) y para cualquier arma sin arte propio ni genérico.
-          const img = projectileSprite(m);
-          if (img) {
-            const ang = Math.atan2(by - ay, bx - ax) + Math.PI / 2; // sprites con morro al norte
-            const rot = (SPRITES.rotProyectil?.[m.weaponId] || 0) * (Math.PI / 180);
-            // El lado LARGO del sprite mide `largo`; el corto sale de su propia
-            // proporción. Antes se fijaba w = h/2 dando por hecho un lienzo
-            // vertical 32x64, así que el Tomahawk —el único apaisado, 64x32— se
-            // dibujaba con la proporción invertida: aplastado a lo ancho y
-            // estirado a lo alto. Ahora da igual cómo esté orientado el dibujo.
-            const largo = Math.max(14, Math.min(26, unitSize * 0.6));
-            const ar = img.naturalWidth / img.naturalHeight || 0.5;
-            const w = ar >= 1 ? largo : largo * ar;
-            const h = ar >= 1 ? largo / ar : largo;
-            ctx.save();
-            ctx.translate(sx, sy);
-            ctx.rotate(ang + rot);
-            ctx.drawImage(img, -w / 2, -h / 2, w, h);
-            ctx.restore();
-          } else {
-            ctx.fillStyle = "#ffb060";
-            ctx.beginPath();
-            ctx.arc(sx, sy, 3.5, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
+      for (const m of state.missiles || []) this.salvo(ctx, m, unitSize, timeMs);
+    }
+  }
+
+  // Una salva en vuelo: se ven todos sus misiles, cada uno con su dibujo, su curva y su
+  // estela de humo. Salen uno detrás de otro y llegan casi a la vez, que es de lo que va
+  // una salva. Por muchos que sean se pintan seis como mucho.
+  salvo(ctx, m, unitSize, ms) {
+    const a = S.provinces.get(m.fromId), b = S.provinces.get(m.toId);
+    if (!a || !b) return;
+    // El motor avanza a saltos de un tick: entre uno y otro se sigue a la misma velocidad
+    let v = this.vuelos.get(m.id);
+    if (!v) this.vuelos.set(m.id, (v = { queda: m.minutesLeft, ms, ritmo: 0 }));
+    if (v.queda !== m.minutesLeft) {
+      v.ritmo = Math.max(0, (v.queda - m.minutesLeft) / Math.max(16, ms - v.ms));
+      v.queda = m.minutesLeft; v.ms = ms;
+    }
+    const total = m.total || 1, T = Math.max(0, Math.min(1, 1 - (m.minutesLeft - v.ritmo * Math.min(260, ms - v.ms)) / total));
+    if (m.oculto && T < 0.7) return; // sin radar que lo haya visto salir: aparece ya encima
+    const [ax, ay] = this.w2s(a.pcx, a.pcy), [bx, by] = this.w2s(...puntoBlanco(m.aim, b));
+    const dist = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / dist, ny = (bx - ax) / dist, n = Math.max(1, Math.min(6, m.n || 1));
+    const largo = Math.max(16, Math.min(36, unitSize * 0.8, dist * 0.2)), img = projectileSprite(m), rot = (SPRITES.rotProyectil?.[m.weaponId] || 0) * (Math.PI / 180);
+    const curva = Math.min(dist * 0.12, 60), hueco = Math.min(largo * 0.62, dist * 0.08);
+    if (!m.oculto && T < 0.12) resplandor(ctx, ax, ay, largo * (0.7 + T * 5), 1 - T / 0.12, "255,190,110");
+    for (let i = 0; i < n; i++) {
+      const t = T - i * 0.03 * (1 - T);
+      if (t <= 0) continue;
+      const lado = curva + (i - (n - 1) / 2) * hueco * 2; // al medio van abiertos; en las puntas, juntos
+      const en = (q) => { const k = Math.sin(Math.PI * q) * lado; return [ax + (bx - ax) * q + nx * k, ay + (by - ay) * q + ny * k]; };
+      const [x, y] = en(t), cola = Math.max(m.oculto ? 0.7 : 0, t - Math.min(0.3, 130 / dist)), PASOS = 9;
+      let [px, py] = [x, y];
+      ctx.lineCap = "round";
+      for (let k = 1; k <= PASOS; k++) { // el humo: se ensancha y se deshace al quedar atrás
+        const [hx, hy] = en(t + (cola - t) * k / PASOS), f = 1 - k / PASOS;
+        ctx.strokeStyle = `rgba(238,240,243,${(0.62 * f).toFixed(3)})`;
+        ctx.lineWidth = largo * (0.09 + 0.16 * (1 - f));
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(hx, hy); ctx.stroke();
+        px = hx; py = hy;
+      }
+      const [qx, qy] = en(Math.min(1, t + 0.01)), [rx, ry] = en(Math.max(0, t - 0.01)), ang = Math.atan2(qy - ry, qx - rx);
+      resplandor(ctx, x - Math.cos(ang) * largo * 0.5, y - Math.sin(ang) * largo * 0.5, largo * (0.26 + 0.06 * Math.sin(ms / 45 + i * 2)), 0.95, "255,170,70");
+      if (!img) { ctx.fillStyle = "#ffb060"; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill(); continue; }
+      // El lado largo del dibujo mide `largo` esté de pie o tumbado (el Tomahawk lo está)
+      const ar = img.naturalWidth / img.naturalHeight || 0.5, w = ar >= 1 ? largo : largo * ar, h = ar >= 1 ? largo / ar : largo;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(ang + Math.PI / 2 + rot); // los dibujos llevan el morro al norte
+      ctx.drawImage(img, -w / 2, -h / 2, w, h);
+      ctx.restore();
+    }
+    if (this.vuelos.size > 200) this.vuelos.clear();
+  }
+
+  // Impactos: una explosión por misil y el humo que queda. El estado solo guarda dónde y
+  // cuándo (impact() en missiles.js); aquí se recuerdan en tiempo real para que se vean igual
+  // a cualquier velocidad de juego.
+  impactos(ctx, state, vis, unitSize, ms) {
+    for (const f of state.fx || []) {
+      const k = f.pid + "|" + f.t;
+      if (!this.golpes.has(k)) this.golpes.set(k, { f, ms });
+    }
+    const boom = this.golpes.size && flatReady("efectos", "explosion");
+    for (const [k, g] of this.golpes) {
+      const p = S.provinces.get(g.f.pid), n = Math.max(1, Math.min(6, g.f.n || 1)), edad = ms - g.ms;
+      if (!p || edad > 2600 + n * 170 || edad < 0) { if (!(state.fx || []).includes(g.f)) this.golpes.delete(k); continue; }
+      if (!boom || (vis && !vis.has(g.f.pid))) continue;
+      const [x, y] = this.w2s(...puntoBlanco(g.f.aim, p));
+      for (let i = 0; i < n; i++) {
+        const e = (edad - i * 170) / 850; if (e < 0) continue;
+        const r = n > 1 ? unitSize * 0.34 : 0, ex = x + Math.cos(i * 2.4) * r, ey = y + Math.sin(i * 2.4) * r * 0.7;
+        if (e < 3) resplandor(ctx, ex, ey - e * unitSize * 0.16, unitSize * (0.3 + e * 0.16), 0.5 * (1 - e / 3), "52,50,50");
+        if (e >= 1) continue;
+        const tam = unitSize * (n > 1 ? 0.8 : 1.1) * (0.5 + e * 1.1);
+        ctx.globalAlpha = 1 - e * e;
+        ctx.drawImage(boom, ex - tam / 2, ey - tam / 2, tam, tam);
+        ctx.globalAlpha = 1;
       }
     }
   }
@@ -1390,6 +1400,12 @@ export class MapRenderer {
 
 // Orden fijo de los iconos de edificio, para que no bailen de sitio entre frames
 const BUILDING_KEYS = Object.keys(BUILDINGS);
+
+function resplandor(ctx, x, y, r, alfa, color) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `rgba(${color},${alfa})`); g.addColorStop(1, `rgba(${color},0)`);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+}
 
 // Sprite de un proyectil en vuelo. Primero el suyo propio; si no tiene arte,
 // el del tipo (aire-aire/aire-suelo usan el mismo misil fino) y, en último

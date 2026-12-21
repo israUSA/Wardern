@@ -14,7 +14,7 @@
 wardern/
 ├── index.html
 ├── start.bat              # levanta servidor + abre navegador
-├── css/style.css
+├── css/style.css          # y css/sala.css, la sala de batalla naval
 ├── js/
 │   ├── main.js            # bootstrap, loop, input (pan/zoom/clic)
 │   ├── save.js            # localStorage + export/import JSON
@@ -28,6 +28,8 @@ wardern/
 │   │   ├── state.js       # creación de partida nueva + serialización
 │   │   ├── economy.js     # producción horaria, colas de construcción/anexión
 │   │   ├── movement.js    # Dijkstra sobre vecinos+estrechos, avance de unidades
+│   │   ├── encuentro.js   # flota de la partida → sala de batalla naval → vuelta (docs/NAVAL.md)
+│   │   ├── sala-naval.js  # reglas de esa batalla, sin pantalla (la pantalla: js/ui/sala.js)
 │   │   ├── combat.js      # batallas por tick, moral, retiradas, captura
 │   │   ├── ai.js          # bots de país
 │   │   ├── standing.js    # órdenes permanentes: patrulla en bucle, fuego constante

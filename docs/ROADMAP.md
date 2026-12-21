@@ -1030,3 +1030,14 @@ Rescatado de la rama `fase1-portatil`, donde la fase 1 se había hecho por segun
 - [x] Bots: salvas conjuntas y radar apagado con radar volador
 - [x] `tools/bench-batalla-naval.mjs`: con plan, el pequeño gana unas 7 de cada 10 contra un 50 % más
 - [x] `tools/test-naval.mjs` §14: 224 PASS (22 nuevas); `test-variants.mjs` 178 PASS
+
+### v1.38 — Sala de batalla naval y salvas a la vista (2026-12-21)
+
+- [x] **Dirigir la batalla**: la maqueta pasa al juego con tus barcos, sus daños y sus aviones, en
+      el trozo de mar donde te encuentras al enemigo. El resultado vuelve al mapa
+- [x] Barcos con nombre propio, que conservan toda la partida
+- [x] Modelos giratorios de los destructores y portaviones de nivel 1 y 3
+- [x] **Misiles en el mapa**: se ve cada Tomahawk, Harpoon o Kalibr de la salva, con humo, curva,
+      fogonazo al salir y una explosión por misil
+- [x] `tools/test-sala.mjs` nuevo; `test-naval.mjs` 224 PASS y `test-variants.mjs` 178 PASS
+- [ ] Modelos giratorios propios para fragatas, corbetas y submarinos de nivel 1 y 3

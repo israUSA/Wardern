@@ -233,8 +233,8 @@ cualquier barco propio, bloque **Órdenes de batalla**.
 |---|---|---|
 | **Salva conjunta** | Todos los misiles del grupo, y los de sus aviones de a bordo, llegan a la vez y el escudo enemigo no da abasto | Te quedas sin antibuque 12 h |
 | **Radar apagado** | Los barcos enemigos dejan de oírte (te oían a 1,5 veces lo que ves) | No ves barcos ni aviones, solo oyes a quien lo lleve encendido. Sin nadie que avise, tu antiaéreo acierta la mitad contra aviones |
-| **Proteger**: formación cerrada (de serie) | Una escolta se cruza ante 7 de cada 10 misiles que van al portaviones, y cada barco para uno más | Un submarino al acecho pega el doble |
-| **Explorar**: formación abierta | Ve y oye un 25 % más lejos; la emboscada pega solo un 30 % más | Tapa 3 o 4 de cada 10 y para menos misiles |
+| **Proteger**: formación cerrada (de serie) | Van pegados: solo 3 de cada 10 misiles llegan al portaviones, y cada barco para uno más | Un submarino al acecho pega el doble |
+| **Explorar**: formación abierta | Ve y oye un 25 % más lejos; la emboscada pega solo un 30 % más | Le llegan 6 o 7 de cada 10 y se paran menos misiles |
 | **Cazas en reserva** | Los cargados solo de aire-aire, a bordo o patrullando cerca, cortan el paso al avión que ataca | No llevan antibuque |
 
 - **Cada antibuque va contra un barco.** Antes la salva hacía su daño a todos los de la celda.
@@ -266,6 +266,36 @@ así que cada cifra baila unos 8 puntos.
 La salva conjunta es con diferencia lo que más pesa: "sin plan" es disparar de uno en uno.
 La abierta pierde en un duelo de misiles; su sitio es buscar y navegar entre submarinos, y
 eso el banco no lo mide.
+
+## Sala de batalla
+
+Cuando tu flota ve otra enemiga a 500 km o menos, el juego se para y pregunta: **dirigir la
+batalla** o dejarla a tus oficiales (que la pelean en el mapa con las reglas de arriba). También
+hay un botón en Órdenes de batalla. Los bots entre sí siempre pelean en el mapa.
+
+| Archivo | Qué hace |
+|---|---|
+| `js/engine/encuentro.js` | Qué flotas se encuentran, con qué salen y qué les queda al volver |
+| `js/engine/sala-naval.js` | Las reglas de la pelea, sin pantalla. La IA es la misma para los dos bandos |
+| `js/ui/sala.js`, `css/sala.css` | La pantalla: planes, mando barco a barco y final |
+| `js/ui/sonidos-navales.js` | Sus sonidos |
+| `js/data/sala-naval-data.js` | Distancias, tiempos, qué pone cada clase de barco y los nombres propios |
+
+- **Sales con lo que tienes en la celda**: el portaviones (o el barco más grande), hasta 7
+  escoltas, 2 submarinos y el de suministros. Lo que no cabe espera fuera, y se dice.
+- Cuentan la vida, los antiaéreos y los misiles que le queden a cada barco. Los aviones salen de
+  la cubierta: atacan si a bordo hay cazas que lleven misiles contra barcos.
+- Un plan que tu flota no puede hacer sale apagado, con lo que falta.
+- **Se pelea en el trozo de mapa donde os habéis encontrado**, con sus costas.
+- **Al volver**: hundidos, averías, moral, antiaéreos y misiles gastados. Lo que repuso el de
+  suministros se paga. Los aviones a bordo se hunden con su portaviones. Quien pierde se aparta
+  una celda, y esas flotas no vuelven a la sala en 12 h.
+- Con dificultad Difícil el rival juega en modo experto.
+- `node tools/test-sala.mjs` juega batallas enteras con flotas desiguales y comprueba la vuelta.
+  Dos grupos parejos: 49 % en 300 batallas.
+- `tools/maqueta-emboscada.html` abre la misma sala para practicar, sin partida.
+- Fragatas y corbetas usan el modelo giratorio del destructor de su nivel, más pequeño. Los
+  submarinos y los de suministros comparten uno por bando.
 
 ## Roster y nombres (36 variantes, ids `occ/ori-{tier}-{categoría}`)
 

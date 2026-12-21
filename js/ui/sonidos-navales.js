@@ -1,9 +1,11 @@
 // Sonidos de la batalla naval, sin archivos. Nada de notas: todo sale de ruido filtrado,
 // graves y un eco de mar abierto, para que suene a guerra y no a juego de móvil.
-const KEY = "wardern-silencio", VOLUMEN = .8;
-let mudo = false, mesa = null; try { mudo = localStorage.getItem(KEY) === "1"; } catch { /* sin almacenamiento */ }
-export const isMuted = () => mudo;
-export function toggleMute() { mudo = !mudo; try { localStorage.setItem(KEY, mudo ? "1" : "0"); } catch { /* dura la sesión */ } mesa?.salida.gain.setTargetAtTime(mudo ? 0 : VOLUMEN, mesa.ac.currentTime, .05); }
+// El silencio es el mismo que el del resto de la partida (sound.js).
+import { isMuted, toggleMute as cambia } from "./sound.js";
+const VOLUMEN = .8; let mesa = null;
+export { isMuted };
+export const ajusta = () => mesa?.salida.gain.setTargetAtTime(isMuted() ? 0 : VOLUMEN, mesa.ac.currentTime, .05);
+export function toggleMute() { cambia(); ajusta(); }
 
 export function monta(ac) { // la mesa de mezclas: directo + eco, saturado como un altavoz al límite
   const sr = ac.sampleRate, hace = (s, f) => { const b = ac.createBuffer(1, sr * s, sr), d = b.getChannelData(0); f(d); return b; };
@@ -13,7 +15,7 @@ export function monta(ac) { // la mesa de mezclas: directo + eco, saturado como 
   const salida = ac.createGain(), prensa = ac.createDynamicsCompressor(), sala = ac.createConvolver(), curva = ac.createWaveShaper(), directo = ac.createGain();
   curva.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.8)); curva.oversample = "2x"; sala.buffer = eco;
   prensa.threshold.value = -16; prensa.ratio.value = 5; prensa.attack.value = .004; prensa.release.value = .3;
-  directo.connect(curva).connect(prensa); sala.connect(prensa); prensa.connect(salida).connect(ac.destination); salida.gain.value = mudo ? 0 : VOLUMEN;
+  directo.connect(curva).connect(prensa); sala.connect(prensa); prensa.connect(salida).connect(ac.destination); salida.gain.value = isMuted() ? 0 : VOLUMEN;
   return { ac, blanco, pardo, salida, directo, sala };
 }
 // Una capa de ruido: qué ruido, por qué filtro pasa y cómo crece y se apaga
@@ -95,7 +97,7 @@ export function suena(m, nombre, lado = 0, t = m.ac.currentTime) {
   d.connect(seco).connect(m.directo); d.connect(e).connect(m.sala); s.f(m, d, t);
 }
 export function play(nombre, lado) {
-  if (mudo || !mesa || mesa.ac.state !== "running") return false;
+  if (isMuted() || !mesa || mesa.ac.state !== "running") return false;
   const t = mesa.ac.currentTime; if (t - (ultimo[nombre] ?? -99) < SONIDOS[nombre].cada) return false;
   ultimo[nombre] = t; suena(mesa, nombre, lado); return true;
 }
