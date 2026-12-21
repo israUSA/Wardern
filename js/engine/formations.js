@@ -150,9 +150,95 @@ export function formationCaptures(state, fid) {
   return formationMembers(state, fid).some((u) => unitDef(u.type)?.captures);
 }
 
-// Nombre completo, calculado cada vez en vez de guardado: así al desacoplar una
-// unidad el nombre se corrige solo y nunca miente sobre lo que queda dentro.
+// --- Nombre propio y número -----------------------------------------------
+//
+// Lo único de una formación que NO se puede derivar de sus miembros: cómo la ha
+// llamado el jugador, y qué número le toca a un grupo con portaviones. Vive en
+// `state.formaciones[fid] = { nombre?, clase?, num? }`; un guardado viejo no lo
+// trae y no pasa nada.
+//
+// El número se guarda, y no se calcula por orden, porque si no hundir la
+// 1.ª Flota convertiría a la 2.ª en la primera: a un jugador no se le cambia el
+// nombre de una flota que no ha tocado.
+
+export const MAX_NOMBRE = 32;
+
+function esPortaviones(u) {
+  return unitDef(u.type)?.category === "portaviones";
+}
+
+// "flota" con dos portaviones o más, "grupo" con uno, null sin ninguno.
+export function claseNaval(miembros) {
+  const n = miembros.filter(esPortaviones).length;
+  return n >= 2 ? "flota" : n === 1 ? "grupo" : null;
+}
+
+function metaDe(state, fid) {
+  state.formaciones = state.formaciones || {};
+  return (state.formaciones[fid] = state.formaciones[fid] || {});
+}
+
+// Pone al día `state.formaciones`: olvida las que ya no existen y da número a los
+// grupos y flotas que no lo tengan, el más bajo libre DE SU PAÍS. Quien cambia de
+// clase (un grupo que recibe su segundo portaviones, una flota que pierde uno)
+// suelta el número viejo y coge otro de la clase nueva. Se llama cada vez que
+// cambia la composición de alguna, y al cargar partida.
+export function numerarFormaciones(state) {
+  const vivas = new Map();
+  for (const u of state.units) {
+    if (u.dead || !u.formation) continue;
+    if (!vivas.has(u.formation)) vivas.set(u.formation, []);
+    vivas.get(u.formation).push(u);
+  }
+  for (const fid of Object.keys(state.formaciones || {})) {
+    if (!vivas.has(fid)) delete state.formaciones[fid];
+  }
+
+  const usados = new Set(); // "USA|flota|1"
+  const sinNumero = [];
+  for (const [fid, m] of vivas) {
+    const clase = claseNaval(m);
+    const meta = state.formaciones?.[fid];
+    if (meta?.clase && meta.clase !== clase) { delete meta.clase; delete meta.num; }
+    if (!clase) continue;
+    if (meta?.num) usados.add(`${m[0].owner}|${clase}|${meta.num}`);
+    else sinNumero.push({ fid, clase, owner: m[0].owner });
+  }
+  // Por antigüedad: el id lleva el orden en que se crearon ("f3" antes que "f12")
+  sinNumero.sort((a, b) => parseInt(a.fid.slice(1), 10) - parseInt(b.fid.slice(1), 10));
+  for (const { fid, clase, owner } of sinNumero) {
+    let num = 1;
+    while (usados.has(`${owner}|${clase}|${num}`)) num++;
+    usados.add(`${owner}|${clase}|${num}`);
+    Object.assign(metaDe(state, fid), { clase, num });
+  }
+}
+
+// El nombre que le ha puesto el jugador, o null si no le ha puesto ninguno.
+export function nombrePropio(state, fid) {
+  return state.formaciones?.[fid]?.nombre || null;
+}
+
+// Bautiza una formación. Vacío, o igual al automático, la devuelve al automático:
+// guardarlo como propio la dejaría llamándose "1.ª Flota" cuando ya no lo fuera.
+// Es texto libre: quien lo meta en innerHTML tiene que escaparlo.
+export function renombrarFormacion(state, fid, texto) {
+  if (formationMembers(state, fid).length < 2) return false;
+  const limpio = String(texto ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_NOMBRE).trim();
+  if (limpio && limpio !== nombreAutomatico(state, fid)) metaDe(state, fid).nombre = limpio;
+  else if (state.formaciones?.[fid]) delete state.formaciones[fid].nombre;
+  return true;
+}
+
+// Cómo se llama: el nombre propio si lo tiene, y si no el automático.
 export function formationName(state, fid) {
+  const auto = nombreAutomatico(state, fid);
+  return auto && (nombrePropio(state, fid) || auto);
+}
+
+// Nombre automático, calculado cada vez en vez de guardado: así al desacoplar una
+// unidad se corrige solo y nunca miente sobre lo que queda dentro.
+export function nombreAutomatico(state, fid) {
   const m = formationMembers(state, fid);
   if (m.length < 2) return null;
   const dom = domainOf(m[0].type);
@@ -162,10 +248,16 @@ export function formationName(state, fid) {
   const escalon = esc.name;
 
   // Reglas navales que pisan al conteo: en el mar manda el buque mayor, no
-  // cuántos son. Dos barcos con un portaviones son un grupo de batalla; ocho
-  // corbetas, no.
+  // cuántos son. Dos barcos con un portaviones son un grupo de ataque; ocho
+  // corbetas, no. Con dos portaviones ya es una flota, y las dos van numeradas.
   if (dom === "naval") {
-    if (m.some((u) => unitDef(u.type)?.category === "portaviones")) return "Grupo de Batalla";
+    const clase = claseNaval(m);
+    if (clase) {
+      const meta = state.formaciones?.[fid];
+      const num = meta?.clase === clase ? meta.num : null;
+      if (clase === "flota") return num ? `${num}.ª Flota` : "Flota";
+      return num ? `Grupo de Ataque ${num}` : "Grupo de Ataque";
+    }
     if (m.every((u) => unitDef(u.type)?.category === "submarino")) return "Manada de Submarinos";
     if (m.some((u) => unitDef(u.type)?.category === "transporte")) {
       return `${escalon} ${suffixOf("transporte", esc.g)}`;
@@ -252,12 +344,18 @@ export function mergeUnits(state, ids) {
   }
   if (!fid) fid = nextId(state);
 
+  // Si la que absorbe no tiene nombre propio, hereda el de una absorbida: unir un
+  // refuerzo no puede borrar el nombre que el jugador se molestó en poner.
+  const heredado = nombrePropio(state, fid) || previas.map((f) => nombrePropio(state, f)).find(Boolean);
+  if (heredado) metaDe(state, fid).nombre = heredado;
+
   for (const u of us) {
     if (u.formation && u.formation !== fid) {
       for (const m of formationMembers(state, u.formation)) m.formation = fid;
     }
     u.formation = fid;
   }
+  numerarFormaciones(state);
   return fid;
 }
 
@@ -273,6 +371,7 @@ export function detachUnit(state, unitId) {
   u.edgeLeft = null;
   const quedan = formationMembers(state, fid);
   if (quedan.length < 2) for (const m of quedan) m.formation = null;
+  numerarFormaciones(state);
   return true;
 }
 
@@ -280,6 +379,7 @@ export function dissolveFormation(state, fid) {
   const m = formationMembers(state, fid);
   if (!m.length) return false;
   for (const u of m) u.formation = null;
+  numerarFormaciones(state);
   return true;
 }
 
@@ -295,6 +395,7 @@ export function pruneFormations(state) {
   for (const u of state.units) {
     if (u.formation && (cuenta.get(u.formation) || 0) < 2) u.formation = null;
   }
+  numerarFormaciones(state);
 }
 
 // Resumen para el panel: totales de la formación entera y desglose por unidad.
@@ -306,6 +407,9 @@ export function formationSummary(state, fid) {
   return {
     id: fid,
     name: formationName(state, fid),
+    auto: nombreAutomatico(state, fid),
+    propio: nombrePropio(state, fid),
+    clase: claseNaval(m),
     dominio: domainOf(m[0].type),
     n: m.length,
     lead,

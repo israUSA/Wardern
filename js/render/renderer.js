@@ -10,7 +10,7 @@ import { buildingReady, flatReady } from "./sprite-cache.js";
 import { SPRITES } from "../data/sprites.js";
 import { BUILDINGS, FX_MINUTES, FERRY_MULT } from "../data/constants.js";
 import { airRangeKm, airBaseFor } from "../engine/movement.js";
-import { leadRank } from "../engine/formations.js";
+import { leadRank, formationName, nombrePropio } from "../engine/formations.js";
 
 export class MapRenderer {
   constructor(canvas) {
@@ -627,6 +627,7 @@ export class MapRenderer {
           const gx = cx + Math.cos(ang) * rad;
           const gy = cy + Math.sin(ang) * rad;
           this.drawUnitGroup(ctx, g, gx, gy);
+          if (g.owner === state.player) this.drawFormationLabel(ctx, state, g.formation, g.deck, gx, gy + unitSize / 2 + 13);
           this.unitHits.push({ x: gx, y: gy, r: hitRadius(unitSize), ids: g.ids, pid });
         });
         if (ground.length > 5) {
@@ -672,6 +673,7 @@ export class MapRenderer {
             tang = enBase ? undefined : Math.atan2(Math.cos(ang) * 16, -Math.sin(ang) * 27) + Math.PI / 2;
           }
           this.drawUnitGroup(ctx, g, bx, by, { airborne: !enBase, angle: tang });
+          if (g.owner === state.player) this.drawFormationLabel(ctx, state, g.formation, 0, bx, by + unitSize / 2 + 13);
           this.unitHits.push({ x: bx, y: by - (enBase ? 0 : 7), r: hitRadius(unitSize), ids: g.ids, pid });
         });
         if (air.length > 4) {
@@ -748,14 +750,20 @@ export class MapRenderer {
           nForm > 1 ? "×" + nForm : null
         );
         // El ala embarcada viaja con el buque: el recuento también, mientras navega
-        const deck = CARRIER_CAPACITY[u.type] || 0;
+        // —el de TODOS los portaviones, que una flota en marcha se dibuja con uno—
+        let deck = 0, aboard = 0;
+        for (const x of u.formation ? movingUnits.filter((x) => x.formation === u.formation) : [u]) {
+          deck += CARRIER_CAPACITY[x.type] || 0;
+          if (CARRIER_CAPACITY[x.type]) aboard += aboardBy.get(x.id) || 0;
+        }
         if (deck) {
-          this.drawDeckChip(ctx, sx, sy - unitSize / 2 - 3, aboardBy.get(u.id) || 0, deck, deckScale(unitSize));
+          this.drawDeckChip(ctx, sx, sy - unitSize / 2 - 3, aboard, deck, deckScale(unitSize));
         }
         if (mine) {
           const mins = Math.max(0, u.edgeLeft.minutesLeft);
           const eta = mins >= 60 ? `${Math.floor(mins / 60)} h ${Math.round(mins % 60)} min` : `${Math.max(1, Math.round(mins))} min`;
           this.drawEtaLabel(ctx, sx, sy + 22, "Llega en " + eta);
+          this.drawFormationLabel(ctx, state, u.formation, deck, sx, sy + 34);
         }
       }
 
@@ -1319,6 +1327,16 @@ export class MapRenderer {
     ctx.fillText("+" + n, x, y + 3.5);
   }
 
+  // Nombre de una formación propia bajo su ficha. Solo las que llevan portaviones
+  // y las que el jugador ha bautizado: rotular también cada "Pelotón de Infantería"
+  // llenaría el mapa de texto. Con el mapa alejado tampoco sale.
+  drawFormationLabel(ctx, state, fid, deck, x, y) {
+    if (!fid || this.unitIconSize() < LABEL_MIN_ICON) return;
+    if (!deck && !nombrePropio(state, fid)) return;
+    const nombre = formationName(state, fid);
+    if (nombre) this.drawEtaLabel(ctx, x, y, nombre);
+  }
+
   // Etiqueta de llegada ("Llega en 3 h 20 min") con contorno oscuro
   drawEtaLabel(ctx, x, y, text) {
     ctx.font = "bold 10px monospace";
@@ -1374,6 +1392,10 @@ const CATEGORY_ICON_SCALE = {
   drone: 0.78,
   helicoptero: 1.1, // con rotor y cola el cuerpo ocupa poco: menos y no se lee
 };
+
+// Tamaño de ficha a partir del cual se rotulan las formaciones: con el continente
+// entero en pantalla (27 px) los nombres se pisarían unos a otros.
+const LABEL_MIN_ICON = 32;
 
 function deckScale(size) {
   return Math.max(0.72, Math.min(1.1, size / 27));

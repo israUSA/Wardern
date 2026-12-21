@@ -954,5 +954,22 @@ Segundo trozo de la fase 1 de `docs/GRUPO-PORTAVIONES.md`: el panel del grupo.
 - [x] `tools/test-naval.mjs` §9: **87 PASS** (11 aserciones nuevas),
       `test-variants.mjs` 178 PASS. Probado en partida: Máximo llena un Nimitz con
       5 escuadrones (50 aeronaves) y deja fuera al dron por falta de plazas
-- [ ] **Siguiente:** nombre propio de grupo y numeración de flotas; después la
-      fase 2 (misiles de los barcos y buque de suministros)
+- [x] ~~**Siguiente:** nombre propio de grupo y numeración de flotas~~ → v1.33
+
+### v1.33 — Grupos y flotas con nombre (2026-12-21)
+
+Cierra la fase 1 de `docs/GRUPO-PORTAVIONES.md`.
+
+- [x] **Numeración**: con un portaviones, "Grupo de Ataque 1"; con dos o más, "1.ª Flota".
+      Por país, con el número más bajo libre, y guardado: perder la 1.ª no renombra a la 2.ª
+- [x] **Nombre propio** editable en la ficha, para cualquier formación. En blanco vuelve
+      al automático. Sobrevive a desacoplar y a unir
+- [x] La ficha resume el grupo: portaviones, escoltas y aeronaves
+- [x] Rótulo en el mapa para grupos, flotas y formaciones bautizadas, con el zoom acercado
+- [x] La chapa de cubierta de una flota en marcha suma todos sus portaviones: enseñaba
+      solo los de uno
+- [x] Escribir en un campo de texto ya no dispara los atajos (el espacio pausaba)
+- [x] Los guardados viejos reciben sus números al cargar
+- [x] `tools/test-naval.mjs` §10: 102 PASS (15 nuevas); `test-variants.mjs` 178 PASS
+- Los bots no forman unidades, así que por ahora esto es solo del jugador
+- [ ] **Siguiente:** fase 2, misiles de los barcos y buque de suministros

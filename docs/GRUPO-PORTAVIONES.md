@@ -98,11 +98,11 @@ a uno un 50 % mayor.
 
 ## Fases
 
-1. **Editor de armas y panel del grupo**. HECHOS: el editor de armas (v1.31,
+1. **Editor de armas y panel del grupo**. HECHA: el editor de armas (v1.31,
    `docs/AIR-COMBAT.md` §3b) y el ala embarcada contada en aeronaves con su panel de
-   "mandar llamar" y el botón Máximo (v1.32, §10). Falta el nombre propio de grupo y
-   la numeración de flotas con dos o más portaviones.
-2. Misiles de los barcos y buque de suministros.
+   "mandar llamar" y el botón Máximo (v1.32, §10), y los nombres de grupo y flota
+   (v1.33, `docs/FORMACIONES.md`). Las escoltas se añaden formando con el portaviones.
+2. Misiles de los barcos y buque de suministros (lo siguiente).
 3. Radar naval, sonar, Hawkeye y helicópteros, y aviso de quién dispara.
 4. Reglas de batalla: salvas, anillos, radar apagado, cubierta dañada.
 

@@ -34,11 +34,21 @@ unit.formation = "f3" | null
 
 …más un contador `state.formationSeq` para no repetir identificadores.
 
-**Todo lo demás se deriva cada vez que se consulta**: el nombre, quién manda, la
-velocidad, si puede capturar. No se guarda ningún nombre en el estado. La razón
-es que así el nombre nunca miente: al desacoplar una unidad la formación se
+**Casi todo lo demás se deriva cada vez que se consulta**: el nombre automático,
+quién manda, la velocidad, si puede capturar. La razón es que así ese nombre nunca
+miente: al desacoplar una unidad la formación se
 renombra sola, sin código de mantenimiento y sin riesgo de que el estado guardado
 y la composición real se separen.
+
+Lo que **no** se puede derivar vive aparte, en `state.formaciones[fid]` (v1.33):
+
+```js
+{ nombre: "Los Halcones", clase: "flota", num: 1 }   // todo opcional
+```
+
+`numerarFormaciones` lo mantiene al unir, desacoplar, deshacer, tras las bajas y al
+cargar partida: borra lo de las formaciones que ya no existen y numera las que falten.
+Un guardado anterior no lo trae y recibe sus números al cargarse.
 
 ---
 
@@ -69,7 +79,7 @@ apellido de la composición.
 | 2-3 | Pelotón | Patrulla | División Naval |
 | 4-6 | Compañía | Escuadrón | Flotilla |
 | 7-10 | Batallón | Grupo Aéreo | Escuadra |
-| 11-15 | Regimiento | Ala | Grupo de Batalla |
+| 11-15 | Regimiento | Ala | Grupo de Batalla (sin portaviones) |
 | 16 | Brigada | — | — |
 
 Cada escalón lleva marcado su género para que el apellido concuerde: *Compañía
@@ -128,9 +138,32 @@ Ejemplos reales del motor:
 
 En el mar manda el buque mayor, no cuántos son. Estas reglas pisan al conteo:
 
-- con **portaviones** → **Grupo de Batalla**, sean los que sean
+- con **un portaviones** → **Grupo de Ataque 1**, 2, 3…
+- con **dos portaviones o más** → **1.ª Flota**, 2.ª, 3.ª…
 - **solo submarinos** → **Manada de Submarinos**
 - con **transporte** → escalón + **Anfibia/Anfibio** (p. ej. *División Naval Anfibia*)
+
+---
+
+### Números de grupo y de flota (v1.33)
+
+Cada país lleva dos cuentas, una de grupos y otra de flotas, y se da siempre el número
+**más bajo libre**. El número se guarda en vez de calcularse por orden: si no, perder la
+1.ª Flota convertiría a la 2.ª en la primera. Al ganar el segundo portaviones un grupo
+pasa a flota, y al perderlo vuelve a grupo; en los dos casos suelta el número viejo.
+
+### Nombre propio (v1.33)
+
+El jugador puede bautizar **cualquier** formación suya desde la ficha (32 caracteres).
+Manda sobre el automático, que se sigue enseñando debajo para que "Los Halcones" no
+esconda que son la 1.ª Flota. En blanco, o escribiendo el automático, vuelve a él.
+
+- Sobrevive a desacoplar unidades. Al unir dos formaciones queda el de la que absorbe
+  y, si no tenía, el de la absorbida.
+- Es texto libre, y también llega de partidas importadas: **todo lo que lo meta en un
+  `innerHTML` pasa por `esc()`** (`js/ui/panels.js`).
+- Mientras se escribe, el panel no se rehace y las teclas del juego no actúan: el
+  espacio pausaba la partida.
 
 ---
 
@@ -248,6 +281,10 @@ En el panel de la unidad:
 - **Con formación** — nombre y número, HP del conjunto, ritmo de la columna (con
   el nombre del miembro que lo impone), si puede capturar, las fichas de cada
   miembro, un botón `⊟` por miembro para desacoplar y «Deshacer formación».
+
+En el mapa se rotulan con su nombre las formaciones propias **con portaviones** y las
+**bautizadas**, y solo con el zoom acercado (`LABEL_MIN_ICON`): poner nombre a cada
+pelotón lo llenaría de texto.
 
 En el mapa la formación es **una sola ficha**: el sprite del que manda y la
 insignia con el recuento total. En marcha también: todos los miembros comparten

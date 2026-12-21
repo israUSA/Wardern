@@ -951,6 +951,69 @@ section("[9] Cubierta de vuelo medida en aeronaves (docs/AIR-COMBAT.md §10)");
   check("y volver a pulsar Máximo no manda a nadie más", AC.boardMax(st2, nave2).fichas === 0);
 }
 
+section("[10] Nombres de grupo y numeración de flotas (js/engine/formations.js)");
+{
+  const { newGame, spawnUnit, S } = await import("../js/engine/state.js");
+  const { tick } = await import("../js/engine/sim.js");
+  const F = await import("../js/engine/formations.js");
+  const mar = [...S.provinces.values()].find((p) => p.isSea).id;
+  const nuevo = () => { const st = newGame("USA"); st.speed = 1; return st; };
+  const grupo = (st, naves, escoltas, owner = "USA") => {
+    const us = [];
+    for (let i = 0; i < naves; i++) us.push(spawnUnit(st, owner, "occ-2-portaviones", mar));
+    for (let i = 0; i < escoltas; i++) us.push(spawnUnit(st, owner, "occ-2-destructor", mar));
+    return { us, fid: F.mergeUnits(st, us.map((u) => u.id)) };
+  };
+  const nom = (st, g) => F.formationName(st, g.fid);
+
+  {
+    const st = nuevo();
+    const a = grupo(st, 1, 2), b = grupo(st, 2, 1), c = grupo(st, 2, 0), d = grupo(st, 1, 1), e = grupo(st, 0, 3);
+    const v = grupo(st, 2, 0, "BRA");
+    check("un portaviones es un grupo y dos una flota, cada clase con su cuenta",
+      [a, b, c, d].map((g) => nom(st, g)).join("|") === "Grupo de Ataque 1|1.ª Flota|2.ª Flota|Grupo de Ataque 2",
+      [a, b, c, d].map((g) => nom(st, g)).join(", "));
+    check("sin portaviones no hay número", !/\d/.test(nom(st, e)), nom(st, e));
+    check("cada país numera las suyas", nom(st, v) === "1.ª Flota");
+
+    F.dissolveFormation(st, b.fid);
+    check("deshacer la 1.ª Flota no renombra a la 2.ª", nom(st, c) === "2.ª Flota");
+    check("y la siguiente ocupa el número libre", nom(st, grupo(st, 2, 0)) === "1.ª Flota");
+
+    // Por el motor de verdad: se hunde un portaviones y el tick hace la limpieza
+    c.us[0].dead = true;
+    const extra = spawnUnit(st, "USA", "occ-2-destructor", mar);
+    F.mergeUnits(st, [c.us[1].id, extra.id]);
+    tick(st, 1);
+    check("una flota que se queda con un portaviones pasa a grupo de ataque", nom(st, c) === "Grupo de Ataque 3", nom(st, c));
+  }
+  {
+    const st = nuevo();
+    const a = grupo(st, 1, 2);
+    F.renombrarFormacion(st, a.fid, "  Los   Halcones ");
+    check("el nombre propio manda sobre el automático", nom(st, a) === "Los Halcones" && F.nombreAutomatico(st, a.fid) === "Grupo de Ataque 1");
+    F.detachUnit(st, a.us[1].id);
+    check("sobrevive a desacoplar un buque", nom(st, a) === "Los Halcones");
+    const b = grupo(st, 1, 4); // más grande: es la que absorbe
+    const fid = F.mergeUnits(st, [a.us[0].id, b.us[0].id]);
+    check("y a que otra formación mayor la absorba", fid === b.fid && F.formationName(st, fid) === "Los Halcones" && F.nombreAutomatico(st, fid) === "1.ª Flota");
+    F.renombrarFormacion(st, fid, "   ");
+    check("en blanco vuelve al automático", F.formationName(st, fid) === "1.ª Flota");
+    F.renombrarFormacion(st, fid, "1.ª Flota");
+    check("escribir el automático no lo congela como propio", F.nombrePropio(st, fid) === null);
+    F.renombrarFormacion(st, fid, "x".repeat(80));
+    check("con tope de longitud", F.formationName(st, fid).length === F.MAX_NOMBRE);
+
+    const copia = JSON.parse(JSON.stringify(st));
+    check("se guarda con la partida", F.formationName(copia, fid) === F.formationName(st, fid));
+    delete copia.formaciones; // así llega un guardado de antes
+    F.pruneFormations(copia);
+    check("un guardado viejo recibe número al cargar", F.formationName(copia, fid) === "1.ª Flota");
+    F.dissolveFormation(st, fid);
+    check("deshecha la formación, no queda rastro en el estado", !Object.keys(st.formaciones).length);
+  }
+}
+
 console.log("\n=============================================");
 console.log(`RESULTADO: ${passCount} PASS · ${failCount} FAIL`);
 if (failCount) {

@@ -280,6 +280,13 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 .up-status.up-st-idle { color: var(--text-dim); }
 .up-where { font-size: 12px; color: var(--text-dim); margin-bottom: 8px; }
 .up-where b { color: var(--text); }
+/* Nombre de la formación: parece un título hasta que lo tocas */
+.form-head { margin-bottom: 8px; }
+.form-nombre { display: flex; align-items: center; gap: 6px; padding: 3px 7px; border: 1px solid #ffffff1c; border-radius: 4px; background: #ffffff08; cursor: text; }
+.form-nombre:hover, .form-nombre:focus-within { border-color: var(--accent); }
+.form-nombre input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: 700 13px var(--font); }
+.form-nombre svg { width: 13px; height: 13px; flex: none; color: var(--text-dim); }
+.form-sub { font-size: 11px; color: var(--text-dim); margin-top: 3px; }
 .up-meter { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 11px; }
 .up-mlabel { color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; font-size: 10px; width: 44px; flex-shrink: 0; }
 .up-mbar { flex: 1; height: 7px; background: #0009; border-radius: 4px; overflow: hidden; }

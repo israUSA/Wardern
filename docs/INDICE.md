@@ -105,7 +105,7 @@ Si añades o renombras un documento, actualiza este índice.
 | Busco… | Documento | Sección |
 |---|---|---|
 | Qué se puede unir con qué | `FORMACIONES.md` | Dominios · Condiciones para formar |
-| Cómo se llama una formación | `FORMACIONES.md` | Nombres |
+| Cómo se llama una formación, grupos y flotas, nombre propio | `FORMACIONES.md` | Nombres |
 | Velocidad, tope, si suma ataque | `FORMACIONES.md` | Reglas mecánicas |
 | Desacoplar | `FORMACIONES.md` | Deshacer |
 

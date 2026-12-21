@@ -4,7 +4,7 @@ import { tick } from "./engine/sim.js";
 import { soundTick, unlockAudio, play } from "./ui/sound.js";
 import { SCENARIOS, newScenarioGame, scenarioOf, seguirTrasEscenario, zonaDelEscenario } from "./engine/scenario.js";
 import { orderMove, orderAppend, orderStop, neutralBlocker, orderReturnToBase, carrierBerths, orderPatrol, orderAttack, airRangeInfo, canOverfly, orderBoard } from "./engine/movement.js";
-import { mergeUnits, mergeBlocker, detachUnit, dissolveFormation, formationMembers, formationLead, formationName } from "./engine/formations.js";
+import { mergeUnits, mergeBlocker, detachUnit, dissolveFormation, formationMembers, formationLead, formationName, renombrarFormacion, pruneFormations } from "./engine/formations.js";
 import { startAnnex, startBuilding, startRecruit, startResearch, trade, disbandUnit } from "./engine/economy.js";
 import { launchMissile, strikeWeaponsFor } from "./engine/missiles.js";
 import { canShell, shellUnit, artilleryRange, shellDistanceTo } from "./engine/artillery.js";
@@ -218,6 +218,7 @@ const hooks = {
       return;
     }
     state = migrateSealift(s);
+    pruneFormations(state); // guardados sin numerar: sus grupos reciben número ya
     const offline = await catchUpOffline(state);
     window.__wardern = state; // hook de QA/pruebas automatizadas
     window.__wardernUI = { ui, renderer }; // hook de QA: vista y selecciones
@@ -246,6 +247,7 @@ const hooks = {
     try {
       const s = await Save.importGame(file);
       state = migrateSealift(s);
+      pruneFormations(state);
       const offline = await catchUpOffline(state);
       endShown = false;
       ui.mode = "game";
@@ -344,7 +346,14 @@ const hooks = {
     if (!fid) { UI.toast("No se pudo formar la unidad"); return; }
     ui.selStackIds = formationMembers(state, fid).map((x) => x.id);
     ui.selUnit = formationLead(state, fid)?.id || ui.selUnit;
-    UI.toast(`${formationName(state, fid)} formado`);
+    UI.toast(`Formación creada: ${formationName(state, fid)}`);
+    updateUI();
+  },
+
+  // Nombre propio de una formación. En blanco vuelve al automático.
+  onRename(fid, texto) {
+    if (!state || !renombrarFormacion(state, fid, texto)) return;
+    UI.toast(`Ahora se llama ${formationName(state, fid)}`);
     updateUI();
   },
 
@@ -1018,7 +1027,8 @@ function unitTooltip(hit) {
   const T = unitDef(u.type);
   const c = S.countries[u.owner];
   const n = hit.ids.length;
-  return `<b>${T?.name || u.type}${n > 1 ? ` ×${n}` : ""}</b>
+  const grupo = u.formation && u.owner === state.player ? formationName(state, u.formation) : null;
+  return `<b>${grupo ? UI.esc(grupo) : (T?.name || u.type) + (n > 1 ? ` ×${n}` : "")}</b>
     <div class="tt-country" style="color:${c?.color}">${c?.name || u.owner} · ${Math.round(u.hp)} HP</div>`;
 }
 
@@ -1182,7 +1192,10 @@ function bindInput() {
 
   window.addEventListener("keydown", (e) => {
     if (!state) return;
-    if (e.code === "KeyM" && !e.repeat && !e.ctrlKey && !e.metaKey && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) UI.switchSound();
+    // Escribiendo en un campo (el nombre de un grupo), las teclas son del texto:
+    // el espacio pausaba la partida en vez de separar palabras.
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if (e.code === "KeyM" && !e.repeat && !e.ctrlKey && !e.metaKey) UI.switchSound();
     if (e.code === "Space") {
       e.preventDefault();
       state.speed = state.speed ? 0 : 1;

@@ -22,7 +22,7 @@ import {
   cargaDef, cargaMision, cargaHuecos, misionesDe, unitArmas,
 } from "../engine/air-combat.js";
 import { AIR_WEAPONS } from "../data/air-combat-data.js";
-import { formationSummary, domainOf, mergeBlocker, MAX_MEMBERS } from "../engine/formations.js";
+import { formationSummary, domainOf, mergeBlocker, MAX_MEMBERS, MAX_NOMBRE } from "../engine/formations.js";
 import { airRangeKm, canOverfly } from "../engine/movement.js";
 import { buildingCost, canAfford } from "../engine/economy.js";
 import { drawUnitSymbol } from "../render/symbols.js";
@@ -34,6 +34,10 @@ let lastLogId = 0;
 let toastTimer = null;
 
 const $ = (id) => document.getElementById(id);
+
+// Texto libre del jugador (el nombre de un grupo) camino de un innerHTML. También
+// llega de una partida importada, que es un archivo de cualquiera.
+export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 // Reescribe el panel SOLO si su contenido cambió de verdad.
 //
@@ -70,6 +74,12 @@ function setPanelHTML(panel, key, html) {
   // encima del botón que acaba de pulsar. Antes la guarda frenaba también eso,
   // y el cambio no se veía hasta mover el ratón fuera del botón.
   if (panel.__key === key && panel.querySelector("button:hover")) {
+    redrawPendingIcons(panel);
+    return false;
+  }
+  // Y lo mismo si se está escribiendo dentro: rehacer el panel se llevaría el
+  // campo por delante a mitad de palabra.
+  if (panel.__key === key && panel.contains(document.activeElement) && document.activeElement.tagName === "INPUT") {
     redrawPendingIcons(panel);
     return false;
   }
@@ -1109,8 +1119,8 @@ export function updateUnitPanel(state, ui) {
 
   // Pertenece a una formación: se dice arriba del todo, porque cambia el sentido
   // de todo lo que viene debajo (las órdenes van a la columna entera).
-  const fNombre = u.formation && formationSummary(state, u.formation)?.name;
-  if (fNombre) html += `<div class="up-where">Encuadrada en: <b>${fNombre}</b></div>`;
+  const F = u.formation ? formationSummary(state, u.formation) : null;
+  if (F) html += formationHead(state, F, mine);
 
   const hpMax = maxHp(u.type);
   html += meter("HP", (hp / hpMax) * 100, `${Math.round(hp)} / ${hpMax}`, hpColor((hp / hpMax) * 100));
@@ -1191,10 +1201,9 @@ export function updateUnitPanel(state, ui) {
   // Formación: sustituye a la pila cuando la unidad pertenece a una. Enseña el
   // total sumado (que es lo que se pidió al seleccionar el carro) y cada miembro
   // con su botón de desacoplar, de uno en uno.
-  const F = u.formation ? formationSummary(state, u.formation) : null;
   if (F) {
     html += `<div class="up-stack">
-      <span class="up-mlabel">${F.name} (${F.n})</span>
+      <span class="up-mlabel">${esc(F.name)} (${F.n})</span>
       <div class="up-stats">
         <div><span>HP del conjunto</span><b>${Math.round(F.hp)} / ${F.hpMax}</b></div>
         <div title="Va al paso del miembro más lento: ese es el precio de mezclar armas"><span>Ritmo de la columna</span><b>${F.speed} ${unitDef(F.speedType)?.name ? `(${unitDef(F.speedType).name})` : ""}</b></div>
@@ -1256,6 +1265,22 @@ export function updateUnitPanel(state, ui) {
   panel.querySelectorAll("[data-roe]").forEach((b) =>
     b.addEventListener("click", () => hooks.onRoe(parseInt(b.dataset.unit, 10), b.dataset.roe))
   );
+  const campo = panel.querySelector("#form-nombre");
+  if (campo) {
+    const antes = campo.value;
+    campo.addEventListener("focus", () => campo.select());
+    campo.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") campo.value = antes;
+      if (e.key === "Enter" || e.key === "Escape") campo.blur();
+    });
+    campo.addEventListener("change", () => {
+      if (campo.value === antes) return;
+      // Que se rehaga aunque el HTML salga igual: al borrar un nombre automático
+      // el resultado es el mismo y el campo se quedaría vacío.
+      panel.__html = null;
+      hooks.onRename(campo.dataset.fid, campo.value);
+    });
+  }
   panel.querySelectorAll("[data-deck-board]").forEach((b) =>
     b.addEventListener("click", () =>
       hooks.onBoard(parseInt(b.dataset.deckBoard, 10), parseInt(b.dataset.deckCarrier, 10))
@@ -1458,6 +1483,30 @@ function airSection(state, u, mine) {
 
 // Cubierta de vuelo de un portaviones: plazas y ala embarcada. El buque mueve
 // su aviación con él, así que esta lista viaja con el grupo de combate.
+// Cabecera de la formación: su nombre —editable en las propias— y, si lleva
+// portaviones, de qué se compone. El automático se enseña debajo cuando hay uno
+// propio, para que "Los Halcones" no esconda que son la 1.ª Flota.
+function formationHead(state, F, mine) {
+  const linea = [];
+  if (F.propio) linea.push(esc(F.auto));
+  if (F.clase) {
+    const naves = F.members.filter((m) => isCarrier(m.type));
+    const escoltas = F.n - naves.length;
+    const alas = naves.reduce((s, m) => s + carrierLoad(state, m), 0);
+    linea.push(`${naves.length} portaviones`);
+    if (escoltas) linea.push(`${escoltas} ${escoltas === 1 ? "escolta" : "escoltas"}`);
+    linea.push(`${alas} aeronaves`);
+  }
+  const sub = linea.length ? `<div class="form-sub">${linea.join(" · ")}</div>` : "";
+  if (!mine) return `<div class="up-where">Encuadrada en: <b>${esc(F.name)}</b>${sub}</div>`;
+  return `<div class="form-head">
+    <label class="form-nombre" title="Cambia el nombre de la formación. En blanco vuelve al automático">
+      <input id="form-nombre" data-fid="${F.id}" type="text" maxlength="${MAX_NOMBRE}" value="${esc(F.name)}"
+        placeholder="${esc(F.auto)}" aria-label="Nombre de la formación" autocomplete="off" spellcheck="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg>
+    </label>${sub}</div>`;
+}
+
 // El grupo de ataque visto desde el buque: qué lleva encima, qué viene de camino
 // y qué puede mandar a llamar. La cubierta se mide en AERONAVES, que es la cifra
 // que cualquiera conoce de un portaviones ("el Nimitz lleva unos 50"), no en
