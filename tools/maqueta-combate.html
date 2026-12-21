@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maqueta: sala de combate e historial de bajas</title>
+<link rel="stylesheet" href="../css/style.css">
+<style>
+  /* Maqueta, no es el juego: los números son de mentira y el mapa es un dibujo. */
+  #mar { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--sea); }
+  .panel { position: absolute; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; }
+  #sucesos { right: 12px; top: 58px; width: 320px; height: 258px; display: flex; flex-direction: column; overflow: hidden; }
+  #ficha { right: 12px; top: 330px; width: 320px; max-height: calc(100% - 344px); overflow-y: auto; padding: 12px 14px; transition: border-color .4s; }
+  #ficha.combate { border-color: var(--danger); }
+  #mandos { left: 16px; bottom: 16px; padding: 12px; width: 300px; }
+  #mandos p { font-size: 12px; line-height: 1.5; color: var(--text-dim); margin-bottom: 10px; }
+  #mandos .btn { width: 100%; margin-top: 6px; padding: 9px; }
+
+  /* Sucesos | Bajas: dos vistas del mismo panel de siempre */
+  .cambia { display: flex; border-bottom: 1px solid var(--panel-border); flex-shrink: 0; }
+  .cambia button { flex: 1; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-dim); padding: 9px 0 7px; font: 600 12px var(--font); cursor: pointer; }
+  .cambia button:hover, .cambia button.on { color: var(--text); }
+  .cambia button.on { border-bottom-color: var(--accent); }
+  .cambia b { color: var(--accent); font-weight: 700; }
+  .lista { overflow-y: auto; padding: 8px 12px; flex: 1; }
+  .suceso { font-size: 12px; line-height: 1.45; padding: 5px 0; border-bottom: 1px solid #ffffff0d; }
+  .suceso span { color: var(--text-dim); font-size: 10px; margin-right: 6px; }
+  .marcador { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
+  .marcador div { font-size: 11px; color: var(--text-dim); }
+  .marcador b { display: block; font-size: 21px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .filtros { display: flex; gap: 12px; margin: 2px 0 4px; }
+  .filtros button { background: none; border: 0; color: var(--text-dim); font: 11px var(--font); padding: 3px 0; cursor: pointer; }
+  .filtros button.on { color: var(--accent); font-weight: 700; }
+  .baja { display: grid; grid-template-columns: 34px 14px 34px 1fr; align-items: center; gap: 4px; padding: 6px 0; border-top: 1px solid #ffffff0d; }
+  .baja img { width: 34px; height: 34px; object-fit: contain; }
+  .baja img.caido { opacity: .5; filter: grayscale(1); }
+  .baja i { font-style: normal; text-align: center; color: var(--text-dim); }
+  .baja .q { padding-left: 6px; font-size: 12px; line-height: 1.35; min-width: 0; }
+  .baja .q small { display: block; color: var(--text-dim); font-size: 10.5px; }
+  .mia { color: var(--ok); } .suya { color: var(--danger); }
+
+  /* Sala de combate: ocupa el sitio de la ficha */
+  .sc-t { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .sc-t strong { font-size: 15px; }
+  .sc-t span { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); }
+  #radar { display: block; width: 100%; aspect-ratio: 1; border-radius: 6px; background: #0b0d0e; }
+  .cuenta { display: grid; grid-template-columns: repeat(3, 1fr); margin: 8px 0; text-align: center; }
+  .cuenta div { font-size: 10.5px; color: var(--text-dim); }
+  .cuenta b { display: block; font-size: 20px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .barco { display: grid; grid-template-columns: 34px 1fr; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid #ffffff0d; font-size: 12px; }
+  .barco img { width: 34px; height: 34px; object-fit: contain; }
+  .barco .vida { height: 4px; background: #ffffff14; border-radius: 2px; overflow: hidden; margin-top: 4px; }
+  .barco .vida i { display: block; height: 100%; background: var(--ok); transition: width .3s; }
+  .barco em { font-style: normal; font-size: 11px; color: var(--danger); float: right; }
+  .barco.tocado { animation: golpe .45s; }
+  @keyframes golpe { 0% { background: #e0554566; } 100% { background: transparent; } }
+  .sala { position: relative; width: 238px; margin: 0 auto; }
+  #voz { position: absolute; left: 8px; right: 8px; bottom: 8px; text-align: center; font-size: 13px; font-weight: 700; line-height: 1.3; text-shadow: 0 1px 4px #000, 0 0 10px #000; transition: opacity .25s; pointer-events: none; }
+  .escudo { display: flex; align-items: center; gap: 3px; margin: 9px 0 2px; font-size: 11px; color: var(--text-dim); }
+  .escudo span { margin-right: 5px; }
+  .escudo i { flex: 1; height: 9px; border-radius: 2px; background: #8fd6ff; transition: background .2s; }
+  .escudo i.no { background: #ffffff14; }
+  .escudo.cero span { color: var(--accent); font-weight: 700; }
+  .fila { display: flex; gap: 6px; }
+  .fila .barco { flex: 1; align-self: flex-start; display: block; text-align: center; border-top: 0; padding: 4px 2px; border-radius: 5px; min-width: 0; font-size: 11px; }
+  .fila .barco img { width: 46px; height: 34px; }
+  .fila .barco em { float: none; display: block; font-size: 10px; line-height: 1.2; min-height: 13px; margin-top: 3px; }
+  #ola { width: 100%; margin: 8px 0 2px; animation: late .8s ease-in-out infinite alternate; }
+  @keyframes late { to { box-shadow: 0 0 0 4px #d9a44155; } }
+  .apunta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0; }
+  .apunta button { background: #ffffff0a; border: 1px solid transparent; border-radius: 6px; color: var(--text-dim); font: 12px/1.35 var(--font); padding: 7px 9px; text-align: left; cursor: pointer; }
+  .apunta button b { display: block; color: var(--text); }
+  .apunta button:hover { background: #ffffff14; }
+  .apunta button.on { border-color: var(--accent); background: #d9a4411c; }
+  .prev { font-size: 12.5px; line-height: 1.5; margin-bottom: 8px; }
+  .hitos { color: var(--accent); font-size: 11px; margin-left: 5px; }
+  .remate { font-size: 12.5px; line-height: 1.5; margin: 4px 0 8px; }
+  @media (prefers-reduced-motion: reduce) { .barco.tocado, #ola { animation: none; } }
+</style></head>
+<body>
+<canvas id="mar"></canvas>
+<div class="panel" id="sucesos"></div>
+<div class="panel" id="ficha"></div>
+<div class="panel" id="mandos">
+  <p><b style="color:var(--text)">Maqueta.</b> Mira la ficha de la derecha: elige a quién disparas y lanza. Cuando su escudo se vacíe, tienes 12 segundos para rematar.</p>
+  <button class="btn danger" id="b1">Te disparan 16 misiles</button>
+  <button class="btn primary" id="b2">Disparas tú 12 misiles</button>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const S = (id) => `../assets/sprites/v-${id}.svg`;
+const imgs = {};
+const img = (id) => imgs[id] || (imgs[id] = Object.assign(new Image(), { src: S(id) }));
+
+// x, y: sitio en el radar, de -1 a 1
+const nueva = () => ({
+  mia: [
+    { n: "USS Nimitz", t: "occ-2-portaviones", hp: 459, max: 459, x: 0, y: 0, cv: true },
+    { n: "USS Laboon", t: "occ-2-destructor", hitos: 2, hp: 224, max: 224, x: -.42, y: -.2 },
+    { n: "USS Cole", t: "occ-2-destructor", hp: 224, max: 224, x: .42, y: -.12 },
+    { n: "USS Mason", t: "occ-2-destructor", hp: 224, max: 224, x: .06, y: .42 },
+  ],
+  suya: [
+    { n: "Admiral Kuznetsov", t: "ori-2-portaviones", hp: 450, max: 450, x: 0, y: 0, cv: true },
+    { n: "Severomorsk", t: "ori-2-destructor", hp: 105, max: 220, x: -.4, y: -.22 },
+    { n: "Admiral Levchenko", t: "ori-2-destructor", hp: 220, max: 220, x: .4, y: .24 },
+  ],
+});
+let flotas = nueva();
+const AVERIAS = ["Radar roto", "Incendio a bordo", "Motor tocado", "Sin lanzador"];
+
+// ---- Historial de bajas, en el panel de sucesos ----
+const bajas = [
+  { mia: 1, k: "occ-2-caza", kn: "F/A-18E", v: "ori-2-caza", vn: "Su-27", arma: "AIM-120 AMRAAM", d: "Mar Caribe", f: "3 ene", c: "aire" },
+  { mia: 0, k: "ori-2-destructor", kn: "Severomorsk", v: "occ-2-fragata", vn: "USS Perry", arma: "4 × Kh-35", d: "Mar Caribe", f: "3 ene", c: "mar" },
+  { mia: 1, k: "occ-2-mbt", kn: "M1A1 Abrams", v: "ori-2-mbt", vn: "T-72", arma: "Cañón de 120 mm", d: "Pinar del Río", f: "2 ene", c: "tierra" },
+];
+const sucesos = [["3 ene", "Tu radar detecta una flota enemiga a 390 km al sureste"], ["3 ene", "El grupo del Nimitz llega al Mar Caribe"], ["1 ene", "Estados Unidos declara la guerra a Cuba"]];
+let vista = "sucesos", filtro = "todo";
+function pintaSucesos() {
+  const m = bajas.filter((b) => b.mia).length;
+  let h = `<div class="cambia"><button data-v="sucesos" class="${vista === "sucesos" ? "on" : ""}">Sucesos</button><button data-v="bajas" class="${vista === "bajas" ? "on" : ""}">Bajas <b>${m}–${bajas.length - m}</b></button></div><div class="lista">`;
+  if (vista === "sucesos") h += sucesos.map(([f, t]) => `<div class="suceso"><span>${f}</span>${t}</div>`).join("");
+  else {
+    h += `<div class="marcador"><div><b class="mia">${m}</b>le has hecho al rival</div><div><b class="suya">${bajas.length - m}</b>has perdido tú</div></div>
+      <div class="filtros">${["todo", "tierra", "mar", "aire"].map((c) => `<button data-c="${c}" class="${filtro === c ? "on" : ""}">${c[0].toUpperCase() + c.slice(1)}</button>`).join("")}</div>`;
+    h += bajas.filter((b) => filtro === "todo" || b.c === filtro).map((b) => `<div class="baja">
+      <img src="${S(b.k)}" alt=""><i>›</i><img class="caido" src="${S(b.v)}" alt="">
+      <div class="q"><span class="${b.mia ? "mia" : "suya"}">${b.kn}</span> ${b.c === "mar" ? "hundió a" : b.c === "aire" ? "derribó a" : "destruyó a"} ${b.vn}<small>${b.arma} · ${b.d} · ${b.f}</small></div></div>`).join("")
+      || `<div class="garrison-note">Ninguna baja de este tipo.</div>`;
+  }
+  $("sucesos").innerHTML = h + `</div>`;
+  $("sucesos").querySelectorAll("[data-v]").forEach((b) => b.onclick = () => { vista = b.dataset.v; pintaSucesos(); });
+  $("sucesos").querySelectorAll("[data-c]").forEach((b) => b.onclick = () => { filtro = b.dataset.c; pintaSucesos(); });
+}
+
+// ---- Ficha de siempre, y sala de combate en su sitio ----
+const lista = (f) => f.map((b, i) => `<div class="barco" data-b="${i}"><img src="${S(b.t)}" alt=""><div>${b.n.replace("Admiral ", "Adm. ").replace(" ", "&nbsp;")}${b.hitos ? `<span class="hitos" title="Barcos y aviones que ha derrotado">★${b.hitos}</span>` : ""}<em></em><div class="vida"><i></i></div></div></div>`).join("");
+function ponVida(f) {
+  f.forEach((b, i) => {
+    const el = $("ficha").querySelector(`[data-b="${i}"]`);
+    if (!el) return;
+    const p = Math.max(0, b.hp / b.max) * 100, v = el.querySelector(".vida i");
+    v.style.width = p + "%";
+    v.style.background = p > 60 ? "var(--ok)" : p > 30 ? "var(--accent)" : "var(--danger)";
+    el.querySelector("em").textContent = b.hp <= 0 ? "Hundido" : b.averia || "";
+    el.style.opacity = b.hp <= 0 ? .45 : 1;
+  });
+}
+let apunta = "cv", previsto = 0;
+const PLANES = {
+  cv: { t: "Al portaviones", s: "Lo tapan sus escoltas", pct: .3 },
+  esc: { t: "A las escoltas", s: "Rompe su escudo", pct: 0 },
+};
+function prevision() {
+  const esc = flotas.suya.filter((b) => !b.cv && b.hp > 0).length, paran = Math.min(12, Math.round(esc * 3 * .5 + 12 * .25));
+  previsto = 12 - paran;
+  const alCv = Math.round(previsto * (esc ? .3 : 1));
+  return `Su escudo parará unos <b>${paran} de 12</b>. ` + (apunta === "cv"
+    ? `De los que pasen, unos <b>${alCv}</b> darán en el portaviones: ${alCv * 35 > 225 ? "cubierta dañada casi segura." : "no basta para dejarlo sin cubierta."}`
+    : `Los <b>${previsto}</b> que pasen irán a sus destructores. Con ${esc > 1 ? "uno" : "el último"} menos, el siguiente ataque entra mejor.`);
+}
+function pintaFicha() {
+  $("ficha").className = "panel";
+  $("ficha").innerHTML = `<div class="up-head"><img src="${S("occ-2-portaviones")}" width="64" height="64" alt=""><div><div class="up-name">1.er Grupo de portaviones</div><div class="up-sub">Estados Unidos · Mar Caribe</div></div></div>
+    <div class="pp-section"><h4>¿A quién disparas?</h4>
+    <div class="apunta">${Object.entries(PLANES).map(([k, v]) => `<button data-a="${k}" class="${apunta === k ? "on" : ""}"><b>${v.t}</b>${v.s}</button>`).join("")}</div>
+    <div class="prev">${prevision()}</div>
+    <button class="btn primary btn-salva" id="b3">🚀 Salva conjunta · 12 misiles</button></div>
+    <div class="pp-section"><h4>Barcos del grupo</h4>${lista(flotas.mia)}</div>`;
+  $("b3").onclick = () => empezar(false);
+  $("ficha").querySelectorAll("[data-a]").forEach((b) => b.onclick = () => { apunta = b.dataset.a; pintaFicha(); });
+  ponVida(flotas.mia);
+}
+
+let A = null; // ataque en curso
+function empezar(contraMi) {
+  if (A) return;
+  if ((contraMi ? flotas.mia : flotas.suya).every((b) => b.hp <= 0) || flotas.mia[0].hp <= 0) { flotas = nueva(); }
+  const f = contraMi ? flotas.mia : flotas.suya, N = contraMi ? 16 : 12, rumbo = contraMi ? .75 : 3.6;
+  const vivos = f.filter((b) => b.hp > 0), esc = vivos.filter((b) => !b.cv);
+  A = { contraMi, f, N: 0, t: 0, der: 0, imp: 0, chispas: [], misiles: [], sam: esc.length * 3, quedaSam: esc.length * 3, rumbo };
+  oleada(N, 0, 6, 6);
+  $("ficha").className = "panel combate";
+  $("ficha").innerHTML = `<div class="sc-t"><strong>${contraMi ? "Misiles hacia tu flota" : "Tu salva va hacia ellos"}</strong><span id="reloj"></span></div>
+    <div class="sala"><canvas id="radar" width="584" height="584"></canvas><div id="voz" aria-live="polite"></div></div>
+    <div class="escudo" id="escudo"><span>${contraMi ? "Tu escudo" : "Su escudo"}</span>${"<i></i>".repeat(A.quedaSam)}</div>
+    <div class="cuenta"><div><b id="c1">${N}</b>en el aire</div><div><b id="c2">0</b>derribados</div><div><b id="c3">0</b>impactos</div></div>
+    <div id="remate"></div><div class="fila">${lista(f)}</div>`;
+  vozHasta = 0; di(contraMi ? "¡Misiles! Vienen del sureste" : "Misiles fuera", 1);
+  ponVida(f);
+  $("ficha").scrollTop = 0;
+  sucesos.unshift(["3 ene", contraMi ? "⚠ 16 misiles contra tu flota, desde el sureste" : "Tu grupo lanza una salva conjunta de 12 misiles"]);
+  pintaSucesos();
+}
+
+// Una tanda de misiles: sale en `sale`, y llega repartida entre `vuelo` y `vuelo + ancho`
+function oleada(N, sale, vuelo, ancho) {
+  const vivos = A.f.filter((b) => b.hp > 0), esc = vivos.filter((b) => !b.cv), cv = vivos.find((b) => b.cv);
+  const uno = () => esc[Math.floor(Math.random() * esc.length)];
+  A.N += N;
+  for (let i = 0; i < N; i++) {
+    let destino = cv || uno(), tapa = false;
+    if (esc.length && !A.contraMi && apunta === "esc") destino = uno();
+    else if (esc.length && destino.cv && Math.random() < .7) { destino = uno(); tapa = true; }
+    const m = { a: A.rumbo + (Math.random() - .5) * 1.5, sale, llega: sale + vuelo + ancho * (i + Math.random() * .6) / N, destino, tapa, fin: "da" };
+    if (A.sam > 0 && esc.length) {
+      A.sam--; m.de = uno();
+      if (Math.random() < .5) { m.fin = "sam"; m.muere = .4 + Math.random() * .3; } else m.falla = .4 + Math.random() * .3;
+    }
+    if (m.fin === "da" && Math.random() < .4) { m.fin = "canon"; m.muere = .9; }
+    A.misiles.push(m);
+  }
+}
+let vozHasta = 0, vozPeso = 0;
+function di(txt, peso = 1, color = "#fff") { // una frase cada vez; la importante pisa a la menor
+  if (!A || (A.t < vozHasta && peso < vozPeso)) return;
+  const v = $("voz"); if (!v) return;
+  v.textContent = txt; v.style.color = color; v.style.opacity = 1; vozHasta = A.t + 1.5; vozPeso = peso;
+}
+
+function punto(m, p) { // del borde al barco
+  const R = 1.02, x0 = Math.cos(m.a) * R, y0 = Math.sin(m.a) * R;
+  return [x0 + (m.destino.x - x0) * p, y0 + (m.destino.y - y0) * p];
+}
+function golpe(m) {
+  const b = m.destino, i = A.f.indexOf(b), rota = b.cv && b.hp / b.max < .5;
+  if (b.hp <= 0) return;
+  b.hp -= 35;
+  const mal = A.contraMi ? "#ff8a78" : "#ffd27a";
+  if (m.tapa && b.hp > 0) di(`${b.n} se cruza y salva al portaviones`, 2, A.contraMi ? "#a8e6b4" : "#fff");
+  if (b.hp > 0) {
+    if (b.cv && b.hp / b.max < .5) { b.averia = "Cubierta dañada"; di("¡Cubierta dañada! Se quedan sin aviones".replace("Se quedan", A.contraMi ? "Te quedas" : "Se quedan"), 4, mal); }
+    else if (!rota && !b.averia && Math.random() < .55) { b.averia = AVERIAS[Math.floor(Math.random() * AVERIAS.length)]; di(`${b.n}: ${b.averia.toLowerCase()}`, 3, mal); }
+  } else {
+    const yo = A.contraMi;
+    b.averia = ""; di(`¡${b.n} se hunde!`, 5, mal);
+    if (!yo) flotas.mia[m.avion ? 0 : 1].hitos = (flotas.mia[m.avion ? 0 : 1].hitos || 0) + 1;
+    bajas.unshift({ mia: yo ? 0 : 1, k: yo ? "ori-2-destructor" : m.avion ? "occ-2-caza" : "occ-2-destructor", kn: yo ? "Adm. Levchenko" : m.avion ? "F/A-18E" : "USS Laboon", v: b.t, vn: b.n, arma: yo ? "Kh-35" : "Harpoon", d: "Mar Caribe", f: "3 ene", c: "mar" });
+    pintaSucesos();
+  }
+  ponVida(A.f);
+  const el = $("ficha").querySelector(`[data-b="${i}"]`);
+  el.classList.remove("tocado"); void el.offsetWidth; el.classList.add("tocado");
+}
+
+function dibuja() {
+  const c = $("radar"), g = c.getContext("2d"), W = c.width, H = W / 2, E = H * .94;
+  const X = (x) => H + x * E, Y = (y) => H + y * E;
+  g.clearRect(0, 0, W, W);
+  g.strokeStyle = "#ffffff14"; g.lineWidth = 2;
+  for (const r of [.33, .66, 1]) { g.beginPath(); g.arc(H, H, r * E, 0, 7); g.stroke(); }
+  g.beginPath(); g.moveTo(H, 0); g.lineTo(H, W); g.moveTo(0, H); g.lineTo(W, H); g.stroke();
+  // Barrido
+  const b = A.t * 1.6, s = g.createConicGradient(b, H, H);
+  s.addColorStop(0, "#5fae6f00"); s.addColorStop(.86, "#5fae6f00"); s.addColorStop(1, "#5fae6f3a");
+  g.fillStyle = s; g.beginPath(); g.arc(H, H, E, 0, 7); g.fill();
+  // Barcos
+  for (const n of A.f) {
+    const z = n.cv ? 190 : 138;
+    g.globalAlpha = n.hp <= 0 ? .25 : 1;
+    const im = img(n.t); if (im.complete) g.drawImage(im, X(n.x) - z / 2, Y(n.y) - z / 2, z, z);
+    g.globalAlpha = 1;
+    if (n.averia && n.hp > 0) for (let k = 0; k < 3; k++) { // humo
+      const q = (A.t * .5 + k / 3) % 1;
+      g.fillStyle = `rgba(150,150,150,${.35 * (1 - q)})`; g.beginPath(); g.arc(X(n.x) + q * 16, Y(n.y) - 8 - q * 50, 5 + q * 13, 0, 7); g.fill();
+    }
+  }
+  // Misiles y antiaéreos
+  const color = A.contraMi ? "#ff6a57" : "#ffc85c";
+  for (const m of A.misiles) {
+    const p = Math.min(1, Math.max(0, (A.t - m.sale) / (m.llega - m.sale)));
+    if (!m.hecho) {
+      const [x, y] = punto(m, p), [x1, y1] = punto(m, Math.max(0, p - .1));
+      g.strokeStyle = color; g.lineWidth = 6; g.lineCap = "round";
+      g.beginPath(); g.moveTo(X(x1), Y(y1)); g.lineTo(X(x), Y(y)); g.stroke();
+      if (m.fin === "canon" && p > .82) { g.strokeStyle = "#fff2b0"; g.lineWidth = 2; g.setLineDash([6, 8]); g.beginPath(); g.moveTo(X(m.destino.x), Y(m.destino.y)); g.lineTo(X(x), Y(y)); g.stroke(); g.setLineDash([]); }
+    }
+    const cita = m.fin === "sam" ? m.muere : m.falla, q = (p - (cita - .22)) / .22;
+    if (m.de && q > 0 && q < 1) { // sale a buscarlo
+      const [x, y] = punto(m, cita), l = (k) => [m.de.x + (x - m.de.x) * k, m.de.y + (y - m.de.y) * k], [ax, ay] = l(q), [bx, by] = l(Math.max(0, q - .25));
+      if (!m.gasto) { m.gasto = true; A.quedaSam--; if (A.quedaSam === 0) di(A.contraMi ? "¡Escudo vacío! Solo quedan los cañones" : "¡Su escudo está vacío!", 4, "#ffd27a"); }
+      g.strokeStyle = "#8fd6ff"; g.lineWidth = 4; g.beginPath(); g.moveTo(X(bx), Y(by)); g.lineTo(X(ax), Y(ay)); g.stroke();
+    }
+    if (!m.hecho && (m.muere ? p >= m.muere : p >= 1)) {
+      m.hecho = true;
+      const [x, y] = punto(m, p);
+      A.chispas.push({ x, y, t: A.t, da: m.fin === "da" });
+      if (m.fin === "da") { A.imp++; golpe(m); } else A.der++;
+    }
+  }
+  for (const k of A.chispas) {
+    const e = (A.t - k.t) / (k.da ? .8 : .45);
+    if (e > 1) continue;
+    g.strokeStyle = k.da ? `rgba(255,150,60,${1 - e})` : `rgba(143,214,255,${1 - e})`; g.lineWidth = k.da ? 8 * (1 - e) + 1 : 3;
+    g.beginPath(); g.arc(X(k.x), Y(k.y), (k.da ? 46 : 20) * Math.sqrt(e) + 2, 0, 7); g.stroke();
+    if (k.da) { g.fillStyle = `rgba(255,215,130,${(1 - e) * .8})`; g.beginPath(); g.arc(X(k.x), Y(k.y), 18 * (1 - e), 0, 7); g.fill(); }
+  }
+  const quedan = A.misiles.filter((m) => !m.hecho).length, prox = Math.max(0, Math.min(...A.misiles.filter((m) => !m.hecho).map((m) => m.llega), A.t + 99) - A.t);
+  const bar = $("escudo").querySelectorAll("i"); bar.forEach((x, i) => x.classList.toggle("no", i >= A.quedaSam)); $("escudo").classList.toggle("cero", A.quedaSam <= 0);
+  if (A.t > vozHasta && $("voz")) $("voz").style.opacity = 0;
+  $("reloj").textContent = quedan && prox > 0 ? `0:${String(Math.ceil(prox)).padStart(2, "0")}` : quedan ? "Impacto" : "";
+  $("c1").textContent = quedan; $("c2").textContent = A.der; $("c3").textContent = A.imp;
+}
+
+let mar;
+function pintaMar() { // el mapa, de mentira
+  const c = $("mar"), g = c.getContext("2d"); c.width = innerWidth; c.height = innerHeight;
+  g.fillStyle = "#b5503c"; g.strokeStyle = "#0006"; g.lineWidth = 1.5;
+  for (const P of [[[0, 0], [.62, 0], [.5, .1], [.36, .13], [.3, .22], [.14, .2], [0, .3]], [[.2, .62], [.34, .58], [.5, .66], [.6, .75], [.46, .73], [.32, .66]]]) {
+    g.beginPath(); P.forEach(([x, y], i) => g[i ? "lineTo" : "moveTo"](x * c.width, y * c.height)); g.closePath(); g.fill(); g.stroke(); g.fillStyle = "#5f8f4e";
+  }
+  mar = { a: [c.width * .3, c.height * .42], b: [c.width * .56, c.height * .56] };
+  for (const [k, id] of [["a", "occ-2-portaviones"], ["b", "ori-2-portaviones"]]) if (img(id).complete) g.drawImage(img(id), mar[k][0] - 42, mar[k][1] - 42, 84, 84);
+  if (A) {
+    const p = Math.min(1, A.t / 9), [d, h] = A.contraMi ? [mar.b, mar.a] : [mar.a, mar.b];
+    g.strokeStyle = A.contraMi ? "#ff6a57" : "#ffc85c"; g.lineWidth = 2.5; g.setLineDash([9, 6]);
+    if (p < 1) { g.beginPath(); g.moveTo(...d); g.lineTo(d[0] + (h[0] - d[0]) * p, d[1] + (h[1] - d[1]) * p); g.stroke(); }
+    g.setLineDash([]);
+  }
+}
+
+let antes = performance.now();
+function paso(ahora) {
+  const dt = Math.min(.1, (ahora - antes) / 1000); antes = ahora;
+  if (A) {
+    A.t += dt; dibuja();
+    if (!A.contraMi && !A.ola && A.quedaSam <= 0 && A.f.some((b) => b.hp > 0)) {
+      A.ola = { hasta: A.t + 12 };
+      $("remate").innerHTML = `<button class="btn primary" id="ola"></button>`;
+      $("ola").onclick = () => {
+        A.ola.usada = true; $("remate").innerHTML = ""; A.remate = 0;
+        const n = A.misiles.length; A.rumbo += 2.1; oleada(8, A.t, 5, 2.5);
+        A.misiles.slice(n).forEach((m) => { m.avion = true; }); previsto += 6;
+        di("Los F/A-18 atacan por el otro lado", 6, "#ffd27a");
+      };
+    }
+    if (A.ola && !A.ola.usada) {
+      const q = Math.ceil(A.ola.hasta - A.t);
+      if (q > 0) $("ola").textContent = `✈ Rematar con los F/A-18 · ${q} s`;
+      else { A.ola.usada = true; $("remate").innerHTML = ""; }
+    }
+    if (!A.remate && A.misiles.every((m) => m.hecho) && (!A.ola || A.ola.usada)) {
+      A.remate = A.t;
+      const h = A.f.filter((b) => b.hp <= 0).map((b) => b.n);
+      $("remate").innerHTML = `<div class="remate">${A.contraMi ? `Has parado <b>${A.der} de ${A.N}</b>. ` : `Esperabas ${previsto} impactos y han dado <b>${A.imp}</b>. `}${
+        h.length ? `Hundido: <b>${h.join(", ")}</b>.` : A.contraMi ? "No has perdido ningún barco." : "No se ha hundido ninguno."}</div>`;
+      $("ficha").scrollTop = 0;
+    }
+    if (A.remate && A.t - A.remate > 7) { A = null; pintaFicha(); }
+  }
+  pintaMar();
+  requestAnimationFrame(paso);
+}
+window.__m = () => A;
+["occ-2-portaviones", "ori-2-portaviones", "occ-2-destructor", "ori-2-destructor"].forEach(img);
+$("b1").onclick = () => empezar(true);
+$("b2").onclick = () => empezar(false);
+pintaSucesos(); pintaFicha(); requestAnimationFrame(paso);
+</script>
+</body></html>
