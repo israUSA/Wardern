@@ -7,7 +7,7 @@ import { MAP } from "../js/data/map-data.js";
 export const R = {
   radar: 215, oye: 335, vista: 85, aparte: 175, aparteUno: 120, identifica: 205, alcance: 340,
   salva: 8, porDestructor: 1.5, recarga: 8, sinSum: 2.5, vuelo: 130, danio: 30, // los misiles no se acaban: se recargan
-  antiaereos: 2, sam: .4, samRadar: .68, ventana: 6, canon: .25, canonCebo: .25, dosLados: .2,
+  antiaereos: 2, sam: .4, samRadar: .68, ventana: 6, canon: .25, canonCebo: .25, dosLados: .2, junta: 3, combinado: .35,
   torpedos: 3, torpedoPk: .6, torpedoDanio: 32, emboscada: 2, quieto: 5, tiroSub: 55, recTorpedo: 9,
   oyeSub: 78, oyeSubQuieto: 26, crece: 9, caduca: 90, busca: 40, fin: 100, satelite: 4, extraPinza: 2, finge: 7, fingeRadar: false, rastro: 25, persigue: 170, cerca: 180, timon: .5, firme: 7, tramo: 170, terco: 1,
   sumi: 170, canonSumi: .15, sumiTorpedo: 1.5, crecesumi: 1.5, destructor: 100, aa: 8, aDestructor: .35, aDestructorApunta: .8, torpedoDestructor: .35, junto: 95, vuelveCon: .2, repone: .7,
@@ -122,6 +122,8 @@ function mueve(u, v, dt, m = 16, giro = R.giro) {
 
 // Los misiles salen de los destructores: cada uno que se hunde son menos en la siguiente andanada
 export const andanada = (L) => Math.round(R.salva - R.porDestructor * L.naves.filter((n) => n.hp <= 0 && !n.fuera).length);
+// Con los F/A-18 en camino por orden tuya, la flota guarda sus misiles para que todo llegue a la vez
+export const guarda = (L, c) => { const g = L.golpe; return !!(c && g?.va && g.mano && g.id === c.id && (D(g, c) - 125) / R.vel.golpe + 1.7 > 1.2 + D(L, c) / R.vuelo); };
 export function dispara(st, i, id) {
   const L = st.L[i], c = L.con[id], o = st.L[1 - i];
   if (!c || L.recarga > 0 || D(L, c) > R.alcance || L.cv.hp <= 0) return false;
@@ -139,11 +141,11 @@ export function mandaAvion(st, i, x, y) {
   const a = st.L[i].avion; if (a.vuelo || a.rec > 0 || st.L[i].cv.hp < 225) return false;
   a.vuelo = { x: st.L[i].x, y: st.L[i].y, dest: { x, y }, t: 9 }; return true;
 }
-export function mandaGolpe(st, i, id) { // los F/A-18: llegan más lejos y no delatan al portaviones
+export function mandaGolpe(st, i, id, mano = false) { // los F/A-18: llegan más lejos y no delatan al portaviones
   const L = st.L[i], c = L.con[id];
   if (!c || L.golpe || L.recF > 0 || L.cv.hp < 225 || D(L, c) > R.golpeLejos) return false;
   if (!st.L[1 - i].con.grupo) st.L[1 - i].con.grupo = { id: "grupo", x: L.x, y: L.y, r: R.rastro, t: st.t, vivo: false, tipo: "?" }; // siguen a los aviones hasta casa
-  L.golpe = { x: L.x, y: L.y, id, ax: c.x, ay: c.y, va: true, n: R.golpeMisiles, rumbo: hacia(L, c) }; di(st, i, "despegan", "", L.x, L.y); return true;
+  L.golpe = { x: L.x, y: L.y, id, ax: c.x, ay: c.y, va: true, mano, n: R.golpeMisiles, rumbo: hacia(L, c) }; di(st, i, "despegan", "", L.x, L.y); return true;
 }
 function aviones(st, L, dt) {
   const g = L.golpe, o = st.L[1 - L.i]; if (!g) return;
@@ -154,7 +156,7 @@ function aviones(st, L, dt) {
   if (!g.va) { if (D(g, L) < 40) { L.golpe = null; L.recF = L.recFT = R.recGolpe * (L.sum ? 1 : R.sinSum); } return; }
   if (D(g, m) > 125) return;
   if (!o.golpe && !(o.recF > 0) && o.cv.hp >= 225 && D(o, g) < 260) { g.n -= R.guardia; o.hechos.guardia += R.guardia; di(st, o.i, "guardia", "", g.x, g.y); }
-  const s = { i: L.i, id: g.id, aire: true, x0: g.x, y0: g.y, ax: g.ax, ay: g.ay, t: st.t, n: g.n, misiles: [], agua: 0, sam: 0, canon: 0, da: 0, a: null, hecha: false };
+  const s = { i: L.i, id: g.id, aire: true, mano: g.mano, x0: g.x, y0: g.y, ax: g.ax, ay: g.ay, t: st.t, n: g.n, misiles: [], agua: 0, sam: 0, canon: 0, da: 0, a: null, hecha: false };
   for (let k = 0; k < g.n; k++) s.misiles.push({ k, ox: g.x, oy: g.y, sale: st.t + k * .07, llega: st.t + 1.7 + k * .11, r: null });
   st.salvas.push(s); g.va = false; di(st, L.i, "sueltan", "", g.x, g.y);
 }
@@ -239,9 +241,14 @@ function submarino(st, i, s, dt) {
   }
 }
 
+const llega = (s) => s.misiles[0]?.llega ?? -99;
 function vuelan(st) {
   for (const s of st.salvas) {
     if (s.hecha) continue;
+    if (!s.combi) { // misiles de los barcos y de los aviones a la vez: la defensa no da abasto
+      const j = st.salvas.find((o) => o !== s && o.i === s.i && o.id === s.id && !o.aire !== !s.aire && (o.mano || s.mano) && s.misiles.length && o.misiles.length && Math.abs(llega(o) - llega(s)) < R.junta);
+      if (j) { if (!j.combi) di(st, s.i, "combinado", "", s.ax, s.ay); s.combi = j.combi = true; }
+    }
     const L = st.L[s.i], o = st.L[1 - s.i], c = L.con[s.id];
     if (c?.vivo) { s.ax = c.x; s.ay = c.y; } // si pierdes el contacto, van a donde estaba
     for (const m of s.misiles) {
@@ -251,7 +258,7 @@ function vuelan(st) {
         if (az() >= p) { m.r = "agua"; m.x = s.ax + (az() - .5) * 60; m.y = s.ay + (az() - .5) * 50; continue; }
         const e = cand.p; m.id = s.a = cand.id; m.x = e.x; m.y = e.y;
         if (m.id === "grupo" && o.esc && az() < (s.mira === "esc" ? R.aDestructorApunta : R.aDestructor)) { const b = m.nave = sorteo(vivas(o)), p = sitio(o, b); m.x = p.x; m.y = p.y; } // el misil busca un barco, y no siempre encuentra el grande
-        const n = barcosDe(o, cand.id) * R.antiaereos * (s.dos ? R.dosLados : 1), arma = cand.id === "ala" ? o.ala : cand.id === "grupo" ? vivas(o).sort((a, b) => b.aa - a.aa)[0] : null;
+        const n = barcosDe(o, cand.id) * R.antiaereos * (s.dos ? R.dosLados : s.combi ? R.combinado : 1), arma = cand.id === "ala" ? o.ala : cand.id === "grupo" ? vivas(o).sort((a, b) => b.aa - a.aa)[0] : null;
         if (n && arma?.aa > 0) {
           if (st.t - (e.tEsc || 0) > R.ventana) e.gastado = 0;
           if ((e.gastado || 0) < n) {
@@ -348,8 +355,12 @@ function comandante(st, i) {
   else if (L.ala) { const m = c || casa, lado = L.lado ||= hacia(L, m) < 1.5 && i === 0 ? 1 : -1; L.ala.dest = punto(m, hacia(m, L) - lado * (1.25 + .25 * Math.sin(st.t * .3)), c ? 210 : 300); }
   if (c && !c.vivo && c.r > R.busca && (!M.grupo || L.ataca)) mandaAvion(st, i, c.x, c.y); // se está perdiendo: el avión va a mirar donde lo vieron
   if (L.sinContacto > 4 && (!M.grupo || L.ataca)) mandaAvion(st, i, casa.x + (az() - .5) * 200, casa.y + (az() - .5) * 200);
+  if (L.experto) { // el rival experto juega como un buen jugador: combina, y enciende el radar solo para defenderse
+    if (c && c.r < 50 && c.tipo !== "?" && L.recarga < 2 && D(L, c) < R.alcance - 5) mandaGolpe(st, i, c.id, true);
+    if (!L.plan.radar) L.radar = st.salvas.some((s) => s.i !== i && !s.hecha);
+  }
   if (L.ataca) { // con un blanco marcado, solo a ese; los aviones siguen con lo suyo
-    const b = L.con[L.ataca]; if (c && c.r < 70 && P.aire === "ataque") mandaGolpe(st, i, c.id); if (b && b.r <= 55) dispara(st, i, b.id); return;
+    const b = L.con[L.ataca]; if (c && c.r < 70 && P.aire === "ataque") mandaGolpe(st, i, c.id); if (b && b.r <= 55 && !guarda(L, b)) dispara(st, i, b.id); return;
   }
   if (!c || !L.solo) return;
   if (c.tipo === "?" && L.duda && mandaAvion(st, i, c.x, c.y)) return;
@@ -357,7 +368,7 @@ function comandante(st, i) {
   if (c.r < 70 && P.aire === "ataque" && !M.grupo) mandaGolpe(st, i, c.id);
   if (c.r > 55) return;
   if (L.ala && !L.tiros && D(L.ala, c) > R.alcance - 40 && !viene) return; // la primera, a la vez con la otra mitad
-  dispara(st, i, c.id);
+  if (!guarda(L, c)) dispara(st, i, c.id);
 }
 
 export function paso(st, dt) {

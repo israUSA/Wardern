@@ -50,13 +50,17 @@
   }
   #voz.gordo { font-size: 23px; } .bajas { list-style: none; margin: 0 0 14px; padding: 0; font-size: 12.5px; } .bajas li { display: grid; grid-template-columns: 34px 1fr auto; gap: 6px; align-items: baseline; padding: 4px 0; } .bajas time { color: var(--text-dim); font-variant-numeric: tabular-nums; font-size: 11.5px; } .bajas small { color: var(--text-dim); font-size: 11px; } .bajas .b b { color: var(--ok); } .bajas .m b { color: var(--danger); } .bajas b { font-weight: 600; }
   @media (max-width: 759px) { #voz.gordo { font-size: 17px; } }
+  .marcador { text-align: center; margin: 8px 0 0; } .pie button { padding: 8px 2px; }
+  .rival { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; } .op.rival > div { margin: 0; }
+  .tres.dos button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  @media (max-width: 759px) { [data-go] { position: sticky; bottom: 0; z-index: 1; box-shadow: 0 0 0 6px var(--panel); } .cine { max-width: 250px; margin: 0 auto; } .rotulo { min-height: 0; } .tres.dos button:last-child:nth-child(odd) { grid-column: auto; } }
 </style></head>
 <body>
 <canvas id="mar"></canvas><div id="voz" aria-live="polite"></div><div id="pausado" hidden>En pausa. Puedes dar órdenes con calma</div><div id="pista"></div><div id="ficha"></div>
 <script type="module">
 import { play, unlockAudio, toggleMute, isMuted, oleaje } from "./maqueta-sonidos.js";
 import { COUNTRIES } from "../js/data/countries-data.js";
-import { nueva, paso, ponCebo, ordenaSubs, ordenaMover, ordenaAtacar, alPlan, dispara, mandaAvion, mandaGolpe, mejor, tierra, aXY, PROVINCIAS, PASOS, PLANES, SITIOS, puesto, vivas, antiaereos, R } from "./maqueta-emboscada-sim.js";
+import { nueva, paso, ponCebo, ordenaSubs, ordenaMover, ordenaAtacar, alPlan, dispara, guarda as aguanta, mandaAvion, mandaGolpe, mejor, tierra, costa, aXY, PROVINCIAS, PASOS, PLANES, SITIOS, puesto, vivas, antiaereos, R } from "./maqueta-emboscada-sim.js";
 const $ = (id) => document.getElementById(id), S = (id) => `../assets/sprites/v-${id}.svg`, imgs = {};
 let T = 0; // el reloj de la batalla; `reloj` sigue andando en pausa
 // ---- Dibujo: lo mismo que maqueta-combate.html ----
@@ -180,12 +184,13 @@ const calma = matchMedia("(prefers-reduced-motion: reduce)").matches;
 // ---- La partida ----
 const FLOTAS = [["occ-2-portaviones", "occ-2-destructor", "occ-2-submarino", "occ-2-awacs", "harpoon", "occ-2-caza"], ["ori-2-portaviones", "ori-2-destructor", "ori-2-submarino", "ori-2-awacs", "kh31p", "ori-2-caza"]];
 const DESTR = [["USS Mason", "USS Laboon", "USS Cole"], ["Udaloy", "Levchenko", "Kulakov"]];
+let experto = false; try { experto = localStorage.getItem("wardern-rival-naval") === "experto"; } catch { /* normal */ }
 let st, plan = "cebo", sel = "sub", enMarcha = false, pausa = false, conAvion = false, conCaza = false, visto = 0, humos, desde = 0;
 const yo = () => st.L[0], el = () => st.L[1];
 function empieza() {
   const claves = Object.keys(PLANES); // el rival, siempre uno de los ocho y siempre en secreto
   st = nueva([elegido(), new URLSearchParams(location.search).get("rival") || claves[Math.floor(Math.random() * claves.length)]], [true, true]);
-  Object.assign(window, { __st: st }); enMarcha = pausa = conAvion = conCaza = false; visto = 0; sel = "grupo";
+  st.L[1].experto = experto; Object.assign(window, { __st: st }); enMarcha = pausa = conAvion = conCaza = false; visto = 0; sel = "grupo";
   humos = [0, 1].map((i) => {
     const b = (t, mas) => ({ t, i, hp: 1, fuegos: [], ...mas }), F = FLOTAS[i];
     return { cv: b(F[0], { cv: true, hp: 450 }), esc: SITIOS.map((_, k) => b(F[1], { k })), cebo: b(F[1], { hp: 224 }), ala: b(F[1]), sum: b(i ? "ori-2-suministro" : "occ-2-suministro", { z: 136 }), subs: [0, 1].map(() => b(F[2], { z: 118 })) };
@@ -214,16 +219,16 @@ function haciendo(id) { // qué está haciendo, en una frase
   if (id === "grupo" && (L.pide || L.repone)) return L.cargando ? "Reponiendo antiaéreos" : "Va a reponer";
   return L.mano[id] ? `<em>${u?.dest ? "Va donde le dijiste" : "Espera tus órdenes"}</em>` : "Con el plan";
 }
-const alcanzan = (c) => c && Math.hypot(c.x - yo().x, c.y - yo().y) < R.golpeLejos;
+const alcanzan = (c) => c && c.tipo !== "cebo" && Math.hypot(c.x - yo().x, c.y - yo().y) < R.golpeLejos;
 function cazas(presa, mira) { // los F/A-18 pueden ir a por uno mientras la flota pelea con otro
   const L = yo(), c = L.con[presa]; conCaza = false;
   if (!c) { voz("Aún no lo has visto. Búscalo con el avión radar"); return; } if (!alcanzan(c)) { voz("Los F/A-18 no llegan tan lejos. Acerca la flota", MAL); return; }
-  usadas = true; if (mandaGolpe(st, 0, presa)) { voz(`Tus F/A-18 van a por ${queEs(c, "cv")}`, ORO); marca = { x: c.x, y: c.y, t: reloj, mal: true }; }
+  usadas = true; if (mandaGolpe(st, 0, presa, true)) { voz(`Tus F/A-18 van a por ${queEs(c, "cv")}`, ORO); marca = { x: c.x, y: c.y, t: reloj, mal: true }; }
 }
 function blancos(id) { // a quién se puede atacar, con su botón
   const L = yo(), p = conCaza ? null : presaDe(id), B = []; if (conCaza) id = "sub";
   for (const c of Object.values(L.con)) {
-    if (c.id === "sum") continue;
+    if (c.id === "sum" || c.tipo === "cebo") continue;
     if (c.id === "grupo" && c.tipo === "cv") { B.push([c.id, "cv", "Portaviones", c]); if (id !== "sub") B.push([c.id, "esc", "Destructores", c]); } else B.push([c.id, "cv", nombre(c), c]);
   }
   const s = L.con.sum;
@@ -271,13 +276,13 @@ function pinta(ya) {
     if (sel === "sum" && L.sum) h += `<p class="pista">Repone los antiaéreos de quien se le acerque. No sabe defenderse. <b>Toca el mapa</b> para moverlo.</p>`;
     if (conCaza || sel === "grupo" || (sel === "sub" && vivos.length) || (sel === "ala" && L.ala)) h += blancos(sel);
     {
-      const no = !c ? "Sin contacto: aún no los ves" : L.recarga > 0 ? "Recargando misiles" : lejos ? "Demasiado lejos: acércate" : "", rota = L.cv.hp < 225;
-      const f18 = rota ? "Cubierta dañada" : L.golpe ? "F/A-18 en vuelo" : L.recF > 0 ? "Rearmando F/A-18" : conCaza ? "Toca un enemigo (o aquí para dejarlo)" : !Object.keys(L.con).length ? "F/A-18: sin blancos" : !Object.values(L.con).some(alcanzan) ? "F/A-18: demasiado lejos" : "Atacar con F/A-18", av = rota ? "Cubierta dañada" : conAvion ? "Toca el mapa: ¿dónde miro?" : L.avion.vuelo ? "Avión radar en vuelo" : L.avion.rec > 0 ? "Repostando avión radar" : "Enviar avión radar";
-      h += `<button class="btn primary grande tiro" data-fuego ${no ? "disabled" : ""}>${barra("fuego")}<span>${no || `${c.r > 55 ? "Disparar a ciegas a" : "Misiles a por"} ${queEs(c, L.mira)}`}</span><kbd>1</kbd></button>
+      const no = !c ? "Sin contacto: aún no los ves" : L.recarga > 0 ? "Recargando misiles" : lejos ? "Demasiado lejos: acércate" : "", junto = !no && L.solo && aguanta(L, c), rota = L.cv.hp < 225;
+      const f18 = rota ? "Cubierta dañada" : L.golpe ? "F/A-18 en vuelo" : L.recF > 0 ? "Rearmando F/A-18" : conCaza ? "Toca un enemigo (o aquí para dejarlo)" : !Object.values(L.con).some((x) => x.tipo !== "cebo") ? "F/A-18: sin blancos" : !Object.values(L.con).some(alcanzan) ? "F/A-18: demasiado lejos" : "Atacar con F/A-18", av = rota ? "Cubierta dañada" : conAvion ? "Toca el mapa: ¿dónde miro?" : L.avion.vuelo ? "Avión radar en vuelo" : L.avion.rec > 0 ? "Repostando avión radar" : "Enviar avión radar";
+      h += `<button class="btn primary grande tiro" data-fuego ${no ? "disabled" : ""}>${barra("fuego")}<span>${no || junto && "Esperando a los F/A-18" || `${c.r > 55 ? "Disparar a ciegas a" : "Misiles a por"} ${queEs(c, L.mira)}`}</span><kbd>1</kbd></button>
         ${L.sum ? "" : `<p class="pista">Sin suministros: recargas lento y no repones antiaéreos.</p>`}
         <button class="btn tiro ${conCaza ? "on" : ""}" data-golpe ${!rota && !L.golpe && !(L.recF > 0) && Object.values(L.con).some(alcanzan) ? "" : "disabled"}>${barra("golpe")}<span>${f18}</span><kbd>2</kbd></button>
         <button class="btn tiro" data-avion ${rota || L.avion.vuelo || L.avion.rec > 0 ? "disabled" : ""}>${barra("avion")}<span>${av}</span><kbd>3</kbd></button>
-        <div class="tres pie"><button data-pausa>${pausa ? "Seguir" : "Pausa"}</button><button data-auto ${Object.keys(L.mano).length ? "" : "disabled"}>${Object.keys(L.mano).length ? "Todos al plan" : "Todos con el plan"}</button><button data-sonido aria-pressed="${!isMuted()}">${isMuted() ? "Sin sonido" : "Con sonido"}</button></div>`;
+        <div class="tres pie"><button data-pausa>${pausa ? "Seguir" : "Pausa"}</button><button data-rapido class="${rapido ? "on" : ""}" aria-pressed="${rapido}" title="Velocidad doble">×2</button><button data-auto ${Object.keys(L.mano).length ? "" : "disabled"}>${Object.keys(L.mano).length ? "Al plan" : "Con el plan"}</button><button data-sonido aria-pressed="${!isMuted()}">${isMuted() ? "Sin sonido" : "Sonido"}</button></div>`;
     }
   }
   if (h === firma && !ya) return;
@@ -292,15 +297,23 @@ function pintaPlan(ya) {
     <div class="rotulo"><b>${limpio(P.t)}</b><span>${P.s}</span></div>
     ${plan === "gusto" ? editor() : `<div class="rejilla">${Object.entries(PLANES).map(([id, p]) => boton(id, p.t)).join("")}${guardados.map((p, j) => `<div class="mio">${boton("mio" + j, limpio(p.nombre))}<button data-borra="${j}" aria-label="Borrar ${limpio(p.nombre)}" title="Borrar">×</button></div>`).join("")}<button data-plan="gusto" class="gusto">+ A tu gusto</button></div>`}
     ${L.subs[0].orden === "emboscar" ? `<p class="pista"><b>Toca el mapa</b> para elegir dónde espera el submarino.</p>` : ""}
-    <button class="btn primary grande" data-go>Empezar la batalla</button><p class="pista">El enemigo también ha elegido un plan. No sabrás cuál hasta el final.</p>`;
+    <div class="op rival"><span>Rival</span><div><button data-rival="0" class="${experto ? "" : "on"}" aria-pressed="${!experto}">Normal</button><button data-rival="1" class="${experto ? "on" : ""}" aria-pressed="${experto}">Experto</button></div></div>
+    <button class="btn primary grande" data-go>Empezar la batalla</button><p class="pista">El enemigo también ha elegido un plan. No sabrás cuál hasta el final.</p>${marcas()}`;
   if (h === firma && !ya) return; firma = h;
   const p = $("ficha"), y = p.scrollTop, foco = document.activeElement?.closest?.("#ficha button")?.dataset, q = foco && Object.entries(foco).map(([a, b]) => `[data-${a}="${b}"]`).join("");
   p.innerHTML = h; p.scrollTop = y; if (q) p.querySelector(q)?.focus({ preventScroll: true });
   $("nombre")?.addEventListener("input", (e) => { gusto.nombre = e.target.value; firma = ""; });
 }
+let marcador = { g: 0, p: 0, e: 0, r: 0 }; try { marcador = { ...marcador, ...JSON.parse(localStorage.getItem("wardern-marcador-naval") || "{}") }; } catch { /* de cero */ }
+function apunta() { // victorias, derrotas y racha; nunca con qué plan
+  const g = st.fin.gana; marcador[g === 0 ? "g" : g === 1 ? "p" : "e"]++; marcador.r = g === 0 ? marcador.r + 1 : 0;
+  try { localStorage.setItem("wardern-marcador-naval", JSON.stringify(marcador)); } catch { /* solo esta visita */ }
+}
+const cuantas = (n, t) => `${n} ${t}${n === 1 ? "" : "s"}`;
+const marcas = () => marcador.g + marcador.p + marcador.e ? `<p class="pista marcador">${cuantas(marcador.g, "victoria")}, ${cuantas(marcador.p, "derrota")}${marcador.e ? `, ${cuantas(marcador.e, "empate")}` : ""}${marcador.r > 1 ? `. <b>${marcador.r} seguidas</b>` : ""}</p>` : "";
 function final() {
   const a = yo(), b = el(), g = st.fin.gana, H = a.hechos, V = b.hechos, por = [];
-  por.push(`Su plan era <b>${b.plan.t}</b>. El tuyo, ${limpio(a.plan.t)}${usadas ? ", con tus órdenes" : ""}.`);
+  por.push(`Su plan era <b>${b.plan.t}</b>${experto ? ", con un rival experto" : ""}. El tuyo, ${limpio(a.plan.t)}${usadas ? ", con tus órdenes" : ""}.`);
   if (H.alCebo) por.push(`<i class="b">+</i>Tu señuelo se llevó <b>${H.alCebo}</b> golpes que iban al Nimitz.`);
   if (H.alAgua) por.push(`<i class="b">+</i><b>${H.alAgua}</b> de sus misiles cayeron al agua: ya no estabas ahí.`);
   if (H.parados) por.push(`<i class="b">+</i>Tus defensas pararon <b>${H.parados}</b> misiles.`);
@@ -314,11 +327,12 @@ function final() {
   const t = { hundido: g === 0 ? "Hundiste el Kuznetsov" : "Hundieron el Nimitz", tiempo: "Se acabó el tiempo" }[st.fin.por];
   return `<h2 class="${g === 0 ? "gana" : g === 1 ? "pierde" : ""}">${g === 0 ? "Ganas tú" : g === 1 ? "Gana el enemigo" : "Empate"}</h2><p class="pista">${t}${st.fin.por === "tiempo" ? ". Gana quien conserva mejor su portaviones" : ` en ${reloj2(bajas().find((s) => s.clase === "hundido")?.t ?? st.t)}`}.</p>
     <div class="duelo"><div><b>${Math.max(0, Math.round(a.cv.hp / 4.5))}%</b>tu Nimitz</div><div><b>${Math.max(0, Math.round(b.cv.hp / 4.5))}%</b>su Kuznetsov</div></div>
-    <ul class="porque">${por.map((x) => `<li>${x}</li>`).join("")}</ul>${historial()}<button class="btn primary grande" data-otra>Otra batalla</button><p class="pista">En el mapa ves ahora dónde estaba todo.</p>`;
+    <ul class="porque">${por.map((x) => `<li>${x}</li>`).join("")}</ul>${historial()}<button class="btn primary grande" data-otra>Otra batalla</button>${marcas()}<p class="pista">En el mapa ves ahora dónde estaba todo.</p>`;
 }
 $("ficha").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b || b.disabled) return; const d = b.dataset, L = yo(); if (st.fin && !("otra" in d) && !("sonido" in d)) return;
   if (d.plan) { plan = d.plan; empieza(); return; }
+  if (d.rival) { experto = d.rival === "1"; st.L[1].experto = experto; try { localStorage.setItem("wardern-rival-naval", experto ? "experto" : "normal"); } catch { /* solo esta visita */ } voz(experto ? "Combina ataques y usa el radar con cabeza" : "Sigue su plan y ya está"); pinta(true); return; }
   if (d.op) { gusto[d.op] = OPCIONES.find(([k]) => k === d.op)[2][+d.v][0]; empieza(); return; }
   if ("guarda" in d) {
     const n = limpio(gusto.nombre).trim() || `Mi plan ${guardados.length + 1}`, g = { ...gusto, nombre: n }; let j = guardados.findIndex((p) => p.nombre === n);
@@ -339,6 +353,7 @@ $("ficha").addEventListener("click", (e) => {
   if ("golpe" in d) { const V = Object.values(L.con); if (V.length === 1 && !conCaza) cazas(V[0].id); else { conCaza = !conCaza; conAvion = false; } }
   if ("avion" in d) { conAvion = !conAvion; conCaza = false; }
   if ("pausa" in d) pausa = !pausa;
+  if ("rapido" in d) rapido = !rapido;
   if ("sonido" in d) toggleMute();
   if ("auto" in d) { alPlan(st, 0); voz("Todos vuelven al plan"); }
   if ("otra" in d) { empieza(); return; }
@@ -378,7 +393,7 @@ function toca(x, y, orden) {
 }
 addEventListener("keydown", (e) => { if (e.key === "Escape" && (conCaza || conAvion)) { conCaza = conAvion = false; pinta(true); } if (e.code === "Space" && enMarcha && !st.fin && !e.target.closest("button")) { e.preventDefault(); pausa = !pausa; pinta(true); } const b = { 1: "fuego", 2: "golpe", 3: "avion" }[e.key]; if (b && enMarcha && !st.fin && e.target.tagName !== "INPUT") document.querySelector(`[data-${b}]`)?.click(); });
 for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, unlockAudio);
-let marca = null, tv = 0, sacude = 0;
+let rapido = false, marca = null, tv = 0, sacude = 0;
 let cola = [], peso = 0, vozT = -9;
 function voz(t, col = "#fff", p = 1) { // cada aviso dura lo justo para leerlo: lo menor no tapa lo importante
   if (!t) { cola = []; peso = 0; } else if (reloj - vozT < (peso > 1 ? 1.9 : 1.1) && p <= peso) { if (p > 1) cola.push([t, col, p]); return; } else if (peso > p && cola.length) return;
@@ -387,11 +402,11 @@ function voz(t, col = "#fff", p = 1) { // cada aviso dura lo justo para leerlo: 
 const BIEN = "#a8e6b4", MAL = "#ff9a8a", ORO = "#ffd27a";
 const lado = (x) => (x === undefined ? 0 : (x - 460) / 460); // cada sonido viene de su lado del mapa
 let ayuda = 0; try { ayuda = localStorage.getItem("wardern-ayuda-naval") ? 9 : 0; } catch { /* se vuelve a contar */ }
-const AYUDA = [[6, "Toca un barco tuyo para elegirlo"], [10, "Luego toca a quién atacar, o el mar para moverlo"], [14, "Los demás siguen con el plan. Con espacio, pausa"]];
+const AYUDA = [[6, "Toca un barco tuyo para elegirlo"], [10, "Luego toca a quién atacar, o el mar para moverlo"], [14, "Manda los F/A-18: tus misiles llegarán a la vez que ellos"], [18, "Los demás siguen con el plan. Con espacio, pausa"]];
 function ensena() { // tres frases, una sola vez, y solo si no has dado ya una orden
-  if (ayuda > 2 || !AYUDA[ayuda] || st.t < AYUDA[ayuda][0]) return; if (usadas) ayuda = 2; else $("pista").textContent = AYUDA[ayuda][1];
+  if (ayuda > 3 || !AYUDA[ayuda] || st.t < AYUDA[ayuda][0]) return; if (usadas && ayuda < 2) ayuda = 2;  $("pista").textContent = AYUDA[ayuda][1];
   ayuda++; clearTimeout(ensena.t); ensena.t = setTimeout(() => { $("pista").textContent = ""; }, 3800);
-  if (ayuda > 2) { ayuda = 9; try { localStorage.setItem("wardern-ayuda-naval", "1"); } catch { /* igual */ } }
+  if (ayuda > 3) { ayuda = 9; try { localStorage.setItem("wardern-ayuda-naval", "1"); } catch { /* igual */ } }
 }
 function cuenta(s) {
   const m = s.i === 0, son = { lanza: m ? "misil" : "lejos", despegan: m && "reactor", guardia: m && "reactor", sueltan: m ? "misil" : "lejos", contacto: m && "sonar", satelite: m && "sonar", torpedo: "torpedo", subHundido: "hundido", sumHundido: "hundido", escHundido: "hundido", alaHundido: "hundido", ceboHundido: "hundido", hundido: "hundido" }[s.clase];
@@ -399,9 +414,10 @@ function cuenta(s) {
   if (s.clase === "lanza") voz(m ? "Misiles fuera. Ahora saben dónde estás" : "¡Disparan! Y su fogonazo los delata", m ? "#fff" : ORO);
   if (s.clase === "contacto" && m) voz(s.txt === "oído" ? "Oyes un radar enemigo" : "Contacto en el radar", ORO);
   if (s.clase === "descubre") voz(m ? "¡Es un señuelo! No dispares ahí" : "Han descubierto tu señuelo", m ? BIEN : MAL);
+  if (s.clase === "combinado") voz(m ? "¡Ataque combinado! No dan abasto" : "¡Te atacan con misiles y aviones a la vez!", m ? BIEN : MAL, 2);
   if (s.clase === "cubierta") voz(m ? "¡Cubierta dañada! El Nimitz no puede lanzar aviones" : "¡Cubierta enemiga rota! Se quedan sin aviones", m ? MAL : BIEN, 2);
   if (s.clase === "subHundido") voz(m ? "Has perdido el submarino" : "¡Submarino enemigo hundido!", m ? MAL : BIEN, 2);
-  if (s.clase === "despegan" && m) voz("Tus F/A-18 despegan");
+  if (s.clase === "despegan" && m) voz(st.L[0].golpe?.mano ? "Tus F/A-18 despegan. La flota guarda sus misiles para llegar a la vez" : "Tus F/A-18 despegan");
   if (s.clase === "sueltan" && !m) voz("¡Aviones enemigos atacan!", MAL);
   if (s.clase === "guardia") voz(m ? "Tus cazas frenan parte del ataque" : "Sus cazas frenan parte de tu ataque", m ? BIEN : MAL);
   if (s.clase === "sumHundido") voz(m ? "Has perdido tus suministros: ya no repones antiaéreos" : "¡Suministros enemigos hundidos! Ya no reponen antiaéreos", m ? MAL : BIEN, 2);
@@ -450,9 +466,15 @@ function encaja() {
   const movil = innerWidth < 760, W = innerWidth - (movil ? 0 : 344), H = innerHeight * (movil ? .44 : 1); k = Math.min(W / 920, H / 790); ox = Math.max(0, (W - 920 * k) / 2); oy = (H - 790 * k) / 2;
   const c = $("mar"); c.width = innerWidth * d; c.height = innerHeight * d;
   const f = document.createElement("canvas"); f.width = c.width; f.height = c.height; const g = f.getContext("2d");
-  g.scale(d, d); g.fillStyle = "#2e5f8a"; g.fillRect(0, 0, innerWidth, innerHeight); g.translate(ox, oy); g.scale(k, k); g.lineJoin = "round";
+  g.scale(d, d); g.fillStyle = "#204e78"; g.fillRect(0, 0, innerWidth, innerHeight); g.translate(ox, oy); g.scale(k, k); g.lineJoin = "round";
   const traza = (p) => { g.beginPath(); for (const r of p.polygon) { r.forEach(([lo, la], i) => g[i ? "lineTo" : "moveTo"](...aXY(lo, la))); g.closePath(); } };
-  for (const p of PROVINCIAS) { traza(p); g.strokeStyle = "#6fa3cc55"; g.lineWidth = 9; g.stroke(); }
+  for (const [ancho, borra, col] of [[150, 46, "#2f678f"], [60, 24, "#38749b"], [14, 8, "#4888ac"]]) { // mar: hondo lejos de la costa, claro en los bajíos
+    const m = document.createElement("canvas"); m.width = f.width >> 2; m.height = f.height >> 2; const q = m.getContext("2d"), e = d * k / 4;
+    q.setTransform(e, 0, 0, e, ox * d / 4, oy * d / 4); q.lineJoin = "round"; q.strokeStyle = q.fillStyle = col; q.lineWidth = ancho; q.beginPath();
+    for (const p of PROVINCIAS) for (const a of p.polygon) { a.forEach(([lo, la], n) => q[n ? "lineTo" : "moveTo"](...aXY(lo, la))); q.closePath(); } q.stroke(); q.fill();
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingQuality = "high"; g.filter = `blur(${borra * k * d}px)`; g.globalAlpha = .65; g.drawImage(m, 0, 0, f.width, f.height); g.restore();
+  }
+  for (const p of PROVINCIAS) { traza(p); g.strokeStyle = "#a9d2ea40"; g.lineWidth = 5; g.stroke(); }
   for (const p of PROVINCIAS) { traza(p); g.fillStyle = COUNTRIES[p.country].color; g.fill(); g.strokeStyle = "#10141a88"; g.lineWidth = 1.2; g.stroke(); }
   fondo = aImagen(f); fondo.id = "tierra"; fondo.alt = ""; $("tierra")?.remove(); c.before(fondo);
 }
@@ -483,10 +505,16 @@ function ceboEn(g, i, p) { const b = humos[i].cebo; b.fuegos = p.hp < 150 ? [[0,
 function submarinoEn(g, i, s, a) { const b = humos[i].subs[s.n]; b.alfa = a; barcoEn(g, b, s.x, s.y, ES, s.rb); }
 const sitioEsc = (L, j, i) => { const v = vivas(L), n = v.length ? v[j % v.length] : L.naves[0], e = humos[i].esc[n.k]; return e.px !== undefined && reloj - humos[i].rt < .3 ? [e.px, e.py - 5] : (({ x, y }) => [x, y - 5])(puesto({ ...L, rb: L.rb ?? 0 }, n.k)); };
 
+const OLAS = Array.from({ length: 150 }, (_, j) => [azar(j) * 920, azar(j + 400) * 790, .5 + azar(j + 800)]).filter(([x, y]) => costa(x, y) > 26);
+function olas(g) { // crestas que nacen, corren un poco con el viento y se deshacen
+  g.lineWidth = 1.3; for (const [x0, y0, v] of OLAS) { const u = calma ? .5 : (reloj * .16 * v + v * 7) % 1, a = Math.sin(u * Math.PI), x = x0 + u * 16, y = y0 + u * 5, l = 5 + v * 5; g.strokeStyle = `rgba(205,230,246,${.2 * a})`; g.beginPath(); g.moveTo(x - l, y + 1.5); g.quadraticCurveTo(x, y - 2.5, x + l, y + 1.5); g.stroke(); }
+}
+
 function dibuja() {
   const pend = [], letra = (...a) => pend.push(a); // los rótulos van los últimos, encima de todo y sin pisarse
   encaja(); const c = $("mar"), g = c.getContext("2d"), d = devicePixelRatio || 1, L = yo(), o = el(), todo = !!st.fin; T = st.t;
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); sacude *= .9; const tx = calma ? 0 : Math.sin(reloj * 61) * sacude, ty = calma ? 0 : Math.cos(reloj * 53) * sacude; g.setTransform(d * k, 0, 0, d * k, d * (ox + tx), d * (oy + ty)); g.lineCap = "round";
+  olas(g);
   for (const p of PASOS) letra(g, p.n, p.x + (p.x > 700 ? 20 : 0), p.y + 34, "#ffffff88", 11);
   // hasta dónde ves y hasta dónde te oyen
   if (!todo && enMarcha) {
@@ -681,7 +709,7 @@ function editor() {
 let antes = performance.now(), acum = 0;
 function cuadro(ahora) {
   const dt = Math.min(.1, (ahora - antes) / 1000); antes = ahora; reloj += dt;
-  if (enMarcha && !pausa) { const f = st.fin; paso(st, f && !finVisto() ? dt * .4 : dt); if (!f && st.fin) { st.finR = reloj; cola = []; peso = 0; const g = st.fin.gana; voz(st.fin.por === "tiempo" ? "Se acabó el tiempo" : g === 0 ? "¡El Kuznetsov se hunde!" : "El Nimitz se hunde", g === 0 ? BIEN : g === 1 ? MAL : ORO, 3); } if (yo().cebo) yo().hubo = true; for (; visto < st.sucesos.length; visto++) if (!f) cuenta(st.sucesos[visto]); if (!f && st.fin) $("ficha").scrollTop = 0; }
+  if (enMarcha && !pausa) { const f = st.fin; for (let v = rapido && !f ? 2 : 1; v--;) paso(st, f && !finVisto() ? dt * .4 : dt); if (!f && st.fin) { st.finR = reloj; apunta(); cola = []; peso = 0; const g = st.fin.gana; voz(st.fin.por === "tiempo" ? "Se acabó el tiempo" : g === 0 ? "¡El Kuznetsov se hunde!" : "El Nimitz se hunde", g === 0 ? BIEN : g === 1 ? MAL : ORO, 3); } if (yo().cebo) yo().hubo = true; for (; visto < st.sucesos.length; visto++) if (!f) cuenta(st.sucesos[visto]); if (!f && st.fin) $("ficha").scrollTop = 0; }
   if (cola.length && reloj - vozT > 1.9) { peso = 0; voz(...cola.shift()); }
   if (reloj > tv) { $("voz").style.opacity = 0; peso = 0; }
   $("pausado").hidden = !(pausa && enMarcha && !st.fin);
