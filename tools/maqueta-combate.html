@@ -91,11 +91,17 @@ const $ = (id) => document.getElementById(id);
 const S = (id) => `../assets/sprites/v-${id}.svg`;
 const imgs = {};
 // Cada SVG se pasa una vez a mapa de bits: redibujarlo en cada fotograma iba a tirones
+// (y a imagen, no a lienzo: si la tarjeta gráfica se reinicia, los lienzos se quedan en blanco)
+const aImagen = (c) => Object.assign(new Image(), { src: c.toDataURL() });
 function carga(clave, src, alto) {
   if (imgs[clave]) return imgs[clave];
-  const c = imgs[clave] = document.createElement("canvas"), im = new Image(); c.complete = false;
-  im.onload = () => { c.height = alto; c.width = Math.round(alto * (im.naturalWidth / im.naturalHeight || 1)); c.naturalWidth = c.width; c.naturalHeight = alto; c.getContext("2d").drawImage(im, 0, 0, c.width, alto); c.complete = true; };
-  im.src = src; return c;
+  const im = imgs[clave] = Object.assign(new Image(), { src });
+  im.onload = () => {
+    const c = document.createElement("canvas"); c.height = alto; c.width = Math.round(alto * (im.naturalWidth / im.naturalHeight || 1));
+    c.getContext("2d").drawImage(im, 0, 0, c.width, alto);
+    const lista = aImagen(c); lista.onload = () => { imgs[clave] = lista; };
+  };
+  return im;
 }
 const misil = (id) => carga("m-" + id, `../assets/sprites/m-${id}.svg`, 72);
 const SALIDA = 1.9; // lo que dura el plano de tu grupo disparando
@@ -258,10 +264,10 @@ function borla(c) { // mancha suave de humo o de fuego
   const k = document.createElement("canvas"); k.width = k.height = 64;
   const g = k.getContext("2d"), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   r.addColorStop(0, `rgba(${c},.9)`); r.addColorStop(.45, `rgba(${c},.45)`); r.addColorStop(1, `rgba(${c},0)`);
-  g.fillStyle = r; g.fillRect(0, 0, 64, 64); return k;
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64); return aImagen(k);
 }
 const HUMO = borla("236,240,244"), NEGRO = borla("38,36,36"), FUEGO = borla("255,150,40"), LUZ = borla("255,240,190"), ESPUMA = borla("225,240,250");
-const pon = (g, b, x, y, r, a) => { if (a <= 0 || r <= 0) return; g.globalAlpha = Math.min(1, a); g.drawImage(b, x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; };
+const pon = (g, b, x, y, r, a) => { if (a <= 0 || r <= 0 || !b.complete) return; g.globalAlpha = Math.min(1, a); g.drawImage(b, x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; };
 
 const curva = (a, c, b, p) => { const q = 1 - p; return [q * q * a[0] + 2 * q * p * c[0] + p * p * b[0], q * q * a[1] + 2 * q * p * c[1] + p * p * b[1]]; };
 function ruta(m) { // de fuera del cuadro al costado del barco, haciendo una curva
@@ -280,7 +286,7 @@ function cinta(g, f, t0, t1, vida, ancho, alfa, n = 30) {
   if (hasta <= desde) return;
   const P = [];
   for (let i = 0; i <= n; i++) {
-    const t = desde + (hasta - desde) * i / n, [x, y] = f(t), [x0, y0] = f(Math.max(t, t0 + .04) - .03), e = (A.t - t) / vida, l = Math.hypot(x - x0, y - y0) || 1;
+    const t = desde + (hasta - desde) * i / n, [x, y] = f(t), [x0, y0] = f(Math.max(t, t0 + .04) - .03), e = Math.min(1, (A.t - t) / vida), l = Math.hypot(x - x0, y - y0) || 1;
     P.push({ x, y: y - e * ancho * .5, nx: -(y - y0) / l, ny: (x - x0) / l, e });
   }
   for (const [k, a, col] of [[1, .3, "226,234,242"], [.42, .85, "255,255,255"]]) for (let i = 0; i < n; i++) { // humo ancho, y nervio claro
@@ -456,7 +462,7 @@ function haceMapa() {
   const cerca = MAP.provinces.filter((p) => p.polygon.some((r) => r.some(([lo, la]) => lo > -105 && lo < -68 && la > 12 && la < 36)));
   for (const p of cerca) { traza(p); g.strokeStyle = "#6fa3cc55"; g.lineWidth = 9; g.stroke(); }
   for (const p of cerca) { traza(p); g.fillStyle = COUNTRIES[p.country].color; g.fill(); g.strokeStyle = "#10141a88"; g.lineWidth = 1.2; g.stroke(); }
-  fondo.id = "tierra"; document.getElementById("tierra")?.remove(); c.before(fondo);
+  fondo = aImagen(fondo); fondo.id = "tierra"; fondo.alt = ""; document.getElementById("tierra")?.remove(); c.before(fondo);
   mar = { a: P(-88.7, 26.5), b: P(-84.3, 24.3) };
 }
 function pintaMar() {
