@@ -77,7 +77,7 @@ function monta(state, ids) {
   const cv = porta ? { hp: 450 * jefe.hp / 459, max: 450 * maxHp(jefe.type) / 459, cubierta: true, peso: 0, z: 205, id: jefe.id, tipo: jefe.type, nombre: nombreBarco(state, jefe) }
     : (() => { const b = enSala(state, jefe), k = R.solo / R.destructor; return { ...b, hp: b.hp * k, max: b.max * k, cubierta: false }; })(); // un destructor al mando aguanta más que uno de escolta
   const subs = G.filter((x) => cat(x) === "submarino").slice(0, SALA_SUBS), sum = G.find((x) => esSuministro(x.type)), ojos = aBordo.find((a) => cat(a) === "awacs") || aBordo.find((a) => cat(a) !== "caza") || cazas[0];
-  const lanza = barcos.map((b) => antibuque(b)[0]?.id).find(Boolean) || (unitDef(jefe.type)?.doctrine === "oriental" ? "kalibrAb" : "harpoon");
+  const lanza = barcos.map((b) => antibuque(b)[0]?.id).find(Boolean) || ({ oriental: "kalibrAb", europea: "exocet" }[unitDef(jefe.type)?.doctrine] || "harpoon");
   return { cv, naves: barcos.slice(1, 1 + SALA_ESCOLTAS).map((b) => enSala(state, b)), subs: subs.map((x) => ({ id: x.id, tipo: x.type, nombre: nombreBarco(state, x) })),
     sum: sum ? { id: sum.id, tipo: sum.type, nombre: nombreBarco(state, sum), hp: R.sumi * hpFrac(sum), max: R.sumi } : null,
     ataque: atacan.length ? Math.min(6, 2 + atacan.length) : 0, guardia: Math.min(5, cazas.length ? 1 + cazas.length : 0), ojo: !ojos ? 0 : cat(ojos) === "awacs" ? 115 : cat(ojos) === "caza" ? 75 : 90,

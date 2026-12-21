@@ -22,13 +22,13 @@ export const MISSILES = {
   hellfire: {
     id: "hellfire", nombre: "Anticarro de helicóptero (Hellfire / Ataka)", modo: "batalla", tierRequerido: 2,
     // Una entrada, dos armas reales. Ver nombrePorDoctrina abajo.
-    nombrePorDoctrina: { occidental: "AGM-114 Hellfire", oriental: "9M120 Ataka" },
-    plataformaIds: ["occ-2-helicoptero", "ori-2-helicoptero", "occ-3-helicoptero", "ori-3-helicoptero"],
+    nombrePorDoctrina: { occidental: "AGM-114 Hellfire", oriental: "9M120 Ataka", europea: "Spike ER" },
+    plataformaIds: ["occ-2-helicoptero", "ori-2-helicoptero", "occ-3-helicoptero", "ori-3-helicoptero", "eur-2-helicoptero", "eur-3-helicoptero"],
     bonusAtaque: { 2: 6, 3: 10 }, clasesBlanco: ["mbt", "cazatanques"], coste: null,
   },
   tomahawk: {
     id: "tomahawk", nombre: "Crucero naval (Tomahawk / Kalibr)", modo: "golpe", tierRequerido: 2,
-    nombrePorDoctrina: { occidental: "BGM-109 Tomahawk", oriental: "3M-14 Kalibr" },
+    nombrePorDoctrina: { occidental: "BGM-109 Tomahawk", oriental: "3M-14 Kalibr", europea: "MdCN" },
     plataformaIds: [], // las rellena SHIP_MISSILES, más abajo
     rangoKm: 1200, danio: 15, cooldownH: 18, velocidadKmH: 880,
     salva: 4, costeUd: { money: 3000, fuel: 375 }, etiqueta: "🚀 Tierra",
@@ -54,6 +54,15 @@ export const MISSILES = {
     objetivos: "celda-mar", contra: "superficie", probEdificio: 0,
     para: "Hundir barcos",
     ayuda: "Más corto que el Harpoon, pero cuesta verlo en el radar: el escudo enemigo falla más.",
+  },
+  // El Exocet llega menos lejos que el Harpoon: Europa tiene que acercarse
+  exocet: {
+    id: "exocet", nombre: "MM40 Exocet", modo: "golpe", tierRequerido: 3, plataformaIds: [],
+    rangoKm: 320, danio: 35, cooldownH: 12, velocidadKmH: 1100, evasion: 0.2,
+    salva: 4, costeUd: { money: 2000, fuel: 180 }, etiqueta: "🚀 Barcos",
+    objetivos: "celda-mar", contra: "superficie", probEdificio: 0,
+    para: "Hundir barcos",
+    ayuda: "Vuela casi rozando las olas. Hay que acercarse más que con un Harpoon, pero cuesta más pararlo.",
   },
   kalibrAb: {
     id: "kalibrAb", nombre: "3M-54 Kalibr antibuque", modo: "golpe", tierRequerido: 3, plataformaIds: [],
@@ -89,15 +98,16 @@ export const MISSILES = {
   },
   mlrs: {
     id: "mlrs", nombre: "Salva de cohetes (HIMARS / Smerch)", etiqueta: "💥 Artillería", modo: "golpe", tierRequerido: 2,
-    nombrePorDoctrina: { occidental: "Salva de HIMARS", oriental: "Salva de Smerch" },
-    plataformaIds: ["occ-2-artilleria", "ori-2-artilleria", "occ-3-artilleria", "ori-3-artilleria"],
+    nombrePorDoctrina: { occidental: "Salva de HIMARS", oriental: "Salva de Smerch", europea: "Salva de ASTROS II" },
+    plataformaIds: ["occ-2-artilleria", "ori-2-artilleria", "occ-3-artilleria", "ori-3-artilleria", "eur-2-artilleria", "eur-3-artilleria"],
     rangoKm: 800, danio: 8, cooldownH: 8, velocidadKmH: 250,
     coste: { money: 4000, fuel: 600 }, objetivos: "provincia-terrestre", probEdificio: 0.15,
   },
   jassm: {
     id: "jassm", nombre: "Crucero aéreo (JASSM / Kh-101)", modo: "golpe", tierRequerido: 3,
-    nombrePorDoctrina: { occidental: "AGM-158 JASSM", oriental: "Kh-101" },
-    plataformaIds: ["occ-3-bombardero", "ori-3-bombardero"],
+    nombrePorDoctrina: { occidental: "AGM-158 JASSM", oriental: "Kh-101", europea: "Storm Shadow" },
+    // El Tornado lo lleva ya en el tier 2: es lo que tiene Europa en vez de un bombardero pesado
+    plataformaIds: ["occ-3-bombardero", "ori-3-bombardero", "eur-2-bombardero", "eur-3-bombardero"],
     rangoKm: 1000, danio: 12, cooldownH: 14, velocidadKmH: 900,
     coste: { money: 9000, fuel: 1200 }, objetivos: "provincia-terrestre", probEdificio: 0.3,
   },
@@ -123,6 +133,14 @@ export const SHIP_MISSILES = {
   "ori-3-destructor": { celdas: 64, opciones: ["tomahawk", "kalibrAb", "kalibrAs"], fijos: { sam: 128 }, sam: "S-300F" },
   "ori-2-fragata": { celdas: 16, opciones: ["tomahawk", "kalibrAb", "kalibrAs"], fijos: { sam: 32 }, sam: "Redut" },
   "ori-3-fragata": { celdas: 48, opciones: ["tomahawk", "kalibrAb", "kalibrAs"], fijos: { sam: 64 }, sam: "Redut" },
+  // Europa: el Type 45 y la FDI solo llevan antiaéreos en sus celdas (celdas: 0, nada que
+  // repartir). La FREMM real lleva 16 Aster y 16 MdCN; aquí se reparten las 32. El River
+  // lleva 24 celdas de EE. UU., y en algunas caben varios antiaéreos pequeños: de ahí los 48
+  // misiles. Que acabe llevando Tomahawk está sin confirmar.
+  "eur-2-destructor": { celdas: 0, opciones: [], fijos: { sam: 48, exocet: 8 }, sam: "Aster 30" },
+  "eur-2-fragata": { celdas: 32, opciones: ["sam", "tomahawk"], fijos: { exocet: 8 }, sam: "Aster 15" },
+  "eur-3-destructor": { celdas: 48, opciones: ["sam", "tomahawk"], fijos: { nsm: 8 }, sam: "SM-2", nombres: { tomahawk: "BGM-109 Tomahawk" } },
+  "eur-3-fragata": { celdas: 0, opciones: [], fijos: { sam: 32, exocet: 8 }, sam: "Aster 30" },
 };
 for (const [type, D] of Object.entries(SHIP_MISSILES)) {
   for (const id of [...D.opciones, ...Object.keys(D.fijos)]) MISSILES[id].plataformaIds.push(type);
@@ -141,6 +159,11 @@ export const CELDAS_PRESETS = {
     { key: "barcos", nombre: "Hundir barcos", ayuda: "Casi todo Kalibr antibuque", mezcla: { tomahawk: 0.1, kalibrAb: 0.9, kalibrAs: 0 } },
     { key: "tierra", nombre: "Golpear tierra", ayuda: "Casi todo Kalibr de crucero", mezcla: { tomahawk: 0.85, kalibrAb: 0.15, kalibrAs: 0 } },
     { key: "sub", nombre: "Cazasubmarinos", ayuda: "Casi todo Kalibr antisubmarino", mezcla: { tomahawk: 0.1, kalibrAb: 0.2, kalibrAs: 0.7 } },
+  ],
+  europea: [
+    { key: "todo", nombre: "Un poco de todo", ayuda: "Mitad escudo, mitad misiles contra tierra", mezcla: { sam: 0.5, tomahawk: 0.5 } },
+    { key: "escudo", nombre: "Escudo del grupo", ayuda: "Todo antiaéreo: protege al portaviones", mezcla: { sam: 1, tomahawk: 0 } },
+    { key: "tierra", nombre: "Golpear tierra", ayuda: "Casi todo crucero. Que otro barco lo cubra", mezcla: { sam: 0.25, tomahawk: 0.75 } },
   ],
 };
 

@@ -14,7 +14,7 @@ import { golpeNaval, anotarGolpe, contarSalvas } from "./naval-battle.js";
 // en missiles-data.js). Sin doctrina reconocible cae al nombre genérico.
 export function weaponName(w, type) {
   const doc = unitDef(type)?.doctrine;
-  return (doc && w?.nombrePorDoctrina?.[doc]) || w?.nombre || "";
+  return misilesDef(type)?.nombres?.[w?.id] || (doc && w?.nombrePorDoctrina?.[doc]) || w?.nombre || "";
 }
 
 // Armas de golpe que puede disparar esta variante (con su escalado de tier:

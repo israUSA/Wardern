@@ -1,5 +1,5 @@
 // Roster naval de Wardern, balanceado por el agente naval (docs/NAVAL.md).
-// 36 variantes: 6 categorías × 2 doctrinas × 3 tiers. El motor lee este schema tal cual
+// 54 variantes: 6 categorías × 3 doctrinas × 3 tiers (las europeas se derivan al final). El motor lee este schema tal cual
 // (ALL_UNITS en js/engine/state.js; recruitment/movimiento en economy.js y movement.js).
 // Convenciones heredadas del roster terrestre (docs/UNITS.md):
 //  - hp = 100 SIEMPRE: el motor instancia a 100 HP y retira con HP < 30; la fragilidad
@@ -325,12 +325,33 @@ export const NAVAL_UNITS = {
   },
 };
 
+// ---- Rama europea (docs/EUROPA.md) ----
+// Sale de la occidental, con las mismas tablas y los mismos costes, y tres cambios:
+// casco intermedio, un nudo menos y mejor contra submarinos, que es para lo que nacieron
+// la FREMM y el NH90. Lo que la separa de verdad son sus misiles (missiles-data.js).
+const EUROPA = {
+  corbeta: ["D'Estienne d'Orves (A69)", "Braunschweig (K130)", "Tamandaré"],
+  fragata: ["Type 22 Broadsword", "Aquitaine (FREMM)", "Amiral Ronarc'h (FDI)"],
+  destructor: ["Type 42 Sheffield", "Type 45 Daring", "River (Canadá)"],
+  submarino: ["Rubis", "Riachuelo (Scorpène)", "Suffren"],
+  portaviones: ["São Paulo (ex Foch)", "Charles de Gaulle", "France Libre"],
+  transporte: ["Ouragan", "Bahia (ex Siroco)", "Mistral"],
+};
+const ANTISUB = new Set(["fragata", "destructor", "corbeta"]);
+for (const [cat, nombres] of Object.entries(EUROPA)) {
+  nombres.forEach((name, i) => {
+    const o = NAVAL_UNITS[`occ-${i + 1}-${cat}`], r = NAVAL_UNITS[`ori-${i + 1}-${cat}`], id = `eur-${i + 1}-${cat}`;
+    NAVAL_UNITS[id] = { ...o, id, doctrine: "europea", name, hp: Math.round((o.hp + r.hp) / 2), speed: o.speed - 1,
+      cost: { ...o.cost }, defense: { ...o.defense }, attack: { ...o.attack, submarino: o.attack.submarino + (ANTISUB.has(cat) ? 1 : 0) } };
+  });
+}
+
 // Buque de suministros (v1.34): repone misiles a los barcos en el mar (docs/
 // MISSILES.md §8). Solo tier 2, que es cuando aparecen los barcos con celdas. Pelea
 // como el transporte de su doctrina —mucho casco y ninguna garra, ver combatDef—,
 // así que sus tablas son las mismas y las demás unidades no necesitan clave nueva.
 // Va a la velocidad del portaviones para no frenar al grupo al que alimenta.
-for (const [doc, name, hp, speed] of [["occ", "USNS Supply", 200, 52], ["ori", "Berezina", 196, 49]]) {
+for (const [doc, name, hp, speed] of [["occ", "USNS Supply", 200, 52], ["ori", "Berezina", 196, 49], ["eur", "Berlin", 197, 51]]) {
   const perfil = NAVAL_UNITS[`${doc}-2-transporte`];
   const id = `${doc}-2-suministro`;
   NAVAL_UNITS[id] = {

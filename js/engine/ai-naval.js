@@ -14,6 +14,7 @@
 //
 // Lo que NO hace: desembarcos, que van en ai-landing.js. Y no hay transportes
 // que reclutar: la tropa se embarca sola en su puerto (docs/NAVAL.md §Mecánicas, punto 5).
+import { prefijo } from "../data/doctrines-data.js";
 import * as C from "../data/constants.js";
 import { NAVAL_UNITS } from "../data/naval-data.js";
 import { S, unitDef, isNaval, controller, atWar, hpFrac, distKm } from "./state.js";
@@ -134,7 +135,7 @@ function navalDef(state, iso, cat, portLevel) {
   const c = state.countries[iso];
   let tier = Math.min(c.researchedTier ?? 1, portLevel);
   if (cat === "suministro") tier = tier >= 2 ? 2 : 0; // solo existe el de tier 2
-  return NAVAL_UNITS[`${c.doctrine === "oriental" ? "ori" : "occ"}-${tier}-${cat}`];
+  return NAVAL_UNITS[`${prefijo(c.doctrine)}-${tier}-${cat}`];
 }
 
 // Compra en el mercado los suministros y el combustible que faltan para
@@ -374,7 +375,7 @@ export function aiOjos(state, iso) {
   }
   const flota = navalUnitsOf(state, iso).filter((u) => !esSuministro(u.type));
   if (flota.length >= C.AI_EYES_MIN_SHIPS && (c.researchedTier ?? 1) >= 2) {
-    const doc = c.doctrine === "oriental" ? "ori" : "occ";
+    const doc = prefijo(c.doctrine);
     const falta = [`${doc}-2-awacs`, `${doc}-2-helicoptero-asw`].find((t) => !ojos.some((u) => u.type === t) && !enConstruccion(state, iso, t));
     const base = falta && S.land.find((p) => {
       const ps = state.provinces[p.id];

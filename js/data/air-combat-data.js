@@ -18,6 +18,8 @@
 // de 30 HP, ver docs/UNITS.md).
 // =====================================================================
 
+import { prefijo } from "./doctrines-data.js";
+
 // ---- ESCALA DE TEATRO ----
 // Las cifras de abajo son las REALES del arma, pero el mapa no está a escala de
 // combate aéreo: entre dos provincias contiguas de Wardern hay 324 km de mediana
@@ -218,6 +220,100 @@ export const AIR_WEAPONS = {
     clases: ["mbt", "cazatanques", "motorizada", "corbeta"],
     coste: { money: 800, supplies: 80 }, rearmeMin: 8,
   },
+
+  // ---------- Europa ----------
+  magic2: {
+    id: "magic2", nombre: "R.550 Magic 2", tipo: "aa", guia: "infrarroja",
+    rangoKm: 15, pk: 0.65, danio: 55, velocidadKmH: 3300,
+    coste: { money: 1100, supplies: 110 }, rearmeMin: 12,
+  },
+  super530: {
+    id: "super530", nombre: "Super 530D", tipo: "aa", guia: "radar semiactivo",
+    rangoKm: 40, pk: 0.45, danio: 65, velocidadKmH: 4900,
+    coste: { money: 2100, supplies: 210 }, rearmeMin: 18,
+  },
+  // Un solo misil para cerca y para lejos: por eso el Rafale no lleva otro
+  mica: {
+    id: "mica", nombre: "MICA", tipo: "aa", guia: "radar activo o infrarroja",
+    rangoKm: 60, pk: 0.65, danio: 65, velocidadKmH: 4900,
+    coste: { money: 3400, supplies: 340 }, rearmeMin: 20,
+  },
+  // Lleva motor que respira aire y sigue empujando al final: es el de más alcance
+  meteor: {
+    id: "meteor", nombre: "Meteor", tipo: "aa", guia: "radar activo",
+    rangoKm: 140, pk: 0.62, danio: 70, velocidadKmH: 4900,
+    coste: { money: 5600, supplies: 560 }, rearmeMin: 26,
+  },
+  irist: {
+    id: "irist", nombre: "IRIS-T", tipo: "aa", guia: "infrarroja",
+    rangoKm: 25, pk: 0.8, danio: 55, velocidadKmH: 3600,
+    coste: { money: 2600, supplies: 260 }, rearmeMin: 14,
+  },
+  mistral: {
+    id: "mistral", nombre: "Mistral", tipo: "aa", guia: "infrarroja",
+    rangoKm: 6, pk: 0.6, danio: 40, velocidadKmH: 2900,
+    coste: { money: 900, supplies: 90 }, rearmeMin: 10,
+  },
+  bomba: {
+    id: "bomba", nombre: "Bomba de 1.000 libras", tipo: "as", guia: "ninguna",
+    rangoKm: 8, pk: 0.6, danio: 35, velocidadKmH: 900,
+    clases: ["infanteria", "motorizada", "artilleria", "antiaereo", "corbeta", "fragata", "destructor", "portaviones", "transporte"],
+    coste: { money: 350, supplies: 90 }, rearmeMin: 8,
+  },
+  paveway: {
+    id: "paveway", nombre: "Paveway", tipo: "as", guia: "láser",
+    rangoKm: 15, pk: 0.8, danio: 35, velocidadKmH: 900,
+    clases: ["infanteria", "motorizada", "artilleria", "antiaereo", "corbeta", "fragata", "destructor", "portaviones", "transporte"],
+    coste: { money: 750, supplies: 150 }, rearmeMin: 12,
+  },
+  hammer: {
+    id: "hammer", nombre: "AASM Hammer", tipo: "as", guia: "GPS o láser",
+    rangoKm: 35, pk: 0.85, danio: 35, velocidadKmH: 1000,
+    clases: ["infanteria", "motorizada", "artilleria", "antiaereo", "corbeta", "fragata", "destructor", "portaviones", "transporte"],
+    coste: { money: 1100, supplies: 170 }, rearmeMin: 14,
+  },
+  brimstone: {
+    id: "brimstone", nombre: "Brimstone", tipo: "as", guia: "láser y radar",
+    rangoKm: 20, pk: 0.85, danio: 40, velocidadKmH: 1600,
+    clases: ["mbt", "cazatanques", "motorizada", "artilleria", "infanteria", "corbeta", "transporte"],
+    coste: { money: 1900, supplies: 190 }, rearmeMin: 12,
+  },
+  alarm: {
+    id: "alarm", nombre: "ALARM", tipo: "as", guia: "antirradar",
+    rangoKm: 90, pk: 0.7, danio: 60, velocidadKmH: 2450,
+    clases: ["antiaereo"],
+    coste: { money: 4700, supplies: 470 }, rearmeMin: 26,
+  },
+  hot: {
+    id: "hot", nombre: "HOT", tipo: "as", guia: "alámbrica",
+    rangoKm: 4, pk: 0.75, danio: 35, velocidadKmH: 860,
+    clases: ["mbt", "cazatanques", "motorizada", "corbeta"],
+    coste: { money: 900, supplies: 90 }, rearmeMin: 8,
+  },
+  spike: {
+    id: "spike", nombre: "Spike ER", tipo: "as", guia: "fibra óptica",
+    rangoKm: 8, pk: 0.9, danio: 45, velocidadKmH: 650,
+    clases: ["mbt", "cazatanques", "motorizada", "artilleria", "infanteria", "corbeta", "transporte"],
+    coste: { money: 1700, supplies: 170 }, rearmeMin: 9,
+  },
+  mu90: {
+    id: "mu90", nombre: "Torpedo MU90", tipo: "as", guia: "acústica",
+    rangoKm: 60, pk: 0.7, danio: 50, velocidadKmH: 260,
+    clases: ["submarino"],
+    coste: { money: 2400, supplies: 240 }, rearmeMin: 26,
+  },
+  am39: {
+    id: "am39", nombre: "AM39 Exocet", tipo: "as", antibuque: true, guia: "radar activo",
+    rangoKm: 70, pk: 0.8, danio: 80, velocidadKmH: 1100,
+    clases: BARCOS,
+    coste: { money: 7500, supplies: 750 }, rearmeMin: 28,
+  },
+  rbs15: {
+    id: "rbs15", nombre: "RBS 15", tipo: "as", antibuque: true, guia: "radar activo",
+    rangoKm: 120, pk: 0.75, danio: 80, velocidadKmH: 1000,
+    clases: BARCOS,
+    coste: { money: 8000, supplies: 800 }, rearmeMin: 30,
+  },
 };
 
 // ---- Cargas y sensores por variante ----
@@ -272,7 +368,27 @@ export const AIR_LOADOUTS = {
     armas: { r77: 4, r73: 2, kh31p: 2 },
   },
 
+  "eur-1-caza": { // Mirage 2000C — radar RDI
+    velocidadKmH: 2336, radarKm: 80, rcs: 0, evasion: 0.12,
+    armas: { super530: 2, magic2: 2, paveway: 2 },
+  },
+  "eur-2-caza": { // Rafale M — radar RBE2; su defensa electrónica SPECTRA cuenta como evasión
+    velocidadKmH: 1912, radarKm: 145, rcs: 0.15, evasion: 0.25,
+    armas: { mica: 6, hammer: 4 },
+  },
+  "eur-3-caza": { // Gripen E — radar Raven; no es furtivo: vive de ver y tirar antes
+    velocidadKmH: 2100, radarKm: 230, rcs: 0.3, evasion: 0.45,
+    armas: { meteor: 5, irist: 2, hammer: 2 },
+  },
+  "eur-3-caza-tempest": { // GCAP Tempest — proyecto; cifras de juego, no publicadas
+    velocidadKmH: 2100, radarKm: 230, rcs: 0.74, evasion: 0.55,
+    armas: { meteor: 4, irist: 2, hammer: 2 },
+  },
+
   // ---------- Bombarderos ----------
+  "eur-1-bombardero": { velocidadKmH: 1040, radarKm: 60, rcs: 0, evasion: 0.08, armas: { bomba: 18 } }, // Vulcan
+  "eur-2-bombardero": { velocidadKmH: 2300, radarKm: 80, rcs: 0, evasion: 0.2, armas: { paveway: 6, brimstone: 4, alarm: 2 } }, // Tornado GR4
+  "eur-3-bombardero": { velocidadKmH: 1000, radarKm: 110, rcs: 0.84, evasion: 0.6, armas: { hammer: 12 } }, // dron del Rafale F5: bodega pequeña
   "occ-1-bombardero": { velocidadKmH: 1000, radarKm: 60, rcs: 0, evasion: 0.05, armas: { gbu: 12, agm65: 4 } }, // B-52G
   "occ-2-bombardero": { velocidadKmH: 1010, radarKm: 80, rcs: 0.82, evasion: 0.62, armas: { gbu: 16, agm88: 2 } }, // B-2 Spirit
   "occ-3-bombardero": { velocidadKmH: 1000, radarKm: 120, rcs: 0.88, evasion: 0.68, armas: { gbu: 16, agm88: 4, agm65: 4 } }, // B-21 Raider
@@ -289,7 +405,14 @@ export const AIR_LOADOUTS = {
   "ori-2-helicoptero": { velocidadKmH: 300, radarKm: 12, rcs: 0, evasion: 0.15, armas: { ataka: 16 } },
   "ori-3-helicoptero": { velocidadKmH: 300, radarKm: 16, rcs: 0.1, evasion: 0.25, armas: { ataka: 16, igla: 2 } },
 
+  "eur-1-helicoptero": { velocidadKmH: 242, radarKm: 8, rcs: 0, evasion: 0.12, armas: { hot: 6 } }, // Bo 105 PAH-1
+  "eur-2-helicoptero": { velocidadKmH: 290, radarKm: 12, rcs: 0, evasion: 0.2, armas: { spike: 8, mistral: 2 } }, // Tiger HAD
+  "eur-3-helicoptero": { velocidadKmH: 290, radarKm: 16, rcs: 0.1, evasion: 0.28, armas: { spike: 8, mistral: 4 } }, // Tiger Mk III
+
   // ---------- Drones ----------
+  "eur-1-drone": { velocidadKmH: 740, radarKm: 120, rcs: 0.2, evasion: 0.35, armas: {} }, // CL-289, a reacción
+  "eur-2-drone": { velocidadKmH: 235, radarKm: 200, rcs: 0.2, evasion: 0.3, armas: {} },
+  "eur-3-drone": { velocidadKmH: 500, radarKm: 300, rcs: 0.15, evasion: 0.3, armas: { brimstone: 4 } },
   // Los t1/t2 son recon puro (ver docs/MISSILES.md §4). Los t3 sí van armados
   // —MQ-9 Reaper y Orion lo están— y eso los hace también BLANCO válido: no
   // combaten en provincia, pero un caza enemigo puede derribarlos con misiles.
@@ -313,6 +436,8 @@ export const AIR_LOADOUTS = {
   // Lo que ven en el mar está en sensors-data.js; aquí, el radar contra aviones.
   "occ-2-awacs": { velocidadKmH: 648, radarKm: 400, rcs: 0, evasion: 0.05, armas: {} }, // E-2D, AN/APY-9
   "ori-2-awacs": { velocidadKmH: 250, radarKm: 240, rcs: 0, evasion: 0.05, armas: {} }, // Ka-31, E-801M Oko
+  "eur-2-awacs": { velocidadKmH: 309, radarKm: 280, rcs: 0, evasion: 0.05, armas: {} }, // Merlin Crowsnest
+  "eur-2-helicoptero-asw": { velocidadKmH: 300, radarKm: 10, rcs: 0, evasion: 0.15, asw: true, armas: { mu90: 2 } }, // NH90 NFH
   "occ-2-helicoptero-asw": { velocidadKmH: 267, radarKm: 10, rcs: 0, evasion: 0.15, asw: true, armas: { mk54: 3 } }, // MH-60R
   "ori-2-helicoptero-asw": { velocidadKmH: 270, radarKm: 10, rcs: 0, evasion: 0.12, asw: true, armas: { apr2: 2 } }, // Ka-27PL
 
@@ -442,7 +567,54 @@ export const AIR_CARGAS = {
     },
   },
 
+  "eur-1-caza": { // Mirage 2000C
+    plazas: 6,
+    compatibles: ["super530", "magic2", "paveway"],
+    tope: { super530: 2 },
+    misiones: {
+      aire: { super530: 2, magic2: 4 },
+      tierra: { paveway: 4, magic2: 2 },
+    },
+  },
+  "eur-2-caza": { // Rafale M: hace de todo menos cazar radares, que no lleva arma para eso
+    plazas: 10,
+    compatibles: ["mica", "hammer", "am39"],
+    tope: { mica: 8, am39: 2 },
+    misiones: {
+      mar: { am39: 2, mica: 6 },
+      aire: { mica: 8 },
+      tierra: { hammer: 6, mica: 4 },
+    },
+  },
+  "eur-3-caza": { // Gripen E
+    plazas: 9,
+    compatibles: ["meteor", "irist", "hammer", "rbs15"],
+    tope: { meteor: 7, rbs15: 2 },
+    misiones: {
+      mar: { rbs15: 2, meteor: 3, irist: 2 },
+      aire: { meteor: 7, irist: 2 },
+      tierra: { hammer: 4, meteor: 3, irist: 2 },
+    },
+  },
+  "eur-3-caza-tempest": { // bodega interna
+    plazas: 8,
+    compatibles: ["meteor", "irist", "hammer"],
+    misiones: {
+      aire: { meteor: 6, irist: 2 },
+      tierra: { hammer: 4, meteor: 2, irist: 2 },
+    },
+  },
+
   // ---------- Bombarderos ----------
+  "eur-2-bombardero": { // Tornado GR4
+    plazas: 14,
+    compatibles: ["paveway", "brimstone", "alarm"],
+    tope: { alarm: 6 },
+    misiones: {
+      tierra: { paveway: 8, brimstone: 6 },
+      sead: { alarm: 6, paveway: 4 },
+    },
+  },
   // Ninguno lleva aire-aire: un bombardero no se defiende, se escolta.
   "occ-1-bombardero": { // B-52G
     plazas: 16,
@@ -546,12 +718,17 @@ export const SAM_RANGE_KM = {
   "ori-1-antiaereo": 5, // ZSU-23-4 Shilka
   "ori-2-antiaereo": 45, // 9K37 Buk
   "ori-3-antiaereo": 200, // S-400 Triumf
+  "eur-1-antiaereo": 5, // Gepard
+  "eur-2-antiaereo": 40, // IRIS-T SLM
+  "eur-3-antiaereo": 150, // SAMP/T NG
   antiaereo: 5, // alias legacy
 };
 
 // Probabilidad de que una batería antiaérea acierte al avión que la ataca, y
 // daño que le hace. Es la penalización por volar sobre defensas activas.
 export const SAM_PK = 0.35;
+// El IRIS-T llega menos lejos que el Patriot y el Buk y a cambio falla menos.
+export const SAM_PK_POR_TIPO = { "eur-2-antiaereo": 0.45, "eur-3-antiaereo": 0.38 };
 export const SAM_DAMAGE = 45;
 
 // Un blanco a quemarropa no da tiempo de reacción; al límite de la envolvente el
@@ -582,6 +759,9 @@ export const SAM_RADAR = {
   "ori-1-antiaereo": { km: 30, antiStealth: 0 }, // ZSU-23-4 Shilka
   "ori-2-antiaereo": { km: 160, antiStealth: 0.05 }, // 9K37 Buk
   "ori-3-antiaereo": { km: 350, antiStealth: 0.15 }, // S-400 con acompañamiento métrico
+  "eur-1-antiaereo": { km: 40, antiStealth: 0 }, // Gepard: el único de los tres con radar de búsqueda propio
+  "eur-2-antiaereo": { km: 140, antiStealth: 0.05 }, // IRIS-T SLM
+  "eur-3-antiaereo": { km: 300, antiStealth: 0.14 }, // SAMP/T NG
   antiaereo: { km: 30, antiStealth: 0 }, // alias legacy
 };
 
@@ -631,6 +811,7 @@ const NAVAL_AA_BASE = {
 const NAVAL_AA_DOCTRINE = {
   occidental: { km: 0.9, pk: 1.15, ciws: 1.2 },
   oriental:   { km: 1.25, pk: 0.95, ciws: 0.9 },
+  europea:    { km: 1.05, pk: 1.08, ciws: 1 }, // Aster: ni la que más acierta ni la que más lejos llega
 };
 
 // Un Shilka de los 80 no es un PAC-3. El alcance es lo que más salta por tier
@@ -642,12 +823,12 @@ const NAVAL_AA_TIER = {
 };
 
 export const NAVAL_AA = {};
-for (const doc of ["occidental", "oriental"]) {
+for (const doc of Object.keys(NAVAL_AA_DOCTRINE)) {
   for (let t = 1; t <= 3; t++) {
     for (const [cat, b] of Object.entries(NAVAL_AA_BASE)) {
       const d = NAVAL_AA_DOCTRINE[doc];
       const s = NAVAL_AA_TIER[t];
-      NAVAL_AA[`${doc === "occidental" ? "occ" : "ori"}-${t}-${cat}`] = {
+      NAVAL_AA[`${prefijo(doc)}-${t}-${cat}`] = {
         km: Math.round(b.km * d.km * s.km),
         pk: Math.min(0.85, +(b.pk * d.pk * s.pk).toFixed(3)),
         ciws: Math.min(0.85, +(b.ciws * d.ciws * s.ciws).toFixed(3)),
@@ -691,6 +872,9 @@ export const CARRIER_CAPACITY = {
   "ori-1-portaviones": 20, // Kiev (Proy. 1143)
   "ori-2-portaviones": 30, // Kuznetsov (Proy. 11435)
   "ori-3-portaviones": 50, // Shtorm (Proy. 23000)
+  "eur-1-portaviones": 30, // São Paulo (ex Foch)
+  "eur-2-portaviones": 40, // Charles de Gaulle
+  "eur-3-portaviones": 50, // France Libre
   portaviones: 40, // alias legacy
 };
 
@@ -708,6 +892,9 @@ export const CARRIER_CAPABLE = new Set([
   "ori-2-caza", // Su-27 → Su-33
   "ori-3-caza", // Su-57 (concesión, ver arriba)
   "ori-3-drone", // Orion
+  "eur-2-caza", // Rafale M
+  "eur-3-bombardero", // dron del Rafale F5 (concesión: Francia aún no ha decidido una versión naval)
+  "eur-2-awacs", "eur-2-helicoptero-asw", // Merlin Crowsnest y NH90
   "occ-2-awacs", "ori-2-awacs", // E-2D Hawkeye y Ka-31
   "occ-2-helicoptero-asw", "ori-2-helicoptero-asw", // MH-60R y Ka-27
 ]);

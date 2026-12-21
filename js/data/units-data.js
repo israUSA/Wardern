@@ -1,6 +1,6 @@
 // =====================================================================
-// Roster terrestre/aéreo de Wardern — 60 variantes de doctrina × tier
-// (10 categorías × 2 doctrinas × 3 tiers) + 10 alias legacy.
+// Roster terrestre/aéreo de Wardern — 90 variantes de doctrina × tier
+// (10 categorías × 3 doctrinas × 3 tiers) + 10 alias legacy.
 // Patrón heredado del roster naval (docs/NAVAL.md, js/data/naval-data.js):
 //  - hp = 100 SIEMPRE: el motor instancia a 100 HP y retira con HP < 30;
 //    la fragilidad se expresa con la matriz `defense` (daño ×= 20/(20+def)).
@@ -26,6 +26,8 @@
 //    filtra con `u.legacy`) pero las partidas viejas que tienen unidades con esas
 //    ids cargan y combaten exactamente igual que antes.
 // =====================================================================
+
+import { DOCTRINES, prefijo } from "./doctrines-data.js";
 
 // ---- ANCLA TIER 2 (stats del roster plano original, verificado R1-R12) ----
 const LEGACY_BASE = {
@@ -169,7 +171,24 @@ const DOCTRINE_DELTAS = {
     helicoptero: {},
     drone:       {},
   },
+  // Europa va entre las dos: algo de la pegada de una y algo del aguante de la otra.
+  // Lo suyo son las ruedas (DOCTRINE_SPEED_MULT) y lo antiaéreo, y lo paga el bombardero.
+  europea: {
+    infanteria:  { defense: { drone: 1 } },
+    motorizada:  {},
+    mbt:         {},
+    cazatanques: {},
+    artilleria:  {},
+    antiaereo:   { attack: { caza: 1, helicoptero: 1 } },
+    caza:        { attack: { caza: 1 } },
+    bombardero:  {},
+    helicoptero: {},
+    drone:       {},
+  },
 };
+
+// Velocidad por doctrina: el VBCI, el Centauro o el RCH 155 van sobre ruedas.
+const DOCTRINE_SPEED_MULT = { europea: { motorizada: 1.1, cazatanques: 1.15, artilleria: 1.1 } };
 
 // ---- HP base por categoría (ancla t2, doctrina neutra) ----
 //
@@ -224,6 +243,11 @@ const DOCTRINE_HP_MULT = {
     artilleria: 1, antiaereo: 1,
     caza: 1, bombardero: 1, helicoptero: 1, drone: 1,
   },
+  europea: {
+    infanteria: 1.015, motorizada: 1.015, mbt: 1.015, cazatanques: 1.015,
+    artilleria: 1.015, antiaereo: 1.015,
+    caza: 1.01, bombardero: 1, helicoptero: 1.02, drone: 1.01,
+  },
 };
 
 // Multiplicador de ATAQUE por doctrina y categoría: el contrapeso del anterior.
@@ -240,6 +264,11 @@ const DOCTRINE_ATK_MULT = {
     infanteria: 1, motorizada: 1, mbt: 1, cazatanques: 1,
     artilleria: 1, antiaereo: 1,
     caza: 1, bombardero: 1, helicoptero: 1, drone: 1,
+  },
+  europea: {
+    infanteria: 1.025, motorizada: 1.025, mbt: 1.03, cazatanques: 1.03,
+    artilleria: 1.025, antiaereo: 1.03,
+    caza: 1.04, bombardero: 1, helicoptero: 1.03, drone: 1.04,
   },
 };
 
@@ -274,6 +303,18 @@ const NAMES = {
     bombardero:  ["Tu-22M2", "Tu-22M3", "Tu-160M"],
     helicoptero: ["Mi-24D", "Mi-28N", "Mi-28NM"],
     drone:       ["Pchela-1T", "Orlan-10", "Orion"],
+  },
+  europea: {
+    infanteria:  ["Infantería FAMAS", "Infantería G36", "Infantería HK416"],
+    motorizada:  ["Marder 1A3", "VBCI", "Puma"],
+    mbt:         ["Leopard 1A5", "Leopard 2A6", "Leclerc XLR"],
+    cazatanques: ["Jaguar 1", "VAB Méphisto", "Centauro II"],
+    artilleria:  ["AMX-30 AuF1", "PzH 2000", "RCH 155"],
+    antiaereo:   ["Gepard", "IRIS-T SLM", "SAMP/T NG"],
+    caza:        ["Mirage 2000C", "Rafale M", "Gripen E"],
+    bombardero:  ["Avro Vulcan B.2", "Tornado GR4", "Dron de combate del Rafale F5"],
+    helicoptero: ["Bo 105 PAH-1", "Tiger HAD", "Tiger Mk III"],
+    drone:       ["CL-289", "CU-161 Sperwer", "Eurodrone"],
   },
 };
 
@@ -346,7 +387,7 @@ function buildTier(anchor, cat, doctrine, tier, name) {
   // muerta si alguna vez se bajan mucho las cifras.
   def.hp = Math.max(1, Math.round(CATEGORY_HP[cat] * DOCTRINE_HP_MULT[doctrine][cat] * TIER_HP_MULT[tier]));
   return {
-    id: `${doctrine === "occidental" ? "occ" : "ori"}-${tier}-${cat}`,
+    id: `${prefijo(doctrine)}-${tier}-${cat}`,
     doctrine, tier, category: cat,
     name, icon: ICONS[cat],
     ...def,
@@ -355,13 +396,14 @@ function buildTier(anchor, cat, doctrine, tier, name) {
 
 export const GROUND_VARIANTS = {};
 for (const cat of KEYS) {
-  for (const doctrine of ["occidental", "oriental"]) {
+  for (const doctrine of Object.keys(DOCTRINES)) {
     // ancla t2 = base legacy + multiplicador de ataque de doctrina + deltas finos.
     // El multiplicador va ANTES que los deltas enteros: así el +1 de una clave
     // concreta sigue siendo exactamente +1 y no queda diluido por el redondeo.
     const anchor = cloneDef(LEGACY_BASE[cat]);
     anchor.attack = scaleMatrix(anchor.attack, DOCTRINE_ATK_MULT[doctrine][cat], false);
     applyDeltas(anchor, DOCTRINE_DELTAS[doctrine][cat]);
+    anchor.speed = Math.round(anchor.speed * (DOCTRINE_SPEED_MULT[doctrine]?.[cat] ?? 1));
     for (let tier = 1; tier <= 3; tier++) {
       const v = buildTier(anchor, cat, doctrine, tier, NAMES[doctrine][cat][tier - 1]);
       GROUND_VARIANTS[v.id] = v;
@@ -417,6 +459,20 @@ export const EXTRA_VARIANTS = {
     terrainAtkPenalty: {},
     rangedTicks: 0,
   },
+  // El Tempest convive con el Gripen E como el F-35 con el F-22. Es un proyecto: su
+  // servicio está previsto para 2035. Se ve algo más en el radar que un F-35 y lleva
+  // más misiles aire-aire; cuesta lo mismo.
+  "eur-3-caza-tempest": {
+    id: "eur-3-caza-tempest", doctrine: "europea", tier: 3, category: "caza",
+    name: "GCAP Tempest", icon: "caza",
+    cost: { money: 55000, supplies: 5000, manpower: 400, fuel: 3800 },
+    buildHours: 32, hp: 100, speed: 120, captures: false, air: true,
+    attack: { infanteria: 7, motorizada: 7, mbt: 5, cazatanques: 5, artilleria: 11, antiaereo: 9, caza: 14, bombardero: 28, helicoptero: 22, drone: 25 },
+    defense: { infanteria: 10, motorizada: 10, mbt: 10, cazatanques: 10, artilleria: 10, antiaereo: 9, caza: 13, bombardero: 13, helicoptero: 13, drone: 13 },
+    terrainDefBonus: { llanura: 1, bosque: 1, selva: 1, montaña: 1, desierto: 1, tundra: 1, urbano: 1 },
+    terrainAtkPenalty: {},
+    rangedTicks: 0,
+  },
   // Convive con el MQ-9 (occ-3-drone) igual que el F-35 con el F-22. No es un
   // Reaper mejor: es otra cosa. Cuesta el triple, no lleva armas y vuela más
   // lento, pero su firma radar (rcs 0.96 en air-combat-data.js) lo vuelve
@@ -450,6 +506,7 @@ function ojoNaval(base, id, extra) {
 for (const [doc, awacs, heli] of [
   ["occ", { name: "E-2D Hawkeye", nota: NOTA_AWACS, cost: { money: 60000, supplies: 5500, manpower: 300, fuel: 3200 }, buildHours: 30, hp: 100, speed: 100 }, "MH-60R Seahawk"],
   ["ori", { name: "Ka-31", nota: NOTA_AWACS, cost: { money: 45000, supplies: 4200, manpower: 250, fuel: 2400 }, buildHours: 26, hp: 90, speed: 80 }, "Ka-27PL"],
+  ["eur", { name: "Merlin Crowsnest", nota: NOTA_AWACS, cost: { money: 48000, supplies: 4500, manpower: 250, fuel: 2600 }, buildHours: 27, hp: 92, speed: 84 }, "NH90 NFH"],
 ]) {
   const a = ojoNaval(`${doc}-2-drone`, `${doc}-2-awacs`, { ...awacs, category: "awacs", icon: "drone" });
   a.attack = cero(a.attack);

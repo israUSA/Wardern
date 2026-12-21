@@ -24,6 +24,7 @@
 //
 // Una operación que no termina en AI_LANDING_MAX_DAYS se cancela: la fuerza
 // embarcada vuelve al puerto y desembarca en casa.
+import { prefijo } from "../data/doctrines-data.js";
 import * as C from "../data/constants.js";
 import { S, unitDef, isNaval, controller, atWar, hpFrac, distKm, log, aBordo } from "./state.js";
 import { orderMove, orderStop, findPath, edgeMinutes } from "./movement.js";
@@ -130,7 +131,7 @@ function tierraConectada(state, iso) {
 const valorPlaya = (p) => (p.vp || 1) * (p.capital ? 2 : 1);
 
 const tipoTransporte = (state, iso) =>
-  `${state.countries[iso].doctrine === "oriental" ? "ori" : "occ"}-1-transporte`;
+  `${prefijo(state.countries[iso].doctrine)}-1-transporte`;
 
 // Horas de travesía por la ruta real (a velocidad de transporte, que es a la que
 // navega la tropa embarcada), o Infinity sin ruta

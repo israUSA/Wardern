@@ -2,7 +2,7 @@
 import * as C from "../data/constants.js";
 import { PERSONALITIES, DEFAULT_PERSONALITY, rollPersonality } from "../data/personalities-data.js";
 import { UNITS as GROUND_UNITS } from "../data/units-data.js";
-import { DOCTRINES, TIERS } from "../data/doctrines-data.js";
+import { DOCTRINES, TIERS, prefijo } from "../data/doctrines-data.js";
 import { NAVAL_UNITS, NAVAL_CATEGORIES } from "../data/naval-data.js";
 import { DRONE_VISION_KM } from "../data/missiles-data.js";
 import { verElMar } from "./sensors.js";
@@ -48,7 +48,7 @@ export function combatDef(u) {
   if (def?.category === "suministro") return unitDef(u.type.replace("suministro", "transporte"));
   if (!aBordo(u)) return def;
   const d = unitDef(u.type);
-  const doc = d.doctrine === "oriental" ? "ori" : "occ";
+  const doc = prefijo(d.doctrine);
   return unitDef(`${doc}-${Math.min(Math.max(d.tier ?? 1, 1), 3)}-transporte`) || unitDef("occ-1-transporte");
 }
 

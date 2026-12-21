@@ -80,7 +80,7 @@ const tope = (v, m) => Math.max(-m, Math.min(m, v)), vira = (a, b) => Math.atan2
 // por eso un rumbo de la pantalla no es el mismo ángulo sobre el agua.
 const LADO = 176, laminas = {};
 // Fragatas y corbetas no tienen modelo propio todavía: usan el del destructor de su bando y nivel, más pequeño
-const DE_LAMINA = (id) => { const [doc, nivel, clase] = id.split("-"); return clase === "submarino" || clase === "suministro" ? `${doc}-2-${clase}` : `${doc}-${nivel}-${clase === "portaviones" ? clase : "destructor"}`; };
+const DE_LAMINA = (id) => { const [doc, nivel, clase] = id.replace("eur-", "occ-").split("-"); /* los europeos aún no tienen modelo que gire */ return clase === "submarino" || clase === "suministro" ? `${doc}-2-${clase}` : `${doc}-${nivel}-${clase === "portaviones" ? clase : "destructor"}`; };
 const lamina = (id) => laminas[id = DE_LAMINA(id)] ||= Object.assign(new Image(), { src: `${RAIZ}assets/giro/${id}.png` });
 const enAgua = (rb) => Math.atan2(Math.sin(rb) / .707, Math.cos(rb));
 // Cada barco recuerda por dónde ha pasado: de ahí salen el viraje y la estela.
@@ -131,8 +131,8 @@ function casco(g, n) {
 const bajo = (L) => Math.max(L.y + 44, ...vivas(L).map((e) => (humos[L.i].esc[e.k].py ?? puesto(L, e.k).y) + 36));
 const calma = matchMedia("(prefers-reduced-motion: reduce)").matches;
 // ---- La partida ----
-const FLOTAS = { occidental: ["occ-2-portaviones", "occ-2-destructor", "occ-2-submarino", "occ-2-awacs", "harpoon", "occ-2-caza"], oriental: ["ori-2-portaviones", "ori-2-destructor", "ori-2-submarino", "ori-2-awacs", "kalibrAb", "ori-2-caza"] };
-const bando = (i) => (O.flotas?.[i].cv.tipo.startsWith("ori") ?? i ? "oriental" : "occidental"), DE = (i) => FLOTAS[bando(i)];
+const FLOTAS = { occidental: ["occ-2-portaviones", "occ-2-destructor", "occ-2-submarino", "occ-2-awacs", "harpoon", "occ-2-caza"], oriental: ["ori-2-portaviones", "ori-2-destructor", "ori-2-submarino", "ori-2-awacs", "kalibrAb", "ori-2-caza"], europea: ["eur-2-portaviones", "eur-2-destructor", "eur-2-submarino", "eur-2-awacs", "exocet", "eur-2-caza"] };
+const bando = (i) => ({ occ: "occidental", ori: "oriental", eur: "europea" })[O.flotas?.[i].cv.tipo.slice(0, 3) ?? (i ? "ori" : "occ")], DE = (i) => FLOTAS[bando(i)];
 // La batalla de práctica: un Nimitz contra un Kuznetsov, con lo mismo cada uno
 const PRACTICA = [["USS Nimitz", ["USS Mason", "USS Laboon", "USS Cole"], "F/A-18E", "USNS Supply"], ["Almirante Kuznetsov", ["Udaloy", "Almirante Levchenko", "Almirante Kulakov"], "Su-27", "Berezina"]];
 const practica = (i, P) => { const F = DE_SERIE(P.manada), t = DE(i), N = PRACTICA[i]; Object.assign(F.cv, { tipo: t[0], nombre: N[0] }); F.naves.forEach((n, k) => Object.assign(n, { tipo: t[1], nombre: N[1][k] })); F.subs.forEach((s) => { s.tipo = t[2]; }); Object.assign(F.sum, { tipo: i ? "ori-2-suministro" : "occ-2-suministro", nombre: N[3] }); return Object.assign(F, { caza: t[5], cazaNombre: N[2], espia: t[3], espiaNombre: "avión radar", misil: t[4], misilAire: i ? "kh35" : "harpoon" }); };

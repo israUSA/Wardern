@@ -4,33 +4,47 @@
 // aéreas y navales puede reclutar (availableVariants en js/engine/state.js).
 //
 // Criterio histórico-geográfico (América, años 80 → ultra-moderno):
-//  - OCCIDENTAL: órbita OTAN/occidente — EEUU y Canadá; México, Centroamérica y
+//  - OCCIDENTAL: órbita OTAN/occidente — EEUU; México, Centroamérica y
 //    Caribe (esfera de influencia de EEUU y programas FMS); Colombia, Ecuador y
 //    Perú (cooperación militar con occidente); y el Cono Sur
-//    (Brasil, Argentina, Chile, Uruguay, Paraguay): aunque con industria y compras
-//    propias, su material es de procedencia occidental (Leopard 2 chilenos, F-16
-//    y Gripen brasileños, TAM/M109 argentinos). No hay tercera doctrina: el motor
-//    soporta dos y el "sabor propio" sureño vive en el roster occidental.
+//    (Argentina, Chile, Uruguay, Paraguay): aunque con industria y compras
+//    propias, su material es de procedencia occidental (F-16 chilenos y argentinos,
+//    TAM/M109 argentinos).
+//  - EUROPEA (docs/EUROPA.md): Brasil (Gripen, Leopard 1, Riachuelo, Tamandaré,
+//    ex São Paulo) y Canadá (Leopard 2, destructores River).
+//
+// `pfx` es el prefijo de los ids de esa doctrina (occ-2-mbt). Nadie más debe
+// deducirlo: usar prefijo(), que así una doctrina nueva no rompe nada.
 //  - ORIENTAL: bloque soviético/ruso o herencia de él — Cuba (T-62, BMP, MiG-23),
 //    Venezuela (T-72B3, BMP-3, Buk, Su-30), Nicaragua (herencia sandinista:
 //    T-55, Mi-24) y Bolivia (material chino/ruso: HJ-8, FN-6, K-8).
 export const DOCTRINES = {
   occidental: {
+    pfx: "occ",
     name: "Doctrina Occidental",
     desc: "Equipamiento OTAN y aliados: superioridad técnica, blindaje y aviónica. Variantes +defensa.",
     countries: [
-      "USA", "CAN", "MEX", "GTM", "BLZ", "HND", "SLV", "CRI", "PAN",
+      "USA", "MEX", "GTM", "BLZ", "HND", "SLV", "CRI", "PAN",
       "DOM", "HTI", "JAM", "BHS", "TTO", "GRL",
       "COL", "ECU", "PER", "GUY", "SUR",
-      "BRA", "ARG", "CHL", "URY", "PRY",
+      "ARG", "CHL", "URY", "PRY",
     ],
   },
   oriental: {
+    pfx: "ori",
     name: "Doctrina Oriental",
     desc: "Equipamiento del bloque soviético/ruso: masa de fuego y presión artillera. Variantes +ataque.",
     countries: ["CUB", "VEN", "NIC", "BOL"],
   },
+  europea: {
+    pfx: "eur",
+    name: "Doctrina Europea",
+    desc: "Equipamiento europeo: blindados sobre ruedas más rápidos, buena puntería antiaérea y el misil aire-aire de mayor alcance. Sin bombardero pesado moderno.",
+    countries: ["BRA", "CAN"],
+  },
 };
+
+export const prefijo = (doctrine) => DOCTRINES[doctrine]?.pfx || "occ";
 
 // Tiers de investigación (secuenciales; el ancla de balance es el tier 2 "Años 2000")
 export const TIERS = [

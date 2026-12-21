@@ -1614,7 +1614,7 @@ function misilesSection(state, u) {
 
   // Reparto de las celdas
   const actual = presetDe(u.type, x);
-  html += `<div class="carga-huecos"><b>${D.celdas}</b> celdas para repartir. Cada cuadro es un misil.</div>
+  if (D.celdas) html += `<div class="carga-huecos"><b>${D.celdas}</b> celdas para repartir. Cada cuadro es un misil.</div>
     <div class="msl-celdas">${D.opciones.map((id) => `<i style="background:${CELDA_COLOR[id]}"></i>`.repeat(x[id] || 0)).join("")}</div>
     <div class="carga-misiones">${presetsCeldas(u.type).map((p) =>
       `<button class="carga-mision${actual === p.key ? " on" : ""}" data-msl-preset="${p.key}" title="${p.ayuda}">${p.nombre}</button>`).join("")}</div>`;
@@ -1627,7 +1627,7 @@ function misilesSection(state, u) {
   }
   const fijos = Object.entries(D.fijos);
   if (fijos.length) {
-    html += `<div class="carga-huecos">En su propio lanzador, sin quitar sitio: ${fijos.map(([id, n]) =>
+    html += `<div class="carga-huecos">${D.celdas ? "En su propio lanzador, sin quitar sitio" : "Todo va en lanzadores fijos, no hay nada que repartir"}: ${fijos.map(([id, n]) =>
       `<span title="${MISSILES[id].ayuda}">${n} ${nombreMisil(u.type, id)}</span>`).join(" · ")}</div>`;
   }
 

@@ -48,6 +48,8 @@ export const RUIDO_QUIETO = 0.55;
 export const OJOS_AEREOS = {
   "occ-2-awacs": { superficie: 900 },
   "ori-2-awacs": { superficie: 650 },
+  "eur-2-awacs": { superficie: 740 },
+  "eur-2-helicoptero-asw": { superficie: 180, sonar: 330 },
   "occ-2-helicoptero-asw": { superficie: 200, sonar: 330 },
   "ori-2-helicoptero-asw": { superficie: 160, sonar: 290 },
 };

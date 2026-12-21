@@ -1,11 +1,36 @@
-# Rama europea (propuesta, sin programar)
+# Rama europea (en marcha)
 
 Tercera doctrina, `europea`, ids `eur-{tier}-{categoría}`, para **Brasil y Canadá**. Investigado el
-2026-12-21. Nada de esto está dibujado ni programado: primero se acuerda la lista.
+2026-12-21. Lista acordada con el usuario. Datos y motor escritos; dibujos, ninguno todavía.
 
 Criterio: europeo de verdad, y si Brasil o Canadá lo tienen o lo han elegido, ese gana.
 **B** = lo usa, lo usó o lo ha elegido Brasil. **C** = lo mismo, Canadá. **\*** = proyecto que aún
 no existe en servicio, como ya pasa con el Shtorm y el Lider en la oriental.
+
+## Estado y pendientes
+
+Decidido: IRIS-T SLM en el tier 2, submarino Suffren, tanque Leclerc XLR y Tempest incluido.
+
+Hecho: las 52 fichas, sus armas y cargas, los misiles de barco, el motor abierto a tres ramas
+(`prefijo()` en `doctrines-data.js`), Brasil y Canadá asignados, y las pruebas ampliadas.
+
+Pendiente, en este orden:
+
+1. **Pruebas y equilibrio.** Pasar `tools/test-variants.mjs` y `tools/test-naval.mjs`, a la vez. Antes
+   del cambio daban 178 y 224 en verde. Si la europea se sale de los márgenes, se ajusta en
+   `DOCTRINE_ATK_MULT`, `DOCTRINE_HP_MULT` y `DOCTRINE_DELTAS` (`units-data.js`) o en `EUROPA`
+   (`naval-data.js`). En `test-naval`, el caso del bot con flota espera que Brasil encargue aparatos
+   `occ-2-…`: ahora deben ser `eur-2-…`.
+2. **Verla en el juego** con Brasil: reclutar, panel de misiles del Type 45 (sin celdas que
+   repartir) y una batalla naval dirigida. Nada de esto se ha abierto aún en el navegador.
+3. **Dibujos**, con la skill `redibujar-unidades`: primero tanques y cazas (con el Tempest), luego el
+   resto de tierra y aire, y los barcos. Al terminar cada uno se añade su id a `EUR_DIBUJADAS`
+   (`js/data/sprites.js`); hasta entonces sale el dibujo occidental del mismo puesto.
+4. Modelos de barco que giran (`tools/barcos-360.py`) y quitar el préstamo de `DE_LAMINA` en `sala.js`.
+5. Dibujos de los misiles europeos: hoy todos son prestados.
+6. Poner al día `UNITS.md`, `NAVAL.md`, `AIR-COMBAT.md`, `MISSILES.md`, `GDD.md`, `ARTE.md` y `ROADMAP.md`.
+
+Decisión abierta: el Visby sueco sigue en la rama occidental.
 
 ## Unidades: 52
 
@@ -16,7 +41,7 @@ no existe en servicio, como ya pasa con el Shtorm y el Lider en la oriental.
 | Tanque | Leopard 1A5 **B** | Leopard 2A6 **C** | Leclerc XLR |
 | Cazatanques | Jaguar 1 (HOT) | VAB Méphisto (HOT) | Centauro II **B** |
 | Artillería | AMX-30 AuF1 | PzH 2000 | RCH 155 |
-| Antiaéreo | Gepard **B** | SAMP/T | SAMP/T NG **B** (negociándolo) |
+| Antiaéreo | Gepard **B** | IRIS-T SLM | SAMP/T NG **B** (negociándolo) |
 | Caza | Mirage 2000C **B** | Rafale M | Gripen E **B** |
 | Bombardero | Avro Vulcan B.2 | Tornado GR4 | Dron furtivo del Rafale F5 * |
 | Helicóptero | Bo 105 PAH-1 | Tiger HAD | Tiger Mk III * |

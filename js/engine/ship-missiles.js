@@ -38,8 +38,8 @@ function proporcional(mezcla, C) {
 // Mezclas hechas que admite ese buque. La primera es la que trae de astillero.
 export function presetsCeldas(type) {
   const D = misilesDef(type);
-  if (!D) return [];
-  return CELDAS_PRESETS[unitDef(type)?.doctrine === "oriental" ? "oriental" : "occidental"]
+  if (!D?.celdas) return []; // sin celdas que repartir no hay nada que elegir
+  return (CELDAS_PRESETS[unitDef(type)?.doctrine] || CELDAS_PRESETS.occidental)
     .map((p) => ({ key: p.key, nombre: p.nombre, ayuda: p.ayuda, celdas: proporcional(p.mezcla, D.celdas) }));
 }
 
@@ -84,7 +84,7 @@ export function quedan(u, id) {
 export function nombreMisil(type, id) {
   if (id === "sam") return misilesDef(type)?.sam || MISSILES.sam.nombre;
   const w = MISSILES[id];
-  return w?.nombrePorDoctrina?.[unitDef(type)?.doctrine] || w?.nombre || id;
+  return misilesDef(type)?.nombres?.[id] || w?.nombrePorDoctrina?.[unitDef(type)?.doctrine] || w?.nombre || id;
 }
 
 // --- Dónde se recarga -------------------------------------------------------

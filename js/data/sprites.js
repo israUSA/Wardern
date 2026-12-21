@@ -185,6 +185,24 @@ export const SPRITES = {
     kalibrAb: "assets/sprites/m-tomahawk.svg", // Kalibr contra barcos
     asroc: "assets/sprites/m-mk54.svg",        // ASROC: lo que se ve es su torpedo
     kalibrAs: "assets/sprites/m-apr2.svg",     // Kalibr contra submarinos
+    // --- europeos: todos prestados hasta que tengan dibujo propio ---
+    magic2: "assets/sprites/m-aim9.svg",
+    super530: "assets/sprites/m-aim7.svg",
+    mica: "assets/sprites/m-r77.svg",
+    meteor: "assets/sprites/m-aim120.svg",
+    irist: "assets/sprites/m-aim9x.svg",
+    mistral: "assets/sprites/m-stinger.svg",
+    bomba: "assets/sprites/m-kab.svg",
+    paveway: "assets/sprites/m-gbu.svg",
+    hammer: "assets/sprites/m-gbu.svg",
+    brimstone: "assets/sprites/m-hellfireL.svg",
+    alarm: "assets/sprites/m-agm88.svg",
+    hot: "assets/sprites/m-tow.svg",
+    spike: "assets/sprites/m-hellfireL.svg",
+    mu90: "assets/sprites/m-mk54.svg",
+    am39: "assets/sprites/m-harpoon.svg",
+    rbs15: "assets/sprites/m-harpoon.svg",
+    exocet: "assets/sprites/m-harpoon.svg",
     // --- bombas guiadas ---
     gbu: "assets/sprites/m-gbu.svg", // GBU-31 JDAM
     kab: "assets/sprites/m-kab.svg", // KAB-500S
@@ -215,3 +233,13 @@ export const SPRITES = {
     explosion: "assets/sprites/fx-explosion.svg",
   },
 };
+
+// Rama europea: las que ya tienen dibujo propio, y las demás con el de la occidental
+// del mismo puesto hasta que les toque (docs/EUROPA.md §Dibujos).
+const EUR_DIBUJADAS = new Set([]); // p. ej. "eur-1-mbt", con su archivo v-eur-1-mbt.svg ya hecho
+for (const [id, ruta] of Object.entries(SPRITES.variantes)) {
+  if (!id.startsWith("occ-")) continue;
+  const eur = id.replace("occ-", "eur-");
+  SPRITES.variantes[eur] = EUR_DIBUJADAS.has(eur) ? `assets/sprites/v-${eur}.svg` : ruta;
+}
+SPRITES.variantes["eur-3-caza-tempest"] = EUR_DIBUJADAS.has("eur-3-caza-tempest") ? "assets/sprites/v-eur-3-caza-tempest.svg" : SPRITES.variantes["occ-3-caza-f35"];

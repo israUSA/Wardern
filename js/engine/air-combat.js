@@ -15,7 +15,7 @@ import { golpeNaval, anotarGolpe } from "./naval-battle.js";
 import * as C from "../data/constants.js";
 import { VENTANA_MIN, GUARDIA_KM, GUARDIA_TIROS } from "../data/batalla-naval-data.js";
 import {
-  AIR_WEAPONS, AIR_LOADOUTS, AIR_CARGAS, MISIONES, GROUND_EVASION, SAM_RANGE_KM, SAM_PK, SAM_DAMAGE,
+  AIR_WEAPONS, AIR_LOADOUTS, AIR_CARGAS, MISIONES, GROUND_EVASION, SAM_RANGE_KM, SAM_PK, SAM_PK_POR_TIPO, SAM_DAMAGE,
   PK_RANGE_CURVE, PK_VET_BONUS, REARM_MIN_AEROBASE, AIR_RANGE_SCALE,
   firmaDe, SAM_RADAR, CARRIER_CAPACITY, CARRIER_CAPABLE, SQUADRON_AIRCRAFT, NAVAL_AA, NAVAL_AA_DAMAGE,
 } from "../data/air-combat-data.js";
@@ -522,7 +522,7 @@ function samReaction(state, shooter) {
     if (cat === "antiaereo") {
       R = (SAM_RANGE_KM[e.type] ?? SAM_RANGE_KM.antiaereo) * AIR_RANGE_SCALE;
       const rad = SAM_RADAR[e.type] || SAM_RADAR.antiaereo;
-      pk = SAM_PK * (1 - rcsOf(shooter) * (1 - (rad?.antiStealth || 0)));
+      pk = (SAM_PK_POR_TIPO[e.type] ?? SAM_PK) * (1 - rcsOf(shooter) * (1 - (rad?.antiStealth || 0)));
       dmg = SAM_DAMAGE;
     } else {
       const aa = navalAA(e.type);

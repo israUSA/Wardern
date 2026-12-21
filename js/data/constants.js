@@ -277,6 +277,7 @@ export const AIR_RANGE_KM = {
 // El RQ-190 va desarmado a propósito (ver air-combat-data.js) y a cambio llega
 // donde no llega nada más que tenga tripulación.
 export const AIR_RANGE_KM_BY_TYPE = {
+  "eur-2-awacs": 1100, // Merlin: también helicóptero, con más depósito
   "ori-2-awacs": 900, // Ka-31: es un helicóptero, no un Hawkeye
   "occ-3-drone-rq190": 8400, // RQ-190 — penetración profunda, sin armas
   "occ-2-bombardero": 9000,  // B-2 Spirit
