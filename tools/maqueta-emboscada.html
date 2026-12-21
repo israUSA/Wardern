@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maqueta: cebo y emboscada</title>
+<link rel="stylesheet" href="../css/style.css">
+<style>
+  /* Maqueta jugable, no es el juego. Las reglas están en maqueta-emboscada-sim.js */
+  #mar, #tierra { position: absolute; inset: 0; width: 100%; height: 100%; } #mar { cursor: crosshair; }
+  #ficha { position: absolute; right: 12px; top: 12px; width: 320px; max-height: calc(100% - 24px); overflow-y: auto; padding: 14px; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; }
+  #ficha h2 { font-size: 17px; margin: 0 0 10px; } .gana { color: var(--ok); } .pierde { color: var(--danger); }
+  #voz { position: absolute; left: 0; right: 344px; top: 22px; text-align: center; font-size: 19px; font-weight: 700; text-shadow: 0 1px 4px #000, 0 0 14px #000; transition: opacity .3s; pointer-events: none; }
+  #pausado { position: absolute; left: 0; right: 344px; top: 52px; text-align: center; font-size: 13px; color: #ffffffcc; text-shadow: 0 1px 3px #000; pointer-events: none; }
+  .planes button, .nave, .tres button { background: #ffffff0a; border: 1px solid transparent; border-radius: 6px; color: var(--text-dim); font: 12px/1.4 var(--font); cursor: pointer; text-align: left; }
+  .planes button:hover, .nave:hover, .tres button:hover { background: #ffffff16; }
+  .planes button.on, .nave.on, .tres button.on { border-color: var(--accent); background: #d9a4411c; color: var(--text); }
+  .planes button { display: block; width: 100%; padding: 9px 11px; margin-bottom: 6px; } .planes b { display: block; font-size: 13.5px; color: var(--text); }
+  .aviso { font-size: 14px; font-weight: 700; margin-bottom: 10px; } .aviso.bien { color: var(--ok); } .aviso.mal { color: var(--danger); } .aviso.ojo { color: var(--accent); }
+  .naves { display: grid; gap: 4px; margin: 8px 0; }
+  .nave { display: grid; grid-template-columns: 40px 1fr; gap: 9px; align-items: center; padding: 5px 9px 6px; } .nave img { width: 40px; height: 36px; object-fit: contain; } .nave:disabled { opacity: .45; cursor: default; }
+  .nave b { color: var(--text); font-size: 13px; } .nave small { display: block; font-size: 11px; }
+  .vida { display: block; height: 4px; background: #ffffff14; border-radius: 2px; margin-top: 4px; overflow: hidden; } .vida u { display: block; height: 100%; transition: width .3s; }
+  .tres { display: flex; gap: 5px; } .tres button { flex: 1; text-align: center; padding: 8px 4px; }
+  .pista { font-size: 11.5px; line-height: 1.5; color: var(--text-dim); margin: 7px 0 10px; } .pista b { color: var(--text); }
+  #ficha .btn { width: 100%; padding: 10px; } #ficha .btn:disabled { opacity: .5; cursor: default; } .pie { margin-top: 8px; }
+  .duelo { display: grid; grid-template-columns: 1fr 1fr; font-size: 11.5px; color: var(--text-dim); margin: 10px 0; } .duelo b { display: block; font-size: 26px; color: var(--text); }
+  .porque { list-style: none; padding: 0; margin: 0 0 14px; font-size: 12.5px; line-height: 1.5; } .porque li { padding: 6px 0; border-top: 1px solid #ffffff12; } .porque i { font-style: normal; font-weight: 700; margin-right: 6px; } .porque .b { color: var(--ok); } .porque .m { color: var(--danger); }
+</style></head>
+<body>
+<canvas id="mar"></canvas><div id="voz" aria-live="polite"></div><div id="pausado" hidden>En pausa. Puedes dar órdenes con calma</div><div id="ficha"></div>
+<script type="module">
+import { COUNTRIES } from "../js/data/countries-data.js";
+import { nueva, paso, ponCebo, dispara, mandaAvion, mejor, tierra, aXY, PROVINCIAS, PASOS, PLANES, R } from "./maqueta-emboscada-sim.js";
+const $ = (id) => document.getElementById(id), S = (id) => `../assets/sprites/v-${id}.svg`, imgs = {};
+let T = 0; // el reloj de la batalla; `reloj` sigue andando en pausa
+// ---- Dibujo: lo mismo que maqueta-combate.html ----
+// Cada SVG se pasa una vez a mapa de bits: redibujarlo en cada fotograma iba a tirones
+// (y a imagen, no a lienzo: si la tarjeta gráfica se reinicia, los lienzos se quedan en blanco)
+const aImagen = (c) => Object.assign(new Image(), { src: c.toDataURL() });
+function carga(clave, src, alto) {
+  if (imgs[clave]) return imgs[clave];
+  const im = imgs[clave] = Object.assign(new Image(), { src });
+  im.onload = () => {
+    const c = document.createElement("canvas"); c.height = alto; c.width = Math.round(alto * (im.naturalWidth / im.naturalHeight || 1));
+    c.getContext("2d").drawImage(im, 0, 0, c.width, alto);
+    const lista = aImagen(c); lista.onload = () => { imgs[clave] = lista; };
+  };
+  return im;
+}
+const misil = (id) => carga("m-" + id, `../assets/sprites/m-${id}.svg`, 72);
+
+const img = (id) => carga(id, S(id), 256);
+
+const azar = (n) => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+
+function borla(c) { // mancha suave de humo o de fuego
+  const k = document.createElement("canvas"); k.width = k.height = 64;
+  const g = k.getContext("2d"), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, `rgba(${c},.9)`); r.addColorStop(.45, `rgba(${c},.45)`); r.addColorStop(1, `rgba(${c},0)`);
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64); return aImagen(k);
+}
+const HUMO = borla("236,240,244"), NEGRO = borla("38,36,36"), FUEGO = borla("255,150,40"), LUZ = borla("255,240,190"), ESPUMA = borla("225,240,250");
+const pon = (g, b, x, y, r, a) => { if (a <= 0 || r <= 0 || !b.complete) return; g.globalAlpha = Math.min(1, a); g.drawImage(b, x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; };
+
+const curva = (a, c, b, p) => { const q = 1 - p; return [q * q * a[0] + 2 * q * p * c[0] + p * p * b[0], q * q * a[1] + 2 * q * p * c[1] + p * p * b[1]]; };
+
+// Cinta continua que se ensancha y se apaga: `f(t)` dice dónde estaba el proyectil
+function cinta(g, f, t0, t1, vida, ancho, alfa, n = 30) {
+  const desde = Math.max(t0, T - vida), hasta = Math.min(t1, T);
+  if (hasta <= desde) return;
+  const P = [];
+  for (let i = 0; i <= n; i++) {
+    const t = desde + (hasta - desde) * i / n, [x, y] = f(t), [x0, y0] = f(Math.max(t, t0 + .04) - .03), e = Math.min(1, (T - t) / vida), l = Math.hypot(x - x0, y - y0) || 1;
+    P.push({ x, y: y - e * ancho * .5, nx: -(y - y0) / l, ny: (x - x0) / l, e });
+  }
+  for (const [k, a, col] of [[1, .3, "226,234,242"], [.42, .85, "255,255,255"]]) for (let i = 0; i < n; i++) { // humo ancho, y nervio claro
+    const p = P[i], q = P[i + 1], w1 = ancho * k * (.22 + p.e * .78) / 2, w2 = ancho * k * (.22 + q.e * .78) / 2;
+    g.fillStyle = `rgba(${col},${alfa * a * Math.min(1, i / 5) * (1 - p.e) ** 1.4})`;
+    g.beginPath(); g.moveTo(p.x + p.nx * w1, p.y + p.ny * w1); g.lineTo(q.x + q.nx * w2, q.y + q.ny * w2); g.lineTo(q.x - q.nx * w2, q.y - q.ny * w2); g.lineTo(p.x - p.nx * w1, p.y - p.ny * w1); g.fill();
+  }
+  if (T <= t1) for (let i = n - 1; i >= 0 && P[i].e < .13; i--) { // recién quemado, todavía al rojo
+    const c = 1 - P[i].e / .13; g.strokeStyle = `rgba(255,${150 + 90 * c | 0},${60 + 120 * c | 0},${c * alfa})`; g.lineWidth = ancho * .26 * c + .6; g.lineCap = "round";
+    g.beginPath(); g.moveTo(P[i].x, P[i].y); g.lineTo(P[i + 1].x, P[i + 1].y); g.stroke();
+  }
+}
+
+
+function proyectil(g, id, f, t, alto) {
+  const [x, y] = f(t), [x0, y0] = f(t - .03), ang = Math.atan2(y - y0, x - x0), im = misil(id);
+  const cx = x - Math.cos(ang) * alto * .5, cy = y - Math.sin(ang) * alto * .5;
+const v = .8 + azar(Math.floor(t * 40)) * .4; // llama corta, detrás de la tobera
+  for (let k = 0; k < 3; k++) pon(g, FUEGO, cx - Math.cos(ang) * alto * .16 * k * v, cy - Math.sin(ang) * alto * .16 * k * v, alto * (.2 - k * .045), .95);
+  pon(g, LUZ, cx, cy, alto * .12, 1);
+  if (!im.complete || !im.naturalWidth) return;
+  const w = alto * im.naturalWidth / im.naturalHeight;
+  g.save(); g.translate(x, y); g.rotate(ang + Math.PI / 2); g.drawImage(im, -w / 2, -alto / 2, w, alto); g.restore();
+}
+
+
+let reloj = 0;
+function barcoEn(g, n, px, py, k = 1) {
+  g.save(); g.translate(px, py); g.scale(k, k); casco(g, n); g.restore();
+}
+function casco(g, n) {
+  const z = n.cv ? 205 : 150, x = 0, y = 0, s = n.hundeT === undefined ? 0 : Math.min(1, (reloj - n.hundeT) / 4.5), muerto = n.hp <= 0 && n.hundeT === undefined;
+  if (muerto) return;
+  if (!s) for (let k = 0; k < 13; k++) { // la estela de espuma sale por la popa
+    const q = (k + (reloj * 1.6) % 1) / 13, d = z * (.4 + q * .5);
+    for (const l of [-1, 1]) pon(g, ESPUMA, x - d * .92 + l * q * z * .05, y + d * .34 + l * q * z * .12, 5 + q * 9, .38 * (1 - q));
+  }
+  pon(g, NEGRO, x, y + z * .05, z * .4, .3 * (1 - s));
+  const im = img(n.t);
+  g.save(); g.translate(x, y + s * z * .12); g.rotate(s * .3); g.globalAlpha = 1 - s * s;
+  if (im.complete) g.drawImage(im, -z / 2, -z / 2, z, z);
+  g.restore();
+  if (s) for (let k = 0; k < 9; k++) pon(g, ESPUMA, x + (azar(k + n.x * 9) - .5) * z * .6, y + (azar(k + 30) - .3) * z * .22, 10 + 16 * Math.sin(Math.min(1, s * 1.3) * Math.PI), .5 * Math.sin(s * Math.PI));
+  for (const [i, h] of (n.fuegos || []).slice(0, 4).entries()) {
+    const hx = x + h[0], hy = y + h[1];
+    for (let k = 0; k < 9; k++) { const q = (k / 9 + reloj * .32) % 1; pon(g, NEGRO, hx + q * q * 46 + (azar(k + i * 5) - .5) * 10, hy - 6 - q * 88, 7 + q * 24, .6 * (1 - q) * (1 - s)); }
+    for (let k = 0; k < 3; k++) { const v = azar(Math.floor(reloj * 14) + k * 7 + i * 31); pon(g, FUEGO, hx + (k - 1) * 6, hy - 4 - v * 7, 9 + v * 6, .85 * (1 - s)); }
+    pon(g, LUZ, hx, hy - 2, 6, .9 * (1 - s));
+  }
+}
+
+// ---- La partida ----
+const FLOTAS = [["occ-2-portaviones", "occ-2-destructor", "occ-2-submarino", "occ-2-awacs", "harpoon"], ["ori-2-portaviones", "ori-2-destructor", "ori-2-submarino", "ori-2-awacs", "kh31p"]];
+const SITIOS = [{ x: -.34, y: -.36 }, { x: .5, y: .16 }, { x: -.1, y: .44 }];
+let st, plan = "cebo", sel = "sub", blanco = null, enMarcha = false, pausa = false, conAvion = false, visto = 0, humos, desde = 0;
+const yo = () => st.L[0], el = () => st.L[1];
+function empieza() {
+  st = nueva([plan, new URLSearchParams(location.search).get("rival") || Object.keys(PLANES)[Math.floor(Math.random() * 3)]], [true, true]);
+  Object.assign(window, { __st: st }); enMarcha = pausa = conAvion = false; visto = 0; blanco = null; sel = plan === "muro" ? "grupo" : plan === "cebo" ? "sub" : "grupo";
+  humos = [0, 1].map((i) => ({ cv: { t: FLOTAS[i][0], cv: true, hp: 450, fuegos: [] }, esc: SITIOS.map((s) => ({ t: FLOTAS[i][1], hp: 1, ...s })), cebo: { t: FLOTAS[i][1], hp: 224, fuegos: [] } }));
+  voz(""); pinta(true);
+}
+const manda = () => { if (yo().auto && enMarcha) { yo().auto = false; voz("Mandas tú. El plan queda en espera"); } };
+
+// ---- Panel ----
+const ORDENES = { emboscar: ["Emboscar", "Espera quieto donde lo mandes. Si pasan cerca, pega mucho más fuerte."], cazar: ["Cazar", "Va hacia el último contacto. Moviéndose hace ruido."], escoltar: ["Escoltar", "Va con tu flota y busca submarinos enemigos."] };
+let firma = "";
+const hace = (c) => c.vivo ? (c.ve === 1 ? "lo oyes ahora" : "lo ves ahora") : `visto hace ${Math.max(1, Math.round(st.t - c.t))} s`;
+const nombre = (c) => c.tipo === "cv" ? "Portaviones" : c.tipo === "cebo" ? "Señuelo" : "¿Portaviones?";
+const apuntado = () => yo().con[blanco] || mejor(yo());
+function estado() {
+  const g = el().con.grupo, c = el().con.cebo;
+  if (g?.vivo) return ["mal", "Te tienen localizado"];
+  if (c && c.tipo === "?") return ["bien", "Siguen a tu señuelo, no a ti"];
+  return g ? ["ojo", "Te han perdido, pero saben por dónde andabas"] : ["bien", "No saben dónde estás"];
+}
+function fila(id, im, nom, sub, hp, max) {
+  return `<button class="nave ${sel === id ? "on" : ""}" data-sel="${id}" ${hp <= 0 ? "disabled" : ""}><img src="${S(im)}" alt=""><span><b>${nom}</b><small>${hp <= 0 ? "Hundido" : sub}</small>${max ? `<i class="vida"><u style="width:${Math.max(0, hp / max * 100)}%;background:var(--${hp / max > .5 ? "ok" : "danger"})"></u></i>` : ""}</span></button>`;
+}
+function pinta(ya) {
+  const L = yo(), c = apuntado(), lejos = c && Math.hypot(c.x - L.x, c.y - L.y) > R.alcance;
+  let h = "";
+  if (st.fin) h = final();
+  else {
+    const [k, txt] = estado();
+    h = enMarcha ? `<div class="aviso ${k}">${txt}</div>`
+      : `<h2>Tu plan de batalla</h2><div class="planes">${Object.entries(PLANES).map(([id, p]) => `<button data-plan="${id}" class="${plan === id ? "on" : ""}"><b>${p.t}</b>${p.s}</button>`).join("")}</div>`;
+    h += `<div class="naves">${fila("grupo", FLOTAS[0][0], "Portaviones Nimitz", `${L.esc} destructores · radar ${L.radar ? "encendido" : "apagado"}`, L.cv.hp, 450)}
+      ${L.cebo || L.hubo ? fila("cebo", FLOTAS[0][1], "Señuelo: USS Cole", "Finge ser el portaviones", L.cebo?.hp || 0, 224) : ""}
+      ${fila("sub", FLOTAS[0][2], "Submarino", `${ORDENES[L.sub.orden][0]} · ${L.sub.cargas ? `${L.sub.cargas} ataques de torpedos` : "sin torpedos"}`, L.sub.vivo ? 1 : 0)}</div>`;
+    if (sel === "sub" && L.sub.vivo) h += `<div class="tres">${Object.entries(ORDENES).map(([id, [t]]) => `<button data-orden="${id}" class="${L.sub.orden === id ? "on" : ""}">${t}</button>`).join("")}</div><p class="pista">${ORDENES[L.sub.orden][1]}${L.sub.orden === "emboscar" ? " <b>Toca el mapa</b> para colocarlo." : ""}</p>`;
+    if (sel === "grupo") h += `<div class="tres"><button data-radar class="${L.radar ? "on" : ""}">Radar ${L.radar ? "encendido" : "apagado"}</button>${!L.cebo && L.esc > 1 && !L.hubo ? `<button data-cebo>Enviar señuelo</button>` : ""}</div><p class="pista">${L.radar ? "Ves lejos y tus antiaéreos aciertan más, pero te oyen." : "No te oyen, pero ves poco y tus antiaéreos aciertan menos."}${enMarcha ? " <b>Toca el mapa</b> para moverlo." : ""}</p>`;
+    if (sel === "cebo") h += `<p class="pista">Emite como un portaviones. Cuanto más lejos de ti, mejor engaña. <b>Toca el mapa</b> para moverlo.</p>`;
+    if (!enMarcha) h += `<button class="btn primary grande" data-go>Empezar la batalla</button><p class="pista">El enemigo tiene las mismas naves y un plan secreto. Gana quien rompa el portaviones del otro.</p>`;
+    else {
+      const no = !c ? "Sin contacto: no sabes a dónde disparar" : L.salvas <= 0 ? "Sin misiles" : L.recarga > 0 ? `Recargando ${Math.ceil(L.recarga)} s` : lejos ? "Demasiado lejos: acércate" : "";
+      h += `<button class="btn primary grande" data-fuego ${no ? "disabled" : ""}>${no || `Disparar 12 misiles`}</button>
+        <p class="pista">${c ? `Al contacto marcado: <b>${nombre(c)}</b>, ${hace(c)}. ` : ""}Te ${L.salvas === 1 ? "queda 1 salva" : `quedan ${L.salvas} salvas`}.</p>
+        <button class="btn" data-avion ${L.avion.queda ? "" : "disabled"}>${conAvion ? "Toca el mapa: ¿dónde miro?" : L.avion.queda ? "Enviar el avión radar" : L.avion.vuelo ? "Avión radar en vuelo" : "Avión radar gastado"}</button>
+        <div class="tres pie"><button data-pausa>${pausa ? "Seguir" : "Pausa"}</button><button data-auto class="${L.auto ? "on" : ""}">${L.auto ? "Va con el plan" : "Volver al plan"}</button></div>`;
+    }
+  }
+  if (h === firma && !ya) return;
+  firma = h; const p = $("ficha"), y = p.scrollTop, foco = document.activeElement?.closest?.("#ficha button"), n = foco && [...p.querySelectorAll("button")].indexOf(foco);
+  p.innerHTML = h; p.scrollTop = y; if (foco) p.querySelectorAll("button")[n]?.focus({ preventScroll: true });
+}
+function final() {
+  const a = yo(), b = el(), g = st.fin.gana, H = a.hechos, V = b.hechos, por = [];
+  por.push(`Su plan era <b>${PLANES[b.plan].t}</b>. El tuyo, ${PLANES[a.plan].t}${a.auto ? "" : ", con tus órdenes"}.`);
+  if (H.alCebo) por.push(`<i class="b">+</i>Tu señuelo se llevó <b>${H.alCebo}</b> golpes que iban al Nimitz.`);
+  if (H.alAgua) por.push(`<i class="b">+</i><b>${H.alAgua}</b> de sus misiles cayeron al agua: ya no estabas ahí.`);
+  if (H.parados) por.push(`<i class="b">+</i>Tus defensas pararon <b>${H.parados}</b> misiles.`);
+  if (H.torpedo) por.push(`<i class="b">+</i>Tu submarino hizo <b>${H.torpedo}</b> de daño.`);
+  if (V.alCebo) por.push(`<i class="m">−</i>Gastaste <b>${V.alCebo}</b> golpes en su señuelo.`);
+  if (V.alAgua) por.push(`<i class="m">−</i><b>${V.alAgua}</b> de tus misiles cayeron al agua.`);
+  if (V.torpedo) por.push(`<i class="m">−</i>Su submarino te hizo <b>${V.torpedo}</b> de daño.`);
+  if (a.salvas && g !== 0) por.push(`<i class="m">−</i>Te quedaste con <b>${a.salvas}</b> salva${a.salvas > 1 ? "s" : ""} sin disparar.`);
+  const t = { hundido: g === 0 ? "Hundiste el Kuznetsov" : "Hundieron el Nimitz", escapa: st.fin.quien ? "El Kuznetsov se escapó" : "El Nimitz se retiró", tiempo: "Se acabó el tiempo" }[st.fin.por];
+  return `<h2 class="${g === 0 ? "gana" : g === 1 ? "pierde" : ""}">${g === 0 ? "Ganas tú" : g === 1 ? "Gana el enemigo" : "Empate"}</h2><p class="pista">${t}. Quien conserva mejor su portaviones gana.</p>
+    <div class="duelo"><div><b>${Math.max(0, Math.round(a.cv.hp / 4.5))}%</b>tu Nimitz</div><div><b>${Math.max(0, Math.round(b.cv.hp / 4.5))}%</b>su Kuznetsov</div></div>
+    <ul class="porque">${por.map((x) => `<li>${x}</li>`).join("")}</ul><button class="btn primary grande" data-otra>Otra batalla</button><p class="pista">En el mapa ves ahora dónde estaba todo.</p>`;
+}
+$("ficha").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b || b.disabled) return; const d = b.dataset, L = yo();
+  if (d.plan) { plan = d.plan; empieza(); return; }
+  if ("go" in d) { enMarcha = true; voz(plan === "cebo" ? "Tu señuelo empieza a emitir" : plan === "muro" ? "Radares encendidos" : "Silencio total. Escuchando"); }
+  if (d.sel) { sel = d.sel; conAvion = false; }
+  if (d.orden) { manda(); L.sub.orden = d.orden; L.sub.dest = d.orden === "emboscar" ? { ...PASOS[0] } : null; }
+  if ("radar" in d) { manda(); L.radar = !L.radar; }
+  if ("cebo" in d) { manda(); ponCebo(st, 0, true); L.hubo = true; sel = "cebo"; }
+  if ("fuego" in d) { manda(); dispara(st, 0, apuntado().id); }
+  if ("avion" in d) conAvion = !conAvion;
+  if ("pausa" in d) pausa = !pausa;
+  if ("auto" in d) { L.auto = !L.auto; voz(L.auto ? "Tu flota sigue el plan" : "Mandas tú"); }
+  if ("otra" in d) { empieza(); return; }
+  if (L.cebo) L.hubo = true;
+  pinta(true);
+});
+let k = 1, ox = 0, oy = 0;
+$("mar").addEventListener("click", (e) => {
+  if (st.fin) return; const L = yo(), x = (e.clientX - ox) / k, y = (e.clientY - oy) / k;
+  if (conAvion) { manda(); mandaAvion(st, 0, x, y); conAvion = false; pinta(true); return; }
+  for (const c of Object.values(L.con)) if (Math.hypot(c.x - x, c.y - y) < Math.max(26, c.r)) { blanco = c.id; pinta(true); return; }
+  for (const [id, p] of [["cebo", L.cebo], ["sub", L.sub.vivo && L.sub], ["grupo", L]]) if (p && Math.hypot(p.x - x, p.y - y) < 24) { sel = id; pinta(true); return; }
+  if (tierra(x, y, 6)) { voz("Ahí hay tierra"); return; }
+  if (sel === "sub") { manda(); L.sub.orden = "emboscar"; L.sub.dest = { x, y }; }
+  else if (!enMarcha) return;
+  else if (sel === "cebo" && L.cebo) { manda(); L.cebo.dest = { x, y }; }
+  else { manda(); L.dest = { x, y }; }
+  marca = { x, y, t: reloj }; pinta(true);
+});
+addEventListener("keydown", (e) => { if (e.code === "Space" && enMarcha && !st.fin && !e.target.closest("button")) { e.preventDefault(); pausa = !pausa; pinta(true); } });
+let marca = null, tv = 0;
+function voz(t, col = "#fff") { const v = $("voz"); v.textContent = t; v.style.color = col; v.style.opacity = t ? 1 : 0; tv = reloj + 3.2; }
+const BIEN = "#a8e6b4", MAL = "#ff9a8a", ORO = "#ffd27a";
+function cuenta(s) {
+  const m = s.i === 0;
+  if (s.clase === "lanza") voz(m ? "Misiles fuera. Ahora saben dónde estás" : "¡Disparan! Y su fogonazo los delata", m ? "#fff" : ORO);
+  if (s.clase === "contacto" && m) voz(s.txt === "oído" ? "Oyes un radar enemigo" : "Contacto en el radar", ORO);
+  if (s.clase === "descubre") voz(m ? "¡Es un señuelo! No gastes ahí" : "Han descubierto tu señuelo", m ? BIEN : MAL);
+  if (s.clase === "cubierta") voz(m ? "¡Cubierta dañada! El Nimitz no puede lanzar aviones" : "¡Le has roto la cubierta! Va a huir", m ? MAL : BIEN);
+  if (s.clase === "subHundido") voz(m ? "Has perdido el submarino" : "¡Submarino enemigo hundido!", m ? MAL : BIEN);
+  if (s.clase === "ceboHundido") { if (m) voz("Tu señuelo se hunde, pero cumplió", ORO); }
+  if (s.clase === "torpedo") voz(m ? (s.emb ? `¡Emboscada! ${s.n} torpedos dan` : `${s.n} torpedos dan`) : `¡Submarino enemigo! ${s.n} torpedos dan`, m ? BIEN : MAL);
+  if (s.clase === "huye" && m) voz("Tu flota se retira según el plan");
+  if (s.clase === "salva") {
+    const q = s.s; if (q.a === "cebo" && m && el().cebo) yo().con.cebo && (yo().con.cebo.tipo = "cebo");
+    if (q.agua > 6) voz(m ? "Al agua: ya no estaban ahí" : "Sus misiles caen al agua: te habías movido", m ? MAL : BIEN);
+    else if (q.a === "cebo") voz(m ? "Era un destructor haciendo de portaviones" : "¡Han picado! Gastaron 12 misiles en tu señuelo", m ? MAL : BIEN);
+    else voz(`${q.da} de 12 dan en el ${m ? "Kuznetsov" : "Nimitz"}`, m ? BIEN : MAL);
+  }
+}
+
+// ---- El mapa y lo que se ve en él ----
+let fondo, medida = "";
+function encaja() {
+  const d = devicePixelRatio || 1, m = [innerWidth, innerHeight, d].join(); if (m === medida) return; medida = m;
+  k = Math.min((innerWidth - 344) / 920, innerHeight / 790); ox = Math.max(0, (innerWidth - 344 - 920 * k) / 2); oy = (innerHeight - 790 * k) / 2;
+  const c = $("mar"); c.width = innerWidth * d; c.height = innerHeight * d;
+  const f = document.createElement("canvas"); f.width = c.width; f.height = c.height; const g = f.getContext("2d");
+  g.scale(d, d); g.fillStyle = "#2e5f8a"; g.fillRect(0, 0, innerWidth, innerHeight); g.translate(ox, oy); g.scale(k, k); g.lineJoin = "round";
+  const traza = (p) => { g.beginPath(); for (const r of p.polygon) { r.forEach(([lo, la], i) => g[i ? "lineTo" : "moveTo"](...aXY(lo, la))); g.closePath(); } };
+  for (const p of PROVINCIAS) { traza(p); g.strokeStyle = "#6fa3cc55"; g.lineWidth = 9; g.stroke(); }
+  for (const p of PROVINCIAS) { traza(p); g.fillStyle = COUNTRIES[p.country].color; g.fill(); g.strokeStyle = "#10141a88"; g.lineWidth = 1.2; g.stroke(); }
+  fondo = aImagen(f); fondo.id = "tierra"; fondo.alt = ""; $("tierra")?.remove(); c.before(fondo);
+}
+const letra = (g, t, x, y, col, n = 12) => { g.font = `600 ${n / k}px system-ui, sans-serif`; g.textAlign = "center"; g.lineWidth = 3.5 / k; g.strokeStyle = "#0a1420cc"; g.lineJoin = "round"; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); };
+const aro = (g, x, y, r, col, trazo = [], w = 1.6) => { g.strokeStyle = col; g.lineWidth = w; g.setLineDash(trazo); g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.setLineDash([]); };
+const ES = .44;
+function flota(g, i, x, y) {
+  const L = st.L[i], v = humos[i]; v.cv.hp = L.cv.hp;
+  if (L.cv.hp <= 0 && v.cv.hundeT === undefined) v.cv.hundeT = reloj;
+  const n = Math.min(4, Math.floor((450 - L.cv.hp) / 70)); while (v.cv.fuegos.length < n) v.cv.fuegos.push([(azar(v.cv.fuegos.length + i) - .5) * 90, (.5 - azar(v.cv.fuegos.length + i)) * 32]);
+  const t = [[v.cv, 0, 0], ...v.esc.slice(0, L.esc).map((e) => [e, e.x * 122, e.y * 104])].sort((a, b) => a[2] - b[2]);
+  for (const [b, dx, dy] of t) barcoEn(g, b, x + dx, y + dy, ES);
+}
+function submarinoEn(g, i, s, a) { const z = 52, im = img(FLOTAS[i][2]); if (!im.complete) return; g.globalAlpha = a; g.drawImage(im, s.x - z / 2, s.y - z / 2, z, z); g.globalAlpha = 1; }
+const sitioEsc = (L, j) => { const s = SITIOS[j % Math.max(1, L.esc)]; return [L.x + s.x * 122, L.y + s.y * 104 - 5]; };
+
+function dibuja() {
+  encaja(); const c = $("mar"), g = c.getContext("2d"), d = devicePixelRatio || 1, L = yo(), o = el(), todo = !!st.fin; T = st.t;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(d * k, 0, 0, d * k, d * ox, d * oy); g.lineCap = "round";
+  for (const p of PASOS) letra(g, p.n, p.x + (p.x > 700 ? 20 : 0), p.y + 34, "#ffffff88", 11);
+  // hasta dónde ves y hasta dónde te oyen
+  if (!todo) {
+    if (L.radar) { aro(g, L.x, L.y, R.radar, "#ffffff40"); aro(g, L.x, L.y, R.oye, "#ff9a8a44", [4, 9]); }
+    if (L.cebo) { aro(g, L.cebo.x, L.cebo.y, R.radar, "#ffffff2e"); aro(g, L.cebo.x, L.cebo.y, R.oye, "#ffd27a44", [4, 9]); }
+    if (sel === "grupo" && enMarcha && L.salvas) aro(g, L.x, L.y, R.alcance, "#d9a44133", [14, 8]);
+  }
+  for (const [id, p] of [["grupo", L], ["cebo", L.cebo], ["sub", L.sub.vivo && L.sub]]) if (p?.dest && !todo && (id === sel || id === "sub")) {
+    g.strokeStyle = "#ffffff66"; g.lineWidth = 1.4; g.setLineDash([5, 6]); g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.dest.x, p.dest.y); g.stroke(); g.setLineDash([]); aro(g, p.dest.x, p.dest.y, 5, "#ffffffaa");
+  }
+  // los míos
+  if (L.sub.vivo) { submarinoEn(g, 0, L.sub, .92); letra(g, "Submarino", L.sub.x, L.sub.y + 27, sel === "sub" ? "#ffd27a" : "#cfe3ff", 11); }
+  if (L.cebo) { humos[0].cebo.hp = L.cebo.hp; humos[0].cebo.fuegos = L.cebo.hp < 150 ? [[0, 0], [-20, 8]] : L.cebo.hp < 224 ? [[0, 0]] : []; barcoEn(g, humos[0].cebo, L.cebo.x, L.cebo.y, ES); letra(g, "Señuelo", L.cebo.x, L.cebo.y + 31, sel === "cebo" ? "#ffd27a" : "#cfe3ff", 11); }
+  flota(g, 0, L.x, L.y); letra(g, "Tu flota", L.x, L.y + 76, sel === "grupo" ? "#ffd27a" : "#cfe3ff");
+  // el enemigo: solo lo que sabes de él
+  if (todo) {
+    flota(g, 1, o.x, o.y); letra(g, "Flota enemiga", o.x, o.y + 76, "#ffb3a6");
+    if (o.cebo) { barcoEn(g, humos[1].cebo, o.cebo.x, o.cebo.y, ES); letra(g, "Su señuelo", o.cebo.x, o.cebo.y + 31, "#ffb3a6", 11); }
+    if (o.sub.vivo) { submarinoEn(g, 1, o.sub, 1); letra(g, "Su submarino", o.sub.x, o.sub.y + 27, "#ffb3a6", 11); }
+  } else {
+    const marcado = apuntado();
+    for (const q of Object.values(L.con)) {
+      const real = q.id === "grupo" ? o : o.cebo, claro = q.vivo && q.ve === 2 && q.tipo !== "?";
+      if (claro && real) { if (q.id === "grupo") flota(g, 1, real.x, real.y); else barcoEn(g, humos[1].cebo, real.x, real.y, ES); }
+      else {
+        const u = q.vivo ? .16 + .08 * Math.sin(reloj * 4) : .1; g.fillStyle = `rgba(224,85,69,${u})`; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.fill();
+        aro(g, q.x, q.y, q.r, q.vivo ? "#ff8a78" : "#ff8a7899", q.vivo ? [] : [6, 6], 2); letra(g, q.tipo === "cv" ? "!" : q.tipo === "cebo" ? "×" : "?", q.x, q.y + 7, "#ffd9d2", 21);
+      }
+      const y = q.y + (claro && q.id === "grupo" ? 76 : claro ? 31 : q.r + 15); letra(g, nombre(q), q.x, y, "#ffb3a6"); letra(g, hace(q), q.x, y + 14 / k, "#ffffffb0", 10.5);
+      if (q === marcado && enMarcha) { const r = Math.max(30, q.r + 7), v = 4; g.strokeStyle = "#ffd27a"; g.lineWidth = 2.4; for (let a = 0; a < 4; a++) { g.beginPath(); g.arc(q.x, q.y, r + v * Math.sin(reloj * 3) * .5, a * Math.PI / 2 + .55, a * Math.PI / 2 + 1.02); g.stroke(); } }
+    }
+    if (o.sub.vivo && o.sub.oidoPor) { submarinoEn(g, 1, o.sub, .85); aro(g, o.sub.x, o.sub.y, 28 + 3 * Math.sin(reloj * 5), "#ff8a78"); letra(g, "Submarino enemigo", o.sub.x, o.sub.y + 42, "#ffb3a6", 11); }
+  }
+  for (const [i, F] of st.L.entries()) { const v = F.avion.vuelo, im = img(FLOTAS[i][3]); if (!v || !im.complete || (i && !todo && Math.min(Math.hypot(v.x - L.x, v.y - L.y), L.cebo ? Math.hypot(v.x - L.cebo.x, v.y - L.cebo.y) : 1e9) > 200)) continue; aro(g, v.x, v.y, 115, i ? "#ff8a7844" : "#ffffff55"); g.save(); g.translate(v.x, v.y); g.rotate((v.rumbo || 0) + Math.PI / 2); g.drawImage(im, -24, -24, 48, 48); g.restore(); }
+  // torpedos
+  for (const s of st.sucesos) if (s.clase === "torpedo" && T - s.t < 2.4) for (let j = 0; j < 3; j++) {
+    const e = Math.min(1, (T - s.t) / .9 - j * .08), off = (j - 1) * 9, q = (u) => [s.x0 + (s.x - s.x0) * u, s.y0 + (s.y - s.y0) * u + off]; if (e <= 0) continue;
+    g.strokeStyle = `rgba(235,246,255,${.8 * (1 - (T - s.t) / 2.4)})`; g.lineWidth = 3; g.beginPath(); g.moveTo(...q(0)); g.lineTo(...q(e)); g.stroke();
+    if (e >= 1 && j < s.n) { const f = (T - s.t - 1) / 1.4; if (f > 0 && f < 1) { pon(g, ESPUMA, s.x + off * 2, s.y + off - 26 * Math.sin(f * 3.1), 20 + f * 10, 1 - f); pon(g, FUEGO, s.x + off * 2, s.y + off, 18 * (1 - f), 1 - f); } }
+  }
+  for (const s of st.salvas) if (!s.hecha || T - s.hecha < 2.5) misiles(g, s);
+  if (marca && reloj - marca.t < .6) { const e = (reloj - marca.t) / .6; aro(g, marca.x, marca.y, 4 + e * 20, `rgba(255,255,255,${1 - e})`, [], 2); }
+}
+function misiles(g, s) {
+  const de = st.L[s.i], a = st.L[1 - s.i], L = yo();
+  for (const m of s.misiles) {
+    if (T < m.sale) continue;
+    m.o ||= sitioEsc({ ...de, x: s.x0, y: s.y0 }, m.k);
+    const tx = m.x ?? s.ax + (azar(m.k + 3) - .5) * 26, ty = m.y ?? s.ay + (azar(m.k + 8) - .5) * 18; m.ex = m.ex === undefined ? tx : m.ex + (tx - m.ex) * .12; m.ey = m.ey === undefined ? ty : m.ey + (ty - m.ey) * .12;
+    const b = [m.ex, m.ey], dx = b[0] - m.o[0], dy = b[1] - m.o[1], cu = (azar(m.k + s.t) - .5) * .5, ctl = [m.o[0] + dx * .45 - dy * cu, m.o[1] + dy * .45 + dx * cu - 34];
+    const q = (t) => curva(m.o, ctl, b, Math.max(0, Math.min(1, (t - m.sale) / (m.llega - m.sale)))), fin = m.hecho || m.llega, p = q(Math.min(T, fin));
+    if (s.i && !st.fin && !m.v) { const d = Math.min(Math.hypot(p[0] - L.x, p[1] - L.y), L.cebo ? Math.hypot(p[0] - L.cebo.x, p[1] - L.cebo.y) : 1e9); if (d > 235 && T - m.sale > .9) continue; if (T - m.sale > .9) m.v = T; }
+    cinta(g, q, Math.max(m.sale, m.v || 0), fin, 2, 5.5, .85, 14);
+    if (m.sam) { const t0 = m.llega - 1.1, tc = m.r === "sam" ? m.hecho || m.llega - .45 : m.llega - .5, h = q(tc), u = sitioEsc(a, m.k), z = (t) => { const e = Math.max(0, Math.min(1, (t - t0) / (tc - t0))); return curva(u, [u[0], Math.min(u[1], h[1]) - 30], h, e); }; cinta(g, z, t0, tc, .8, 3.4, .8, 9); if (T > t0 && T < tc) proyectil(g, "aim7", z, T, 11); }
+    if (T < fin) { proyectil(g, FLOTAS[s.i][4], q, T, 17); if (m.r === "canon" && T > m.llega - .7) { g.strokeStyle = "#ffe88c"; g.lineWidth = 1.3; for (let j = 0; j < 3; j++) { const e = (reloj * 5 + j / 3) % 1; g.beginPath(); g.moveTo(b[0] + (p[0] - b[0]) * e, b[1] + (p[1] - b[1]) * e); g.lineTo(b[0] + (p[0] - b[0]) * Math.min(1, e + .15), b[1] + (p[1] - b[1]) * Math.min(1, e + .15)); g.stroke(); } } }
+    else { const e = (T - fin) / (m.r === "da" ? 1.1 : .7), [x, y] = q(fin), w = m.r === "da" ? 1.5 : 1; if (e >= 1) continue;
+      if (m.r === "agua") for (let j = -1; j < 2; j++) pon(g, ESPUMA, x + j * 4, y - Math.sin(e * 3.1) * (18 - Math.abs(j) * 7), 6 + e * 5, .9 * (1 - e));
+      else { pon(g, m.r === "da" ? NEGRO : HUMO, x + e * 5, y - e * 12, (6 + e * 13) * w, .65 * (1 - e)); pon(g, FUEGO, x, y, (6 + e * 9) * w, 1.2 * (1 - e)); pon(g, LUZ, x, y, 9 * w, 1 - e * 2.6); } }
+  }
+}
+let antes = performance.now(), acum = 0;
+function cuadro(ahora) {
+  const dt = Math.min(.1, (ahora - antes) / 1000); antes = ahora; reloj += dt;
+  if (enMarcha && !pausa) { const f = st.fin; paso(st, dt * .7); if (yo().cebo) yo().hubo = true; for (; visto < st.sucesos.length; visto++) if (!f) cuenta(st.sucesos[visto]); if (!f && st.fin) $("ficha").scrollTop = 0; }
+  if (reloj > tv) $("voz").style.opacity = 0;
+  $("pausado").hidden = !(pausa && enMarcha && !st.fin);
+  if (reloj - acum > .2) { acum = reloj; pinta(); }
+  dibuja(); requestAnimationFrame(cuadro);
+}
+FLOTAS.flatMap((f) => f.slice(0, 4)).forEach(img); ["harpoon", "kh31p", "aim7"].forEach(misil);
+empieza(); requestAnimationFrame(cuadro);
+</script>
+</body></html>
