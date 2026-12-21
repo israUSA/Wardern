@@ -1004,4 +1004,16 @@ Fase 3 de `docs/GRUPO-PORTAVIONES.md`. Detalle en `docs/NAVAL.md`, "Ver y ser vi
 - [x] **Fallo antiguo arreglado**: un avión y un barco enemigos en la misma celda acababan con la
       vida en NaN y no morían nunca. Los guardados afectados se arreglan al cargar
 - [x] `tools/test-naval.mjs` §12: 176 PASS (37 nuevas); `test-variants.mjs` 178 PASS
+
+### v1.36 — Aviones contra barcos y escoltas a un botón (2026-12-21)
+
+Rescatado de la rama `fase1-portatil`, donde la fase 1 se había hecho por segunda vez.
+
+- [x] **Misión "Hundir barcos"**: Harpoon (F/A-18), JSM y LRASM (F-35), Kh-31A (Su-27) y Kh-35
+      (Su-57). Con LRASM por fuera el F-35 deja de ser furtivo
+- [x] **Llamar escoltas** desde el portaviones: el barco navega, lo sigue y se une solo
+- [x] **Fallo arreglado**: un avión perdía su portaviones si este se movía durante el vuelo
+- [x] **Fallo arreglado**: "Máximo" en un portaviones se llevaba los aviones que iban a otro
+- [x] Bots: arman hasta un tercio de sus cazas contra los barcos que ven
+- [x] `tools/test-naval.mjs` §13: 202 PASS (26 nuevas); `test-variants.mjs` 178 PASS
 - [ ] **Siguiente:** fase 4, reglas de batalla: salvas, anillos, radar apagado y cubierta dañada

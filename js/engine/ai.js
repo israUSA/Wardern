@@ -9,7 +9,7 @@ import { battleSet } from "./combat.js";
 import { strikeWeaponsFor, launchMissile, salvasDe } from "./missiles.js";
 import { misilesDef, blancoNaval } from "./ship-missiles.js";
 import { canShell, shellUnit, artilleryRange, shellDistance, shellDistanceTo } from "./artillery.js";
-import { aiAirCombat, aiAirSupport, rearmStatus } from "./air-combat.js";
+import { aiAirCombat, aiAirSupport, aiCargas, rearmStatus } from "./air-combat.js";
 import { seVe } from "./sensors.js";
 import { aiNaval, aiOjos, aiNavalRecruit, navalBase, wantedPortLevel, buyShortfall } from "./ai-naval.js";
 import { aiLanding, landingUnitIds, seaNeighbors, seaEnemies, forwardPortSite } from "./ai-landing.js";
@@ -26,6 +26,7 @@ export function aiTickAll(state) {
       // fuego detrás, la artillería de los bots no tenía munición casi nunca.
       aiMissiles(state, iso, vis);
       aiAirCombat(state, iso); // docs/AIR-COMBAT.md: mismas reglas que el jugador
+      aiCargas(state, iso, vis); // misiles antibuque si ve barcos enemigos
       aiRearm(state, iso); // que el avión que gastó la carga pueda volver a volar
       aiAirSupport(state, iso, vis); // y su aviación acude al frente a cubrir su tropa
       aiEconomy(state, iso, vis);

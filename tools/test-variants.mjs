@@ -1512,8 +1512,8 @@ try {
     // Y el furtivo solo cuelga lo que le cabe dentro: nada de romperle la firma.
     // Un furtivo no tiene ni un hueco POR FUERA: sus plazas son exactamente las de
     // la bahía interna, las mismas que ocupa su dotación de fábrica. Si algún día
-    // se le dan más, es que se ha decidido permitir el "modo bestia", y entonces
-    // hay que cobrarle la firma radar (hoy rcsOf va por tipo).
+    // se le dan más, hay que cobrarle la firma radar con `porFuera` (como al LRASM
+    // del F-35: ver firmaDe).
     const furtivos = Object.keys(AIR_CARGAS).filter((t) => (AIR_LOADOUTS[t].rcs || 0) >= 0.6);
     const conCuelgue = furtivos.filter((t) => AIR_CARGAS[t].plazas > suma(AIR_LOADOUTS[t].armas));
     check("ningún furtivo tiene huecos de sobra para colgar nada por fuera",

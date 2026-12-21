@@ -100,10 +100,11 @@ a uno un 50 % mayor.
 1. **Editor de armas y panel del grupo**. HECHA: el editor de armas (v1.31,
    `docs/AIR-COMBAT.md` §3b) y el ala embarcada contada en aeronaves con su panel de
    "mandar llamar" y el botón Máximo (v1.32, §10), y los nombres de grupo y flota
-   (v1.33, `docs/FORMACIONES.md`). Las escoltas se añaden formando con el portaviones.
+   (v1.33, `docs/FORMACIONES.md`). Las escoltas se llaman con un botón
+   desde el portaviones: navegan hasta él, lo siguen si se mueve y se unen solas (v1.36).
 2. **Misiles de los barcos y buque de suministros**. HECHA (v1.34, `docs/MISSILES.md` §8).
-   Los aviones siguen rearmándose a bordo sin buque de suministros. Siguen pendientes las
-   armas antibuque de los aviones (Harpoon, JSM, LRASM, Kh-31A, Kh-35).
+   Los aviones siguen rearmándose a bordo sin buque de suministros. Las
+   armas antibuque de los aviones llegaron en la v1.36. Faltan AARGM-ER y Kh-58.
 3. **Radar naval, sonar, Hawkeye y helicópteros, y aviso de quién dispara**. HECHA (v1.35,
    `docs/NAVAL.md` "Ver y ser visto").
 4. Reglas de batalla: salvas, anillos, radar apagado, cubierta dañada (lo siguiente).

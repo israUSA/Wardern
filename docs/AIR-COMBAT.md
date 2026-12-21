@@ -142,17 +142,18 @@ propia carga en `u.carga`, y todo el motor la lee por un único sitio,
 `unitArmas(u)`: radar, disparo, fuego automático, rearme y panel. Nadie pregunta
 ya por el tipo de avión.
 
-Cuatro misiones de fábrica, las que el aparato pueda hacer de verdad:
+Cinco misiones de fábrica, las que el aparato pueda hacer de verdad:
 
 | Misión | Qué monta | Ejemplo: F/A-18E (12 huecos) |
 |---|---|---|
 | **Multipropósito** | la dotación de `AIR_LOADOUTS` | 4 AMRAAM + 2 AIM-9X + 4 Maverick + 2 HARM |
 | **Antiaéreo** | todo el peso en aire-aire | 8 AMRAAM + 4 AIM-9X |
 | **Antirradar (SEAD)** | antirradiación para abrir paso | 4 HARM + 2 AMRAAM + 2 AIM-9X |
+| **Hundir barcos** | misiles antibuque | 4 Harpoon + 2 AMRAAM + 2 AIM-9X |
 | **Ataque a tierra** | bombas y misiles de superficie | 4 JDAM + 2 AMRAAM + 2 AIM-9X |
 | **A mano** | lo que el jugador quiera, dentro de `compatibles` y sin pasarse de `plazas` | — |
 
-No todos hacen las cuatro, y ahí está la gracia: el **F-16A Block 15** no lleva
+No todos las hacen todas, y ahí está la gracia: el **F-16A Block 15** no lleva
 HARM, así que no hace SEAD; el **F-22** tampoco; los **bombarderos** no tienen ni
 una misión con aire-aire —un bombardero no se defiende, se escolta—; y el
 **helicóptero de un arma sola** ni siquiera enseña el panel.
@@ -162,12 +163,25 @@ el tiempo de rearme ya separan un Hellfire de una JDAM, y una tabla de pilones p
 modelo sería mucho dato para la misma decisión. `plazas` sale de la dotación de
 fábrica, así que nunca sobra sitio sin querer.
 
-**Los furtivos no tienen ni un hueco por fuera.** F-22, F-35, Su-57, B-2 y B-21
+**Antibuque de avión.** Los cuatro cazas de cubierta. Solo dan a lo que flota: ni tierra
+ni submarinos. `tope` limita cuántos admite cada uno aunque sobren huecos.
+
+| Arma | Avión (tope) | Alcance × 4 | Daño | Reponer uno |
+|---|---|---|---|---|
+| AGM-84 Harpoon | F/A-18E (4) | 480 km | 80 | 8.000 $ · 30 min |
+| JSM | F-35 (2), dentro | 440 km | 75 | 9.000 $ · 30 min |
+| AGM-158C LRASM | F-35 (2), **por fuera** | 800 km | 130 | 12.000 $ · 40 min |
+| Kh-31A | Su-27 (4) | 280 km | 75 | 8.000 $ · 30 min |
+| Kh-35 | Su-57 (2) | 480 km | 80 | 8.000 $ · 30 min |
+
+Los alcances van recortados respecto a los publicados: con la escala ×4 cruzarían medio
+continente. JSM, LRASM, Kh-31A y Kh-35 usan por ahora el dibujo de un misil parecido.
+
+**Los furtivos no tienen ni un hueco por fuera, salvo el que se paga.** F-22, F-35, Su-57, B-2 y B-21
 tienen exactamente las plazas de su bahía interna y en `compatibles` solo lo que
-les cabe dentro. Mientras eso se cumpla, `rcsOf` puede seguir yendo por tipo. Si
-algún día se permite el "modo bestia" —y con las armas antibuque de la fase 2 de
-`docs/GRUPO-PORTAVIONES.md` la tentación va a estar ahí—, hay que cobrarle la
-firma radar primero. El banco §16 lo vigila.
+les cabe dentro. La excepción es el LRASM del F-35 (`porFuera`): con uno montado su
+firma baja a 0,15 y pierde el sobrevuelo libre. Por eso la firma se pregunta por FICHA
+(`firmaDe(u)`, `rcsOf(u)`, `canOverfly(u)`) y nunca por modelo. El banco §16 lo vigila.
 
 **Cambiar cuesta tiempo y dinero, y no se cobra aparte.** Al montar una carga
 nueva, los raíles de lo que ENTRA quedan a cero y lo ya cargado que siga en la
@@ -176,7 +190,9 @@ de `tickRearm`, que ya cobraba y tardaba misil a misil: un F/A-18 que pasa de
 multipropósito a antiaéreo se queda horas en pista y paga ~23.000 $. Por eso solo
 se cambia donde se rearma: base aérea propia o cubierta de un portaviones parado.
 
-**Los bots siguen con la de fábrica, y es a propósito.** Un bot no sabe con qué se
+**Los bots siguen con la de fábrica, y es a propósito, con una excepción.** Si ven barcos
+enemigos, `aiCargas` arma para hundirlos hasta un tercio de sus cazas parados en base, y
+nunca más cazas que barcos; en paz los devuelve a la de fábrica. En lo demás, un bot no sabe con qué se
 va a encontrar cuando despegue, y cambiar de carga lo deja horas en tierra o lo
 manda al frente con los raíles a medias. La multipropósito es exactamente la
 respuesta correcta a esa incertidumbre. Si algún día se les da la elección, tiene

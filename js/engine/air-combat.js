@@ -15,7 +15,7 @@ import * as C from "../data/constants.js";
 import {
   AIR_WEAPONS, AIR_LOADOUTS, AIR_CARGAS, MISIONES, GROUND_EVASION, SAM_RANGE_KM, SAM_PK, SAM_DAMAGE,
   PK_RANGE_CURVE, PK_VET_BONUS, REARM_MIN_AEROBASE, AIR_RANGE_SCALE,
-  SAM_RADAR, CARRIER_CAPACITY, CARRIER_CAPABLE, SQUADRON_AIRCRAFT, NAVAL_AA, NAVAL_AA_DAMAGE,
+  firmaDe, SAM_RADAR, CARRIER_CAPACITY, CARRIER_CAPABLE, SQUADRON_AIRCRAFT, NAVAL_AA, NAVAL_AA_DAMAGE,
 } from "../data/air-combat-data.js";
 
 // ---------- Escala y distancias ----------
@@ -90,7 +90,7 @@ export function misionesDe(type) {
   const C = AIR_CARGAS[type];
   if (!L || !C) return [];
   const out = [{ key: "mixta", ...MISIONES.mixta, armas: L.armas }];
-  for (const key of ["aire", "sead", "tierra"]) {
+  for (const key of ["aire", "sead", "mar", "tierra"]) {
     if (C.misiones[key]) out.push({ key, ...MISIONES[key], armas: C.misiones[key] });
   }
   return out;
@@ -121,6 +121,7 @@ export function setCarga(state, u, mision, armasPropias) {
       if (!n) continue;
       if (!C.compatibles.includes(id)) return { ok: false, msg: "Este aparato no puede colgar esa arma" };
       if (!Number.isInteger(n) || n < 0) return { ok: false, msg: "Cantidad inválida" };
+      if (n > (C.tope?.[id] ?? n)) return { ok: false, msg: `Como mucho lleva ${C.tope[id]} ${AIR_WEAPONS[id].nombre}` };
       armas[id] = n;
     }
     const huecos = cargaHuecos(armas);
@@ -205,10 +206,8 @@ function unitBearing(a, b) {
 
 // ---------- Furtividad y detección ----------
 
-// Firma radar del blanco: 0 = avión normal, 1 = invisible.
-export function rcsOf(u) {
-  return AIR_LOADOUTS[u?.type]?.rcs || 0;
-}
+// Firma radar del blanco: 0 = avión normal, 1 = invisible. Cuenta lo que lleve colgado.
+export const rcsOf = firmaDe;
 
 // A qué distancia ve ESTE sensor a ESE blanco. La furtividad recorta el alcance
 // de detección, no el del radar: el mismo S-400 que ve un Tu-22M2 a 1.400 km
@@ -713,6 +712,7 @@ export function boardingCandidates(state, carrier) {
     if (a.dead || a.embarked || a.owner !== carrier.owner) continue;
     if (!CARRIER_CAPABLE.has(a.type)) continue;
     if (a.task?.kind === "board" && a.task.carrierId === carrier.id) { camino.push(a); continue; }
+    if (a.task?.kind === "board") continue; // ya va a otro portaviones: no se le roba
     if (a.pos !== carrier.pos && !airRangeInfo(state, a, carrier.pos).ok) continue;
     libres.push(a);
   }
@@ -805,6 +805,39 @@ export function aiAirCombat(state, iso) {
   for (const u of state.units) {
     if (u.owner !== iso) continue;
     autoEngage(state, u);
+  }
+}
+
+// Los bots cambian de carga en un solo caso: con barcos enemigos a la vista, hasta un
+// tercio de sus cazas parados en base se arma para hundirlos, y no más cazas que
+// barcos haya. En paz vuelven a la de fábrica. El resto del tiempo mandan las
+// razones de docs/AIR-COMBAT.md §3b para no tocar nada.
+export function aiCargas(state, iso, vis) {
+  const guerra = !!state.countries[iso]?.wars.length;
+  let barcos = 0;
+  const cazas = [];
+  for (const u of state.units) {
+    if (u.dead || u.embarked) continue;
+    if (u.owner === iso) {
+      if (AIR_CARGAS[u.type]?.misiones.mar) cazas.push(u);
+    } else if (guerra && navalAA(u.type) && atWar(state, iso, u.owner) && vis.union.has(u.pos)) barcos++;
+  }
+  const armados = cazas.filter((u) => cargaMision(u) === "mar");
+  if (!guerra) {
+    for (const u of armados) if (!rearmBlocker(state, u)) setCarga(state, u, "mixta");
+    return;
+  }
+  let faltan = Math.min(barcos, Math.ceil(cazas.length / 3)) - armados.length;
+  for (const u of cazas) {
+    if (faltan <= 0) return;
+    if (cargaMision(u) === "mar" || u.task || u.standing || u.path.length || rearmBlocker(state, u)) continue;
+    const coste = { money: 0, supplies: 0 };
+    for (const [id, n] of Object.entries(AIR_CARGAS[u.type].misiones.mar)) {
+      const pone = Math.max(0, n - (ensureAmmo(u)[id] || 0));
+      coste.money += pone * AIR_WEAPONS[id].coste.money;
+      coste.supplies += pone * AIR_WEAPONS[id].coste.supplies;
+    }
+    if (canAfford(state, iso, coste) && setCarga(state, u, "mar").ok) faltan--;
   }
 }
 

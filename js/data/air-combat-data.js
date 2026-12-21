@@ -42,6 +42,9 @@ export const AIR_RANGE_SCALE = 4;
 // la envolvente · danio: HP al blanco · velocidadKmH: para el tiempo de vuelo
 // clases: categorías que puede atacar ("as"); las "aa" atacan cualquier aeronave
 // coste/rearmeMin: lo que cuesta y tarda REPONER un misil en base aérea
+// A qué dispara un antibuque: a lo que flota. Un submarino sumergido no le ofrece blanco.
+const BARCOS = ["corbeta", "fragata", "destructor", "portaviones", "transporte", "suministro"];
+
 export const AIR_WEAPONS = {
   // ---------- Aire-aire occidental ----------
   aim9: {
@@ -148,6 +151,40 @@ export const AIR_WEAPONS = {
     rangoKm: 55, pk: 0.65, danio: 60, velocidadKmH: 270,
     clases: ["submarino"],
     coste: { money: 2600, supplies: 260 }, rearmeMin: 30,
+  },
+
+  // ---------- Antibuque de avión ----------
+  // El alcance va recortado respecto al publicado: con la escala ×4 cruzarían medio
+  // continente. Kh-31A y Kh-35 son los orientales.
+  harpoon: {
+    id: "harpoon", nombre: "AGM-84 Harpoon", tipo: "as", antibuque: true, guia: "radar activo",
+    rangoKm: 120, pk: 0.75, danio: 80, velocidadKmH: 860,
+    clases: BARCOS,
+    coste: { money: 8000, supplies: 800 }, rearmeMin: 30,
+  },
+  jsm: {
+    id: "jsm", nombre: "JSM", tipo: "as", antibuque: true, guia: "infrarroja",
+    rangoKm: 110, pk: 0.75, danio: 75, velocidadKmH: 950,
+    clases: BARCOS,
+    coste: { money: 9000, supplies: 900 }, rearmeMin: 30,
+  },
+  lrasm: {
+    id: "lrasm", nombre: "AGM-158C LRASM", tipo: "as", antibuque: true, guia: "radar pasivo",
+    rangoKm: 200, pk: 0.8, danio: 130, velocidadKmH: 950,
+    clases: BARCOS,
+    coste: { money: 12000, supplies: 1200 }, rearmeMin: 40,
+  },
+  kh31a: {
+    id: "kh31a", nombre: "Kh-31A", tipo: "as", antibuque: true, guia: "radar activo",
+    rangoKm: 70, pk: 0.75, danio: 75, velocidadKmH: 2500,
+    clases: BARCOS,
+    coste: { money: 8000, supplies: 800 }, rearmeMin: 30,
+  },
+  kh35: {
+    id: "kh35", nombre: "Kh-35", tipo: "as", antibuque: true, guia: "radar activo",
+    rangoKm: 120, pk: 0.75, danio: 80, velocidadKmH: 900,
+    clases: BARCOS,
+    coste: { money: 8000, supplies: 800 }, rearmeMin: 30,
   },
 
   // ---------- Aire-suelo oriental ----------
@@ -307,9 +344,11 @@ export const AIR_LOADOUTS = {
 // tiene nada que elegir y vuela con su dotación de siempre.
 //
 // Los furtivos solo llevan en `compatibles` lo que les cabe DENTRO: colgar nada por
-// fuera les costaría la firma radar, y esa es justo la compra. Cuando entren las
-// armas antibuque (fase 2 de docs/GRUPO-PORTAVIONES.md) habrá que decidir si se
-// permite el "modo bestia" con su penalización.
+// fuera les costaría la firma radar, y esa es justo la compra. La excepción se paga:
+//
+// porFuera: armas que no caben en la bodega. Con una montada, el aparato deja de ser
+//   furtivo (RCS_POR_FUERA) y pierde el sobrevuelo libre: ver firmaDe.
+// tope: cuántas de esa arma admite como mucho, aunque sobren huecos.
 export const MISIONES = {
   mixta: {
     nombre: "Multipropósito",
@@ -322,6 +361,10 @@ export const MISIONES = {
   sead: {
     nombre: "Antirradar (SEAD)",
     ayuda: "Misiles antirradiación para abrirle el paso al resto: apaga las baterías.",
+  },
+  mar: {
+    nombre: "Hundir barcos",
+    ayuda: "Misiles antibuque: disparan a los barcos desde muy lejos. No sirven contra tierra ni contra submarinos.",
   },
   tierra: {
     nombre: "Ataque a tierra",
@@ -339,10 +382,12 @@ export const AIR_CARGAS = {
       tierra: { gbu: 4, aim9: 2 },
     },
   },
-  "occ-2-caza": { // F/A-18E: el multiusos de verdad, hace las cuatro misiones
+  "occ-2-caza": { // F/A-18E: el multiusos de verdad, hace todas las misiones
     plazas: 12,
-    compatibles: ["aim120", "aim9x", "agm65", "agm88", "gbu"],
+    compatibles: ["aim120", "aim9x", "agm65", "agm88", "harpoon", "gbu"],
+    tope: { harpoon: 4 },
     misiones: {
+      mar: { harpoon: 4, aim120: 2, aim9x: 2 },
       aire: { aim120: 8, aim9x: 4 },
       sead: { agm88: 4, aim120: 2, aim9x: 2 },
       tierra: { gbu: 4, aim120: 2, aim9x: 2 },
@@ -358,8 +403,11 @@ export const AIR_CARGAS = {
   },
   "occ-3-caza-f35": { // F-35A: seis huecos internos, ni uno más sin perder la firma
     plazas: 6,
-    compatibles: ["aim120", "gbu"],
+    compatibles: ["aim120", "jsm", "lrasm", "gbu"],
+    porFuera: ["lrasm"], // el JSM cabe dentro; el LRASM, no
+    tope: { jsm: 2, lrasm: 2 },
     misiones: {
+      mar: { jsm: 2, aim120: 2 },
       aire: { aim120: 6 },
       tierra: { gbu: 4, aim120: 2 },
     },
@@ -373,8 +421,10 @@ export const AIR_CARGAS = {
   },
   "ori-2-caza": { // Su-27 (licencia: el ataque a tierra es cosa del Su-30/35)
     plazas: 12,
-    compatibles: ["r27", "r73", "kh25", "kh31p", "kab"],
+    compatibles: ["r27", "r73", "kh25", "kh31p", "kh31a", "kab"],
+    tope: { kh31a: 4 },
     misiones: {
+      mar: { kh31a: 4, r27: 2, r73: 4 },
       aire: { r27: 8, r73: 4 },
       sead: { kh31p: 4, r27: 2, r73: 4 },
       tierra: { kab: 4, r27: 2, r73: 4 },
@@ -382,8 +432,10 @@ export const AIR_CARGAS = {
   },
   "ori-3-caza": { // Su-57: carga interna
     plazas: 8,
-    compatibles: ["r77", "r73", "kh31p", "kab"],
+    compatibles: ["r77", "r73", "kh31p", "kh35", "kab"],
+    tope: { kh35: 2 },
     misiones: {
+      mar: { kh35: 2, r77: 2, r73: 2 },
       aire: { r77: 6, r73: 2 },
       sead: { kh31p: 4, r77: 2, r73: 2 },
       tierra: { kab: 4, r77: 2, r73: 2 },
@@ -454,6 +506,18 @@ export const AIR_CARGAS = {
     },
   },
 };
+
+// Firma radar que le queda a un furtivo con armas colgadas por fuera
+const RCS_POR_FUERA = 0.15;
+
+// Firma radar de ESTA ficha, no de su modelo: la recorta lo que lleve por fuera.
+// Vive aquí, y no en air-combat.js, porque movement.js también la necesita.
+export function firmaDe(u) {
+  const rcs = AIR_LOADOUTS[u?.type]?.rcs || 0;
+  const fuera = AIR_CARGAS[u?.type]?.porFuera;
+  if (fuera && u.carga && fuera.some((id) => u.carga.armas[id])) return Math.min(rcs, RCS_POR_FUERA);
+  return rcs;
+}
 
 // Evasión de las unidades de SUPERFICIE frente a un misil aire-suelo. La
 // infantería dispersa y camuflada es sorprendentemente difícil de acertar; el

@@ -233,6 +233,8 @@ no salía casi nunca.
 - **Aviación** (`aiAirCombat`): aire-aire por radar; aire-suelo solo contra lo que
   su país ve. Antes `groundContacts` solo aplicaba la niebla al jugador y un bot
   disparaba HARM a 400 km contra baterías que no había detectado.
+- **Antibuque** (`aiCargas`): con barcos enemigos a la vista, hasta un tercio de sus cazas en
+  base cambia a la misión de hundir barcos (docs/AIR-COMBAT.md §3b).
 - **Apoyo aéreo cercano** (`aiAirSupport`): a qué frente manda esa aviación a
   orbitar, con orden permanente y su ciclo de repostaje, para cubrir a su tropa.
   Es la diferencia entre disparar un misil desde casa y estar encima de la

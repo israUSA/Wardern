@@ -5,8 +5,8 @@ import * as C from "../data/constants.js";
 import { S, unitDef, isNaval, controller, atWar, log, aBordo, combatDef, unitGeoPos, hpFrac, soloMira } from "./state.js";
 // AIR_LOADOUTS se toma del módulo de DATOS, no de air-combat.js: ese importa
 // movement.js y la dependencia circular dejaría la tabla sin inicializar.
-import { CARRIER_CAPACITY, CARRIER_CAPABLE, AIR_LOADOUTS, SQUADRON_AIRCRAFT } from "../data/air-combat-data.js";
-import { formationSpeedType } from "./formations.js";
+import { CARRIER_CAPACITY, CARRIER_CAPABLE, AIR_LOADOUTS, SQUADRON_AIRCRAFT, firmaDe } from "../data/air-combat-data.js";
+import { formationSpeedType, formationMembers, mergeUnits, mergeBlocker, MAX_MEMBERS } from "./formations.js";
 import { seVe, esSubmarino } from "./sensors.js";
 
 export function edgeMinutes(unitType, fromP, toP, strait) {
@@ -58,7 +58,7 @@ function canEnter(state, unit, pid, from = null, porMar = false) {
   // furtivos, ver canOverfly— entran sin permiso: nadie declara la guerra por
   // algo que no ha visto. Todo lo demás, tropa o aviación convencional,
   // necesita ser el dueño o estar ya en guerra.
-  if (def?.air && canOverfly(unit.type)) return true;
+  if (def?.air && canOverfly(unit)) return true;
   const ctrl = controller(state.provinces[pid]);
   return ctrl === unit.owner || atWar(state, unit.owner, ctrl);
 }
@@ -67,11 +67,13 @@ function canEnter(state, unit, pid, from = null, porMar = false) {
 // como declaración de guerra? Drones siempre; tripulados solo si su firma de
 // radar está por debajo del umbral furtivo. Atacar sigue siendo guerra en todos
 // los casos: esto es entrar y mirar, no disparar.
-export function canOverfly(type) {
-  const def = unitDef(type);
+//
+// Recibe la FICHA y no el modelo: un F-35 con misiles por fuera deja de ser furtivo.
+export function canOverfly(unit) {
+  const def = unitDef(unit?.type);
   if (!def?.air) return false;
   if (def.category === "drone") return true;
-  return (AIR_LOADOUTS[type]?.rcs ?? 0) >= C.STEALTH_OVERFLIGHT_RCS;
+  return firmaDe(unit) >= C.STEALTH_OVERFLIGHT_RCS;
 }
 
 // País neutral que impide entrar en `pid`, o null si se puede. Lo usa la interfaz
@@ -618,6 +620,75 @@ export function tickBoard(state) {
   }
 }
 
+// ---------- Escoltas que acuden a un portaviones ----------
+
+// Barcos propios que se pueden llamar: sueltos, parados y sin misión. El más
+// cercano primero.
+export function escoltasLibres(state, carrier) {
+  const c = S.provinces.get(carrier.pos);
+  const km = (u) => {
+    const p = S.provinces.get(u.pos);
+    return u.pos === carrier.pos ? 0 : distKm([p.cx, p.cy], [c.cx, c.cy]);
+  };
+  return state.units
+    .filter((u) => !u.dead && !u.embarked && u.owner === carrier.owner && u.id !== carrier.id && isNaval(u.type) &&
+      !u.formation && !u.task && !u.edgeLeft && !u.path.length)
+    .map((unit) => ({ unit, km: km(unit) }))
+    .sort((a, b) => a.km - b.km);
+}
+
+export function escoltasEnCamino(state, carrier) {
+  return state.units.filter((u) => !u.dead && u.task?.kind === "join" && u.task.carrierId === carrier.id);
+}
+
+// Sitio que queda en el grupo, contando a los que ya vienen de camino a cualquiera
+// de sus portaviones.
+export function sitioEnGrupo(state, carrier) {
+  const grupo = carrier.formation ? formationMembers(state, carrier.formation) : [carrier];
+  const ids = new Set(grupo.map((u) => u.id));
+  const vienen = state.units.filter((u) => !u.dead && u.task?.kind === "join" && ids.has(u.task.carrierId)).length;
+  return MAX_MEMBERS - grupo.length - vienen;
+}
+
+// La escolta navega hasta el portaviones y se une al llegar. Solo se forma con todos
+// quietos: si el buque se mueve, lo sigue y espera.
+export function orderJoin(state, unit, carrier) {
+  if (!carrier || carrier.dead || carrier.owner !== unit.owner || !isNaval(unit.type) || !CARRIER_CAPACITY[carrier.type]) return false;
+  // Ya está al lado y nadie se mueve: se une en el acto
+  if (!mergeBlocker(state, [carrier.id, unit.id]) && mergeUnits(state, [carrier.id, unit.id])) {
+    unit.task = null;
+    unit.standing = null;
+    return true;
+  }
+  if ((unit.pos !== carrier.pos || unit.edgeLeft) && !orderMove(state, unit, carrier.pos)) return false;
+  unit.task = { kind: "join", carrierId: carrier.id };
+  return true;
+}
+
+export function tickJoin(state) {
+  for (const u of state.units) {
+    if (u.dead || u.task?.kind !== "join" || u.edgeLeft || u.path.length) continue;
+    if (enemyPresent(state, u)) continue; // primero pelea, luego sigue viaje
+    const c = state.units.find((x) => x.id === u.task.carrierId && !x.dead && x.owner === u.owner);
+    if (!c || u.formation) {
+      if (!c) log(state, `${unitDef(u.type)?.name} se queda sin el portaviones al que iba`, "info");
+      u.task = null;
+      continue;
+    }
+    if (u.pos !== c.pos) {
+      if (!orderJoin(state, u, c)) {
+        log(state, `${unitDef(u.type)?.name} no encuentra ruta hasta el ${unitDef(c.type)?.name}`, "info");
+        u.task = null;
+      }
+      continue;
+    }
+    if (c.edgeLeft || c.path.length) continue; // el portaviones está zarpando: se le sigue en cuanto cambie de celda
+    u.task = null;
+    const unido = mergeUnits(state, [c.id, u.id]);
+    log(state, `${unitDef(u.type)?.name} ${unido ? "se une al" : "no cabe en el"} grupo del ${unitDef(c.type)?.name}`, "info");
+  }
+}
+
 // Contacto en alta mar. Allí no hay caminos: dos rutas pueden cruzarse en
 // diagonal, a pocos kilómetros, sin compartir celda ni tramo. Quien va de caza y
 // pasa a menos de SEA_CONTACT_KM de su presa la detiene —a ella y a lo que navegue
@@ -774,8 +845,10 @@ export function tickMovement(state, dt) {
     // Se limpia la tarea de la IA (defend/attack) en CADA salto, no solo al
     // llegar — así vuelve a evaluar la situación en la provincia intermedia.
     // Las órdenes del jugador que duran varios saltos son la excepción: la
-    // patrulla lleva su cuenta atrás dentro y la caza lleva a quién persigue.
-    if (u.task && u.task.kind !== "patrol" && u.task.kind !== "hunt") u.task = null;
+    // patrulla lleva su cuenta atrás dentro, la caza a quién persigue, y el que va a
+    // un portaviones (a apontar o a escoltarlo) lleva a cuál: si se le borraba a mitad
+    // de viaje, perdía el buque en cuanto este se movía.
+    if (u.task && !["patrol", "hunt", "board", "join"].includes(u.task.kind)) u.task = null;
 
     const cell = S.provinces.get(u.pos);
     if (cell?.isSea) {

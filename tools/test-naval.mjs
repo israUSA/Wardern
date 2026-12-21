@@ -1379,7 +1379,7 @@ section("[12] Ver y ser visto: radar, sonar y aviso de quién dispara (js/engine
   {
     const ids = ["occ-2-awacs", "ori-2-awacs", "occ-2-helicoptero-asw", "ori-2-helicoptero-asw"];
     check("los cuatro son de tier 2, vuelan y caben en un portaviones", ids.every((i) => unitDef(i).tier === 2 && unitDef(i).air && AIR_LOADOUTS[i]));
-    check("un radar volador no entra en aguas neutrales gratis", !canOverfly("occ-2-awacs") && !canOverfly("ori-2-awacs"));
+    check("un radar volador no entra en aguas neutrales gratis", !canOverfly({ type: "occ-2-awacs" }) && !canOverfly({ type: "ori-2-awacs" }));
     const st = nuevo(); st.countries.USA.researchedTier = 3;
     check("quien pide helicópteros para tierra no recibe un Seahawk", availableVariants(st, "USA", "helicoptero").every((v) => !v.aMano) && !availableVariants(st, "USA", "awacs").length);
     const aw = spawnUnit(st, "USA", "occ-2-awacs", mar), d = spawnUnit(st, "BRA", "ori-2-destructor", mar);
@@ -1429,6 +1429,168 @@ section("[12] Ver y ser visto: radar, sonar y aviso de quién dispara (js/engine
     for (const t of ["ori-2-awacs", "ori-3-submarino", "ori-2-destructor"]) spawnUnit(st, "BRA", t, aKm(90, 200));
     for (let i = 0; i < 48; i++) tick(st, 30);
     check("un día de simulación sin un solo NaN", st.units.every((u) => Number.isFinite(u.hp) && Number.isFinite(u.morale ?? 1)));
+  }
+}
+
+// ---------- [13] Antibuque de avión, rumbo al portaviones y escoltas ----------
+console.log("\n[13] Antibuque de avión y escoltas a un botón");
+{
+  const AC = await import("../js/engine/air-combat.js");
+  const D = await import("../js/data/air-combat-data.js");
+  const M = await import("../js/engine/movement.js");
+  const F = await import("../js/engine/formations.js");
+  const { S, newGame, spawnUnit, declareWar, distKm } = await import("../js/engine/state.js");
+  const { tick } = await import("../js/engine/sim.js");
+  const nuevo = () => {
+    const st = newGame("USA");
+    st.units = [];
+    for (const iso in st.countries) st.countries[iso].wars = [];
+    declareWar(st, "USA", "BRA");
+    Object.assign(st.countries.USA.resources, { money: 9e6, supplies: 9e6 });
+    Object.assign(st.countries.BRA.resources, { money: 9e6, supplies: 9e6 });
+    return st;
+  };
+  const esMar = (id) => !!S.provinces.get(id)?.isSea;
+  // Una celda de alta mar y las que tiene alrededor, a 1, 2, 3… saltos por agua
+  const costa = (iso, st) => S.land.find((p) => !p.isSea && st.provinces[p.id].owner === iso && S.edges.get(p.id).some((e) => esMar(e.to)));
+  const saltos = (desde) => {
+    const d = new Map([[desde, 0]]), q = [desde];
+    while (q.length) { const a = q.shift(); for (const e of S.edges.get(a) || []) if (esMar(e.to) && !d.has(e.to)) { d.set(e.to, d.get(a) + 1); q.push(e.to); } }
+    return d;
+  };
+  const llenar = (st, n = 400) => { for (let i = 0; i < n; i++) AC.tickRearm(st, 10); };
+
+  // --- Los datos
+  {
+    const cazas = ["occ-2-caza", "occ-3-caza-f35", "ori-2-caza", "ori-3-caza"];
+    check("los cuatro cazas de cubierta tienen misión de hundir barcos", cazas.every((t) => AC.misionesDe(t).some((m) => m.key === "mar")));
+    check("y respeta sus topes", cazas.every((t) => Object.entries(D.AIR_CARGAS[t].misiones.mar).every(([id, n]) => n <= (D.AIR_CARGAS[t].tope?.[id] ?? n))));
+    const { SPRITES } = await import("../js/data/sprites.js");
+    const fs = await import("node:fs");
+    const anti = Object.values(D.AIR_WEAPONS).filter((w) => w.antibuque);
+    check("todo antibuque de avión tiene dibujo", anti.length === 5 && anti.every((w) => fs.existsSync(new URL("../" + SPRITES.proyectiles[w.id], import.meta.url))));
+    check("hunde barcos y suministros; ni tierra ni submarinos", anti.every((w) => !AC.weaponCanTarget(w, { type: "ori-2-destructor" }) && !AC.weaponCanTarget(w, { type: "ori-2-suministro" })
+      && AC.weaponCanTarget(w, { type: "ori-2-submarino" }) && AC.weaponCanTarget(w, { type: "ori-2-mbt" })));
+  }
+
+  // --- Disparar de verdad, y la firma del F-35
+  {
+    const st = nuevo();
+    const cerca = (p) => S.edges.get(p.id).map((e) => S.provinces.get(e.to)).find((m) => m?.isSea && distKm([p.cx, p.cy], [m.cx, m.cy]) < 400);
+    const base = S.land.find((p) => !p.isSea && st.provinces[p.id].owner === "USA" && cerca(p));
+    st.provinces[base.id].buildings.aerobase = 1;
+    const orilla = cerca(base).id;
+    const f18 = spawnUnit(st, "USA", "occ-2-caza", base.id);
+    const d = spawnUnit(st, "BRA", "ori-2-destructor", orilla);
+    check("montar Harpoon en base", AC.setCarga(st, f18, "mar").ok && AC.cargaMision(f18) === "mar" && !f18.ammo.harpoon);
+    llenar(st);
+    check("se cargan pagando", f18.ammo.harpoon === 4 && st.countries.USA.resources.money <= 9e6 - 32000);
+    const r = AC.fireAirWeapon(st, f18.id, "harpoon", d.id);
+    check("y se disparan contra un destructor", r.ok && f18.ammo.harpoon === 3 && st.missiles.length === 1, r.msg);
+    let dio = 0;
+    for (let i = 0; i < 400; i++) { d.hp = 9999; AC.resolveAirImpact(st, st.missiles[0]); if (d.hp < 9999) dio++; }
+    check("el destructor derriba parte y otra parte le da", dio > 20 && dio < 300, `${Math.round(dio / 4)} % de impactos`);
+    check("no admite más de cuatro", !AC.setCarga(st, f18, "propia", { harpoon: 5 }).ok);
+
+    const f35 = spawnUnit(st, "USA", "occ-3-caza-f35", base.id);
+    AC.setCarga(st, f35, "mar");
+    check("el F-35 con JSM sigue furtivo", AC.rcsOf(f35) >= 0.6 && M.canOverfly(f35));
+    AC.setCarga(st, f35, "propia", { lrasm: 2, aim120: 2 });
+    check("con LRASM por fuera se le ve y ya no cruza países neutrales", AC.rcsOf(f35) < 0.2 && !M.canOverfly(f35));
+    AC.setCarga(st, f35, "mixta");
+    check("al quitarlos vuelve a ser furtivo", AC.rcsOf(f35) >= 0.6 && M.canOverfly(f35));
+  }
+
+  // --- Los bots
+  {
+    const st = nuevo();
+    const base = costa("BRA", st);
+    st.provinces[base.id].buildings.aerobase = 1;
+    const orilla = S.edges.get(base.id).find((e) => esMar(e.to)).to;
+    const cazas = [1, 2, 3, 4, 5, 6].map(() => spawnUnit(st, "BRA", "ori-2-caza", base.id));
+    const con = () => cazas.filter((u) => AC.cargaMision(u) === "mar").length;
+    const vis = { union: new Set([orilla]) };
+    AC.aiCargas(st, "BRA", vis);
+    check("bot: sin barcos a la vista no toca nada", con() === 0);
+    for (let i = 0; i < 5; i++) spawnUnit(st, "USA", "occ-2-destructor", orilla);
+    for (let i = 0; i < 5; i++) AC.aiCargas(st, "BRA", vis);
+    check("bot: con barcos arma un tercio, no más", con() === 2, `${con()} de 6`);
+    st.countries.BRA.wars = [];
+    AC.aiCargas(st, "BRA", vis);
+    check("bot: en paz vuelve a la de fábrica", con() === 0);
+  }
+
+  // --- El avión no pierde el portaviones aunque se mueva
+  {
+    const st = nuevo();
+    st.countries.USA.wars = []; st.countries.BRA.wars = [];
+    const base = costa("USA", st);
+    st.provinces[base.id].buildings.aerobase = 1;
+    const mares = saltos(S.edges.get(base.id).find((e) => esMar(e.to)).to);
+    const celda = [...mares].find(([, n]) => n === 3)[0];
+    const c = spawnUnit(st, "USA", "occ-2-portaviones", celda), c2 = spawnUnit(st, "USA", "occ-2-portaviones", celda);
+    const a = spawnUnit(st, "USA", "occ-2-caza", base.id);
+    check("sale hacia el portaviones", M.orderBoard(st, a, c));
+    check("y otro portaviones no se lo lleva", !AC.boardingCandidates(st, c2).libres.includes(a) && AC.carrierFreeEta(st, c) === 40);
+    st.units = st.units.filter((u) => u !== c2);
+    let saltosDados = 0, antes = a.pos;
+    for (let i = 0; i < 4000 && !a.embarked && a.task; i++) {
+      M.tickMovement(st, 2); M.tickBoard(st);
+      if (a.pos !== antes) { antes = a.pos; saltosDados++; }
+      if (saltosDados === 1 && c.pos === celda) c.pos = S.edges.get(celda).find((e) => mares.get(e.to) === 2)?.to || c.pos; // zarpa a medio vuelo
+    }
+    check("el portaviones se mueve a medio vuelo y aun así aponta", a.embarked === c.id && c.pos !== celda, `${saltosDados} saltos`);
+  }
+
+  // --- Escoltas
+  {
+    const st = nuevo();
+    st.countries.USA.wars = []; st.countries.BRA.wars = [];
+    const mares = saltos(S.edges.get(costa("USA", st).id).find((e) => esMar(e.to)).to);
+    const a = (n) => [...mares].find(([, k]) => k === n)[0];
+    const c = spawnUnit(st, "USA", "occ-2-portaviones", a(0));
+    const cerca = spawnUnit(st, "USA", "occ-2-destructor", a(2)), lejos = spawnUnit(st, "USA", "occ-2-destructor", a(6));
+    spawnUnit(st, "BRA", "ori-2-destructor", a(1));
+    const libres = M.escoltasLibres(st, c);
+    check("salen los barcos propios libres, el más cercano primero", libres.length === 2 && libres[0].km <= libres[1].km);
+    check("acuden varios de la misma clase", M.orderJoin(st, cerca, c) && M.orderJoin(st, lejos, c) && M.escoltasEnCamino(st, c).length === 2 && M.sitioEnGrupo(st, c) === F.MAX_MEMBERS - 3);
+    check("en camino ya no están libres", !M.escoltasLibres(st, c).length);
+    let movido = false;
+    for (let i = 0; i < 20000 && !(cerca.formation && lejos.formation); i++) {
+      M.tickMovement(st, 5); M.tickJoin(st);
+      if (i === 5 && !movido) { movido = true; M.orderMove(st, c, a(1)); } // el portaviones también navega
+    }
+    check("siguen al portaviones y se unen al llegar", movido && !!c.formation && [cerca, lejos].every((u) => u.formation === c.formation && u.pos === c.pos && !u.task), F.formationName(st, c.formation));
+
+    // Tope y portaviones hundido
+    for (let i = 0; i < 14; i++) spawnUnit(st, "USA", "occ-2-fragata", c.pos);
+    for (const x of M.escoltasLibres(st, c)) M.orderJoin(st, x.unit, c);
+    M.tickJoin(st);
+    check("el grupo nunca pasa de su tope", F.formationMembers(st, c.formation).length === F.MAX_MEMBERS && M.sitioEnGrupo(st, c) === 0 && !st.units.some((u) => u.task?.kind === "join"));
+    const c3 = spawnUnit(st, "USA", "occ-2-portaviones", a(0)), solo = spawnUnit(st, "USA", "occ-2-fragata", a(6));
+    M.orderJoin(st, solo, c3); c3.dead = true;
+    for (let i = 0; i < 5000 && solo.task; i++) { M.tickMovement(st, 5); M.tickJoin(st); }
+    check("si hunden el portaviones, la escolta queda libre", !solo.task && !solo.formation);
+
+    // Guardar a mitad de viaje
+    const c4 = spawnUnit(st, "USA", "occ-2-portaviones", a(0)), viaja = spawnUnit(st, "USA", "occ-2-fragata", a(3));
+    M.orderJoin(st, viaja, c4);
+    const copia = JSON.parse(JSON.stringify(st));
+    const v2 = copia.units.find((u) => u.id === viaja.id);
+    for (let i = 0; i < 5000 && v2.task; i++) { M.tickMovement(copia, 5); M.tickJoin(copia); }
+    check("una partida guardada a medias sigue el viaje", !!v2.formation);
+  }
+
+  // --- Todo junto en el motor de verdad
+  {
+    const st = newGame("USA"); declareWar(st, "USA", "BRA");
+    const mares = saltos(S.edges.get(costa("BRA", st).id).find((e) => esMar(e.to)).to);
+    const b = costa("BRA", st); st.provinces[b.id].buildings.aerobase = 2;
+    for (let i = 0; i < 3; i++) spawnUnit(st, "BRA", "ori-2-caza", b.id);
+    const c = spawnUnit(st, "USA", "occ-3-portaviones", [...mares].find(([, n]) => n === 1)[0]);
+    M.orderJoin(st, spawnUnit(st, "USA", "occ-2-destructor", [...mares].find(([, n]) => n === 4)[0]), c);
+    for (let i = 0; i < 96; i++) tick(st, 30);
+    check("dos días de guerra sin un solo NaN", st.units.every((u) => Number.isFinite(u.hp) && Number.isFinite(u.morale ?? 1)));
   }
 }
 

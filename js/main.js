@@ -3,7 +3,7 @@ import { initStatic, newGame, S, atWar, declareWar, makePeace, gameDay, unitDef,
 import { tick } from "./engine/sim.js";
 import { soundTick, unlockAudio, play } from "./ui/sound.js";
 import { SCENARIOS, newScenarioGame, scenarioOf, seguirTrasEscenario, zonaDelEscenario } from "./engine/scenario.js";
-import { orderMove, orderAppend, orderStop, neutralBlocker, orderReturnToBase, carrierBerths, orderPatrol, orderAttack, airRangeInfo, canOverfly, orderBoard } from "./engine/movement.js";
+import { orderMove, orderAppend, orderStop, neutralBlocker, orderReturnToBase, carrierBerths, orderPatrol, orderAttack, airRangeInfo, canOverfly, orderBoard, orderJoin, escoltasLibres, sitioEnGrupo } from "./engine/movement.js";
 import { mergeUnits, mergeBlocker, detachUnit, dissolveFormation, formationMembers, formationLead, formationName, renombrarFormacion, pruneFormations } from "./engine/formations.js";
 import { startAnnex, startBuilding, startRecruit, startResearch, trade, disbandUnit } from "./engine/economy.js";
 import { launchMissile, strikeWeaponsFor, weaponName } from "./engine/missiles.js";
@@ -478,6 +478,27 @@ const hooks = {
       : "Nadie a quien mandar llamar");
     updateUI();
   },
+  // Llamar a una escolta: el barco libre más cercano de esa clase navega hasta el
+  // grupo y se une solo (tarea "join" en movement.js).
+  onJoin(tipo, carrierId) {
+    const c = state?.units.find((x) => x.id === carrierId && !x.dead);
+    if (!c || c.owner !== state.player) return;
+    if (sitioEnGrupo(state, c) <= 0) { UI.toast("El grupo está completo"); return; }
+    // Uno encerrado en un mar sin salida no puede bloquear a los demás
+    const va = escoltasLibres(state, c).filter((x) => x.unit.type === tipo).slice(0, 4)
+      .find((x) => orderJoin(state, x.unit, c));
+    const nombre = unitDef(tipo)?.name;
+    UI.toast(va ? `${nombre} ${va.unit.formation ? "se une al grupo del" : "va hacia el"} ${unitDef(c.type)?.name}` : `${nombre}: no hay ruta por mar hasta el grupo`);
+    updateUI();
+  },
+  onJoinCancel(unitId) {
+    const u = state?.units.find((x) => x.id === unitId && !x.dead);
+    if (u?.task?.kind !== "join") return;
+    orderStop(state, u);
+    u.task = null;
+    UI.toast(`${unitDef(u.type)?.name} ya no acude al grupo`);
+    updateUI();
+  },
   onLand(aircraftId, carrierId) {
     const res = landOnCarrier(state, aircraftId, carrierId);
     UI.toast(res.msg);
@@ -876,7 +897,7 @@ function tryOrderTo(ids, pid, issue) {
   // Si TODO lo seleccionado puede sobrevolar (drones y furtivos), no hay nada
   // que declarar. Basta con que haya un caza corriente o una unidad de
   // superficie en la selección para que la frontera vuelva a contar.
-  const aereo = ids.every((id) => canOverfly(state.units.find((x) => x.id === id)?.type));
+  const aereo = ids.every((id) => canOverfly(state.units.find((x) => x.id === id)));
   const iso = neutralBlocker(state, state.player, pid, aereo);
   if (!iso) {
     issue(ids, pid);
@@ -1001,7 +1022,7 @@ function tryOrderAttack(ids, hit, pid) {
   // El país que pisa el blanco solo estorba a quien va por tierra: la aviación
   // entra en su espacio sin permiso. Atacar al dueño del blanco sí sigue siendo
   // guerra, evidentemente.
-  const aereo = ids.every((id) => canOverfly(state.units.find((x) => x.id === id)?.type));
+  const aereo = ids.every((id) => canOverfly(state.units.find((x) => x.id === id)));
   const suelo = neutralBlocker(state, state.player, target.pos, aereo);
   if (suelo) isos.add(suelo);
   if (!isos.size) {

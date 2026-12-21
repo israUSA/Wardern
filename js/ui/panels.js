@@ -28,8 +28,8 @@ import {
   cargaDef, cargaMision, cargaHuecos, misionesDe, unitArmas,
 } from "../engine/air-combat.js";
 import { AIR_WEAPONS } from "../data/air-combat-data.js";
-import { formationSummary, domainOf, mergeBlocker, MAX_MEMBERS, MAX_NOMBRE } from "../engine/formations.js";
-import { airRangeKm, canOverfly } from "../engine/movement.js";
+import { formationSummary, leadRank, domainOf, mergeBlocker, MAX_MEMBERS, MAX_NOMBRE } from "../engine/formations.js";
+import { airRangeKm, canOverfly, escoltasLibres, escoltasEnCamino, sitioEnGrupo } from "../engine/movement.js";
 import { buildingCost, canAfford } from "../engine/economy.js";
 import { drawUnitSymbol } from "../render/symbols.js";
 import { buildingReady, spriteReady } from "../render/sprite-cache.js";
@@ -1163,7 +1163,7 @@ export function updateUnitPanel(state, ui) {
       <div title="Probabilidad de DERRIBAR un misil que ya viene hacia el buque. Es la última barrera: Phalanx, Kashtan, ESSM"><span>Intercepta misiles</span><b>${Math.round(navalAA(u.type).ciws * 100)} %</b></div>` : isNaval(u.type) ? `<div title="Un submarino no dispara a aeronaves ni sumergido ni en superficie: es su gran vulnerabilidad"><span>Antiaéreo propio</span><b>ninguno</b></div>` : ""}
       ${!airLoadout(u.type) && scoutRangeKm(u.type) ? `<div title="Descubre unidades enemigas a esta distancia aunque el territorio no sea tuyo. El círculo verde del mapa lo enseña"><span>Reconocimiento</span><b>${scoutRangeKm(u.type)} km</b></div>` : ""}
       ${airRangeKm(u.type) ? `<div title="Distancia máxima en línea recta desde su base (aeródromo propio o portaviones). El disco del mapa la enseña centrada en la base"><span>Radio de acción</span><b>${airRangeKm(u.type).toLocaleString("es-ES")} km</b></div>
-      <div title="${canOverfly(u.type) ? "Entra en espacio aéreo y aguas ajenas sin que cuente como declaración de guerra" : "Entrar en espacio aéreo neutral exige declarar la guerra: solo los drones y los furtivos pasan sin más"}"><span>Sobrevuelo sin guerra</span><b>${canOverfly(u.type) ? "sí" : "no"}</b></div>` : ""}
+      <div title="${canOverfly(u) ? "Entra en espacio aéreo y aguas ajenas sin que cuente como declaración de guerra" : "Entrar en espacio aéreo neutral exige declarar la guerra: solo los drones y los furtivos pasan sin más"}"><span>Sobrevuelo sin guerra</span><b>${canOverfly(u) ? "sí" : "no"}</b></div>` : ""}
       <div><span>Defensa media</span><b>${avgDefense(T)}</b></div>
       ${artilleryRange(u.type) ? `<div title="Con ⚔ Atacar bate fichas enemigas a esta distancia sin moverse del sitio"><span>Alcance de tiro</span><b>${artilleryRange(u.type)} km</b></div>
       <div title="Minutos de juego hasta la próxima salva"><span>Recarga</span><b>${u.artyCd > 0 ? Math.ceil(u.artyCd) + " min" : "lista"}</b></div>` : ""}
@@ -1335,6 +1335,12 @@ export function updateUnitPanel(state, ui) {
       hooks.onBoard(parseInt(b.dataset.deckBoard, 10), parseInt(b.dataset.deckCarrier, 10))
     )
   );
+  panel.querySelectorAll("[data-join-type]").forEach((b) =>
+    b.addEventListener("click", () => hooks.onJoin(b.dataset.joinType, parseInt(b.dataset.joinCarrier, 10)))
+  );
+  panel.querySelectorAll("[data-join-cancel]").forEach((b) =>
+    b.addEventListener("click", () => hooks.onJoinCancel(parseInt(b.dataset.joinCancel, 10)))
+  );
   panel.querySelectorAll("[data-deck-max]").forEach((b) =>
     b.addEventListener("click", () => hooks.onBoardMax(parseInt(b.dataset.deckMax, 10)))
   );
@@ -1484,20 +1490,26 @@ function cargaSection(state, u) {
     const w = AIR_WEAPONS[id];
     if (!w) continue;
     const n = armas[id] || 0;
-    const lleno = huecos >= C.plazas;
+    const tope = C.tope?.[id] ?? Infinity;
+    const lleno = huecos >= C.plazas || n >= tope;
+    const clase = w.tipo === "aa" ? "aire-aire" : w.antibuque ? "antibuque" : "aire-suelo";
+    const fuera = C.porFuera?.includes(id);
     html += `<div class="carga-row${n ? "" : " vacio"}"
-      title="${w.nombre} · ${w.tipo === "aa" ? "aire-aire" : "aire-suelo"} · ${effRange(w)} km · −${w.danio} HP · reponer uno: ${w.rearmeMin} min y ${w.coste.money} $">
+      title="${w.nombre} · ${clase} · ${effRange(w)} km · −${w.danio} HP · reponer uno: ${w.rearmeMin} min y ${w.coste.money} $${fuera ? " · no cabe dentro: el avión deja de ser furtivo" : ""}">
       <span class="up-wname">${w.nombre}</span>
-      <span class="up-wtag">${w.tipo === "aa" ? "aire-aire" : "aire-suelo"} · ${effRange(w)} km</span>
+      <span class="up-wtag">${clase} · ${effRange(w)} km${fuera ? " · por fuera" : ""}</span>
       <button class="carga-pm" data-carga-unit="${u.id}" data-carga-arma="${id}" data-carga-delta="-1"
         ${bloqueado || n <= 0 ? "disabled" : ""} title="Quitar uno">−</button>
       <span class="carga-n">${n}</span>
       <button class="carga-pm" data-carga-unit="${u.id}" data-carga-arma="${id}" data-carga-delta="1"
-        ${bloqueado || lleno ? "disabled" : ""} title="${lleno ? "No quedan huecos libres" : "Añadir uno"}">+</button>
+        ${bloqueado || lleno ? "disabled" : ""} title="${n >= tope ? `Como mucho lleva ${tope}` : lleno ? "No quedan huecos libres" : "Añadir uno"}">+</button>
     </div>`;
   }
   html += `</div>`;
 
+  if (C.porFuera?.some((id) => armas[id])) {
+    html += `<div class="garrison-note">Con armas por fuera <b>no es furtivo</b>: los radares lo ven de lejos y no puede cruzar países neutrales.</div>`;
+  }
   if (bloqueado) {
     html += `<div class="garrison-note">La carga se cambia en tierra: ${blocker.toLowerCase()}.</div>`;
   } else {
@@ -1532,7 +1544,7 @@ function airSection(state, u, mine) {
     const vacio = left <= 0;
     html += `<div class="up-wrow${vacio ? " vacio" : ""}" title="${w.nombre} · guía ${w.guia} · ${Math.round(w.pk * 100)}% de impacto base · alcance real ${w.rangoKm} km (${effRange(w)} en escala de teatro)">
       <span class="up-wname">${w.nombre}</span>
-      <span class="up-wtag">${w.tipo === "aa" ? "aire-aire" : "aire-suelo"} · ${effRange(w)} km · −${w.danio} HP</span>
+      <span class="up-wtag">${w.tipo === "aa" ? "aire-aire" : w.antibuque ? "antibuque" : "aire-suelo"} · ${effRange(w)} km · −${w.danio} HP</span>
       <span class="up-wammo">${left}<span class="cost">/${total}</span></span>
     </div>`;
   }
@@ -1740,7 +1752,37 @@ function carrierSection(state, u, mine) {
     }
   }
   html += `</div>`;
-  return html;
+  return html + escortSection(state, u);
+}
+
+// Escoltas que el portaviones puede llamar, por clase, y las que ya vienen.
+function escortSection(state, u) {
+  const camino = escoltasEnCamino(state, u);
+  const sitio = sitioEnGrupo(state, u);
+  const clases = new Map();
+  for (const x of escoltasLibres(state, u)) {
+    if (!clases.has(x.unit.type)) clases.set(x.unit.type, { n: 0, km: x.km });
+    clases.get(x.unit.type).n++;
+  }
+  let html = `<div class="pp-section"><h4>Llamar escoltas</h4>`;
+  for (const e of camino) {
+    html += `<div class="up-wrow">
+      <span class="up-wname">${unitDef(e.type)?.name}</span>
+      <span class="up-wtag">en camino</span>
+      <button class="btn small" data-join-cancel="${e.id}" title="Que se detenga y no se una al grupo">Cancelar</button>
+    </div>`;
+  }
+  for (const [tipo, x] of [...clases].sort((a, b) => leadRank(a[0]) - leadRank(b[0]))) {
+    html += `<div class="up-wrow">
+      <span class="up-wname">${unitDef(tipo)?.name} <span class="cost">×${x.n}</span></span>
+      <span class="up-wtag">${x.km ? `a ${Math.round(x.km).toLocaleString("es-ES")} km` : "aquí mismo"}</span>
+      <button class="btn small primary" data-join-type="${tipo}" data-join-carrier="${u.id}" ${sitio > 0 ? "" : "disabled"}
+        title="${sitio > 0 ? "El más cercano navega hasta aquí y se une al grupo" : `Un grupo no pasa de ${MAX_MEMBERS} barcos`}">+</button>
+    </div>`;
+  }
+  if (!clases.size) html += `<div class="garrison-note">No tienes más barcos libres y parados.</div>`;
+  else if (sitio <= 0) html += `<div class="garrison-note">Grupo completo: ${MAX_MEMBERS} barcos.</div>`;
+  return html + `</div>`;
 }
 
 // Panel de radar: barrido con los contactos, selector de arma y disparo.
