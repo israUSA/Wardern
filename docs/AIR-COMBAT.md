@@ -303,15 +303,53 @@ reconocida se ve en el mapa como cualquier otra unidad.
 
 ## 10. Aviación embarcada
 
-Los portaviones llevan su ala aérea consigo. Plazas por buque —el básico lleva
-menos que el avanzado, y la asimetría entre bandos es real: los portaaeronaves
-soviéticos nunca tuvieron un ala comparable a la estadounidense—:
+Los portaviones llevan su ala aérea consigo. La cubierta se mide en **aeronaves**
+—que es la cifra que cualquiera conoce de un portaviones, "el Nimitz lleva unos
+50"—, no en fichas. La asimetría entre bandos es real: los portaaeronaves
+soviéticos nunca tuvieron un ala comparable a la estadounidense.
 
-| Occidental | Plazas | Oriental | Plazas |
+| Occidental | Aeronaves | Oriental | Aeronaves |
 |---|---|---|---|
-| USS Kitty Hawk (t1) | 3 | Kiev, Proy. 1143 (t1) | 2 |
-| USS Nimitz (t2) | 4 | Kuznetsov (t2) | 3 |
-| USS Gerald R. Ford (t3) | 6 | Shtorm, Proy. 23000 (t3) | 5 |
+| USS Kitty Hawk (t1) | 40 | Kiev, Proy. 1143 (t1) | 20 |
+| USS Nimitz (t2) | 50 | Kuznetsov (t2) | 30 |
+| USS Gerald R. Ford (t3) | 60 | Shtorm, Proy. 23000 (t3) | 50 |
+
+### Una ficha es un escuadrón (v1.32)
+
+Siempre lo fue, pero no se veía en ningún sitio hasta que hubo que contar una
+cubierta. `SQUADRON_AIRCRAFT` lo pone por escrito: **10 aparatos** el escuadrón de
+caza o de bombardeo, **5** el destacamento de helicópteros o de drones, que vuelan
+más pequeños.
+
+Solo se usa para medir la cubierta. El combate sigue resolviéndose por ficha:
+meter el número de aparatos en la fórmula sería rehacer todo el equilibrio aéreo
+para contar lo mismo dos veces.
+
+Lo que cambia en la práctica: antes las plazas eran fichas (3, 4, 6 / 2, 3, 5), así
+que un destacamento de drones ocupaba lo mismo que un escuadrón de caza. Ahora el
+Kitty Hawk admite 4 escuadrones de caza en vez de 3, el Nimitz 5 en vez de 4, y el
+ala se puede **repartir**: 4 cazas y 2 destacamentos de drones en un Nimitz. Con
+5 plazas libres entra un dron pero no un caza, y el motor lo dice con esas
+palabras. Los guardados viejos no se rompen: la cubierta solo crece.
+
+### Mandar llamar al ala desde el buque (v1.32)
+
+La ficha del portaviones enseña su ala —cada escuadrón con cuántos aparatos lleva,
+su vida, sus misiles y su botón de **Lanzar**— y debajo **a quién puede mandar
+llamar**: los escuadrones propios aptos para cubierta, libres y con ese sector
+dentro de su radio de acción, con el `+` que les ordena ir.
+
+No es un teletransporte: `+` da la orden `orderBoard`, el escuadrón **vuela** hasta
+el buque y lo sigue si zarpa a medio vuelo (tarea `board`, ver más abajo). Mientras
+está en el aire aparece como **✈ en camino** y sus aeronaves **se descuentan de las
+plazas libres** (`carrierFreeEta`): si no, el panel te dejaría mandar dos
+escuadrones al mismo hueco y el segundo llegaría para encontrarse la cubierta llena
+en mitad del océano.
+
+**Máximo** recorre esa misma lista por orden —primero el que más aporta y, a
+igualdad, el que menos tiene que volar— y llama a todo el que quepa, descontando
+sobre la marcha lo que acaba de ordenar. Por eso un portaviones se llena de cazas
+antes que de drones.
 
 **Solo operan desde cubierta** los aparatos con gancho y alas plegables
 (`CARRIER_CAPABLE`): F/A-18E, F-35 y RQ-190 en occidente; Su-27 (→ Su-33),

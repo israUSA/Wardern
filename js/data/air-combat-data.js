@@ -575,17 +575,35 @@ for (const doc of ["occidental", "oriental"]) {
 export const NAVAL_AA_DAMAGE = 38;
 
 // ---- Aviación embarcada ----
-// Plazas de aeronave por portaviones. La asimetría es real: los portaviones
-// soviéticos/rusos nunca llevaron un ala aérea comparable a la estadounidense
-// (el Kiev era un crucero portaaeronaves de despegue vertical).
+
+// Una ficha del juego NO es un avión: es un ESCUADRÓN. Esto no era visible en
+// ningún sitio hasta que hubo que contar la cubierta de un portaviones, donde la
+// cifra que todo el mundo conoce es la de aeronaves ("el Nimitz lleva unos 50"),
+// no la de fichas. Diez aparatos el escuadrón de caza o de bombardeo; cinco el de
+// helicópteros o drones, que vuelan en destacamentos más pequeños.
+//
+// Solo se usa para medir la cubierta. El combate sigue resolviéndose por ficha:
+// meter el número de aparatos en la fórmula sería rehacer todo el equilibrio
+// aéreo para contar lo mismo dos veces.
+export const SQUADRON_AIRCRAFT = { caza: 10, bombardero: 10, helicoptero: 5, drone: 5 };
+
+// Aeronaves que caben en cada portaviones, no fichas. La asimetría es real: los
+// portaviones soviéticos/rusos nunca llevaron un ala aérea comparable a la
+// estadounidense (el Kiev era un crucero portaaeronaves de despegue vertical).
+//
+// Antes esto contaba FICHAS (3, 4, 6 / 2, 3, 5). Al pasar a aeronaves, un Kitty
+// Hawk admite 4 escuadrones de caza en vez de 3 y un Nimitz 5 en vez de 4; y como
+// un destacamento de drones ocupa la mitad, el ala se puede repartir: 4 cazas y 2
+// drones en el Nimitz, por ejemplo. Ningún guardado se rompe, porque la cubierta
+// solo crece.
 export const CARRIER_CAPACITY = {
-  "occ-1-portaviones": 3, // USS Kitty Hawk
-  "occ-2-portaviones": 4, // USS Nimitz
-  "occ-3-portaviones": 6, // USS Gerald R. Ford
-  "ori-1-portaviones": 2, // Kiev (Proy. 1143)
-  "ori-2-portaviones": 3, // Kuznetsov (Proy. 11435)
-  "ori-3-portaviones": 5, // Shtorm (Proy. 23000)
-  portaviones: 3, // alias legacy
+  "occ-1-portaviones": 40, // USS Kitty Hawk
+  "occ-2-portaviones": 50, // USS Nimitz
+  "occ-3-portaviones": 60, // USS Gerald R. Ford
+  "ori-1-portaviones": 20, // Kiev (Proy. 1143)
+  "ori-2-portaviones": 30, // Kuznetsov (Proy. 11435)
+  "ori-3-portaviones": 50, // Shtorm (Proy. 23000)
+  portaviones: 40, // alias legacy
 };
 
 // Aparatos con tren, gancho y plegado de alas para operar desde cubierta.

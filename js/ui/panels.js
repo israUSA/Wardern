@@ -18,6 +18,7 @@ import {
   airLoadout, airWeapons, radarContacts, groundContacts, pkFor, weaponCanTarget,
   rearmStatus, radarRangeKm, bearingDeg, effRange, rcsOf, roeOf, rearmBlocker,
   isCarrier, carrierCapacity, aircraftAboard, landingOptions, navalAA,
+  squadronSize, carrierLoad, carrierFreeEta, boardingCandidates,
   cargaDef, cargaMision, cargaHuecos, misionesDe, unitArmas,
 } from "../engine/air-combat.js";
 import { AIR_WEAPONS } from "../data/air-combat-data.js";
@@ -1255,6 +1256,14 @@ export function updateUnitPanel(state, ui) {
   panel.querySelectorAll("[data-roe]").forEach((b) =>
     b.addEventListener("click", () => hooks.onRoe(parseInt(b.dataset.unit, 10), b.dataset.roe))
   );
+  panel.querySelectorAll("[data-deck-board]").forEach((b) =>
+    b.addEventListener("click", () =>
+      hooks.onBoard(parseInt(b.dataset.deckBoard, 10), parseInt(b.dataset.deckCarrier, 10))
+    )
+  );
+  panel.querySelectorAll("[data-deck-max]").forEach((b) =>
+    b.addEventListener("click", () => hooks.onBoardMax(parseInt(b.dataset.deckMax, 10)))
+  );
   panel.querySelectorAll("[data-carga-mision]").forEach((b) =>
     b.addEventListener("click", () => hooks.onCargaMision(parseInt(b.dataset.cargaUnit, 10), b.dataset.cargaMision))
   );
@@ -1449,27 +1458,72 @@ function airSection(state, u, mine) {
 
 // Cubierta de vuelo de un portaviones: plazas y ala embarcada. El buque mueve
 // su aviación con él, así que esta lista viaja con el grupo de combate.
+// El grupo de ataque visto desde el buque: qué lleva encima, qué viene de camino
+// y qué puede mandar a llamar. La cubierta se mide en AERONAVES, que es la cifra
+// que cualquiera conoce de un portaviones ("el Nimitz lleva unos 50"), no en
+// fichas: un escuadrón de caza son diez aparatos y un destacamento de drones cinco.
 function carrierSection(state, u, mine) {
   const cap = carrierCapacity(u);
   const aboard = aircraftAboard(state, u);
-  let html = `<div class="pp-section"><h4>Cubierta de vuelo</h4>
-    <div class="up-radarline">🛩 Plazas ocupadas: <b>${aboard.length} / ${cap}</b></div>`;
+  const dentro = carrierLoad(state, u);
+  const libre = carrierFreeEta(state, u);
+  const pct = cap ? Math.round((dentro / cap) * 100) : 0;
+
+  let html = `<div class="pp-section"><h4>Ala embarcada</h4>
+    <div class="up-radarline">✈ <b>${dentro} / ${cap}</b> aeronaves
+      <span class="cost">· ${aboard.length} ${aboard.length === 1 ? "escuadrón" : "escuadrones"} · ${libre} plazas libres</span></div>
+    <div class="deck-bar"><span style="width:${pct}%"></span></div>`;
 
   if (!aboard.length) {
-    html += `<div class="garrison-note">Cubierta vacía. Vuela hasta este sector un aparato apto para cubierta y aterriza desde su ficha.</div>`;
+    html += `<div class="garrison-note">Cubierta vacía.</div>`;
   }
   for (const a of aboard) {
     const T = unitDef(a.type);
     const municion = airWeapons(a).reduce((s, x) => s + x.left, 0);
     const st = rearmStatus(state, a);
-    const nota = st && !st.completo && !st.blocker
-      ? ` · rearmando ${st.weapon.nombre}`
-      : "";
+    const nota = st && !st.completo && !st.blocker ? ` · rearmando ${st.weapon.nombre}` : "";
     html += `<div class="up-wrow">
-      <span class="up-wname">${T?.name || a.type}</span>
+      <span class="up-wname">${T?.name || a.type} <span class="cost">×${squadronSize(a.type)}</span></span>
       <span class="up-wtag">${Math.round(a.hp)} HP · ${municion} misiles${nota}</span>
       ${mine ? `<button class="btn small" data-up-launch="${a.id}" ${u.edgeLeft ? 'disabled title="El portaviones navega: no hay ciclo de vuelo"' : ""}>Lanzar</button>` : ""}
     </div>`;
+  }
+
+  if (!mine) return html + `</div>`;
+
+  // ---- Armar el ala: a quién mandar llamar ----
+  const { libres, camino } = boardingCandidates(state, u);
+  for (const a of camino) {
+    const T = unitDef(a.type);
+    html += `<div class="up-wrow vacio">
+      <span class="up-wname">${T?.name || a.type} <span class="cost">×${squadronSize(a.type)}</span></span>
+      <span class="up-wtag">✈ en camino</span>
+    </div>`;
+  }
+
+  if (libre <= 0) {
+    html += `<div class="garrison-note">Cubierta completa.</div>`;
+  } else if (!libres.length) {
+    html += `<div class="garrison-note">Ningún escuadrón apto para cubierta, libre y con este sector dentro de su radio de acción. Solo embarcan los que llevan gancho y alas plegables.</div>`;
+  } else {
+    const cabenTodos = libres.filter((a) => squadronSize(a.type) <= libre);
+    html += `<div class="deck-call">
+      <span class="up-mlabel">Mandar llamar</span>
+      ${cabenTodos.length > 1 ? `<button class="btn small" data-deck-max="${u.id}"
+        title="Manda llamar, por orden, a todos los que quepan en la cubierta">Máximo</button>` : ""}
+    </div>`;
+    for (const a of libres) {
+      const T = unitDef(a.type);
+      const mide = squadronSize(a.type);
+      const prov = S.provinces.get(a.pos);
+      const cabe = mide <= libre;
+      html += `<div class="up-wrow${cabe ? "" : " vacio"}">
+        <span class="up-wname">${T?.name || a.type} <span class="cost">×${mide}</span></span>
+        <span class="up-wtag">${prov?.name || a.pos}</span>
+        <button class="btn small primary" data-deck-board="${a.id}" data-deck-carrier="${u.id}" ${cabe ? "" : "disabled"}
+          title="${cabe ? "Vuela hasta el portaviones y aponta; si el buque navega, lo sigue" : `No caben sus ${mide} aparatos en las ${libre} plazas libres`}">+</button>
+      </div>`;
+    }
   }
   html += `</div>`;
   return html;

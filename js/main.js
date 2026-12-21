@@ -10,7 +10,7 @@ import { launchMissile, strikeWeaponsFor } from "./engine/missiles.js";
 import { canShell, shellUnit, artilleryRange, shellDistanceTo } from "./engine/artillery.js";
 import {
   fireAirWeapon, landOnCarrier, launchFromCarrier, isCarrierCapable, roeOf,
-  setCarga, unitArmas, misionesDe,
+  setCarga, unitArmas, misionesDe, boardMax,
 } from "./engine/air-combat.js";
 import { aiRespondPeace } from "./engine/ai.js";
 import { MapRenderer, hitProvince, inverseMercY } from "./render/renderer.js";
@@ -443,6 +443,30 @@ const hooks = {
   },
   onCenter(pid) {
     renderer?.centerOn(pid);
+  },
+  // Mandar llamar a un escuadrón desde la ficha del portaviones: vuela hasta el
+  // buque y aponta, y si el buque navega lo sigue (tarea "board" en movement.js).
+  onBoard(aircraftId, carrierId) {
+    const a = state?.units.find((x) => x.id === aircraftId && !x.dead);
+    const c = state?.units.find((x) => x.id === carrierId && !x.dead);
+    if (!a || !c) return;
+    const ok = orderBoard(state, a, c);
+    UI.toast(ok
+      ? `${unitDef(a.type)?.name} en camino al ${unitDef(c.type)?.name}`
+      : `${unitDef(a.type)?.name} no alcanza ese sector`);
+    updateUI();
+  },
+  // "Máximo": llama por orden a todo el que quepa. La lista y el orden los decide
+  // el panel (boardingCandidates), aquí solo se van dando las órdenes mientras
+  // queden plazas: cada una ocupa su sitio para la siguiente.
+  onBoardMax(carrierId) {
+    const c = state?.units.find((x) => x.id === carrierId && !x.dead);
+    if (!c) return;
+    const { fichas, aparatos } = boardMax(state, c);
+    UI.toast(fichas
+      ? `${fichas} ${fichas === 1 ? "escuadrón" : "escuadrones"} en camino · ${aparatos} aeronaves`
+      : "Nadie a quien mandar llamar");
+    updateUI();
   },
   onLand(aircraftId, carrierId) {
     const res = landOnCarrier(state, aircraftId, carrierId);

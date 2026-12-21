@@ -8,12 +8,12 @@
 import { S, unitDef, controller, atWar, distKm, log, visibleProvinces, hpFrac, maxHp, intelFor, combatDef, unitGeoPos } from "./state.js";
 import { vetLevel } from "./combat.js";
 import { canAfford, pay } from "./economy.js";
-import { carrierBerths, orderPatrol } from "./movement.js";
+import { carrierBerths, orderPatrol, orderBoard, airRangeInfo } from "./movement.js";
 import * as C from "../data/constants.js";
 import {
   AIR_WEAPONS, AIR_LOADOUTS, AIR_CARGAS, MISIONES, GROUND_EVASION, SAM_RANGE_KM, SAM_PK, SAM_DAMAGE,
   PK_RANGE_CURVE, PK_VET_BONUS, REARM_MIN_AEROBASE, AIR_RANGE_SCALE,
-  SAM_RADAR, CARRIER_CAPACITY, CARRIER_CAPABLE, NAVAL_AA, NAVAL_AA_DAMAGE,
+  SAM_RADAR, CARRIER_CAPACITY, CARRIER_CAPABLE, SQUADRON_AIRCRAFT, NAVAL_AA, NAVAL_AA_DAMAGE,
 } from "../data/air-combat-data.js";
 
 // ---------- Escala y distancias ----------
@@ -639,12 +639,96 @@ export function isCarrierCapable(type) {
   return CARRIER_CAPABLE.has(type);
 }
 
-// Aeronaves a bordo. Se resuelve recorriendo `embarked` en vez de guardar una
-// lista en el buque: una sola fuente de verdad, imposible que se desincronicen
-// (y los guardados viejos no necesitan campo nuevo).
+// Fichas a bordo. Se resuelve recorriendo `embarked` en vez de guardar una lista
+// en el buque: una sola fuente de verdad, imposible que se desincronicen (y los
+// guardados viejos no necesitan campo nuevo).
 export function aircraftAboard(state, carrier) {
   if (!carrier || !CARRIER_CAPACITY[carrier.type]) return [];
   return state.units.filter((x) => !x.dead && x.embarked === carrier.id && AIR_LOADOUTS[x.type]);
+}
+
+// Cuántas AERONAVES es esa ficha. Un escuadrón de caza son diez aparatos; un
+// destacamento de drones o de helicópteros, cinco. Es lo que ocupa en cubierta.
+export function squadronSize(type) {
+  const cat = unitDef(type)?.category;
+  return SQUADRON_AIRCRAFT[cat] || 1;
+}
+
+// Aeronaves embarcadas, que es como se mide la cubierta (y como habla cualquiera
+// de un portaviones: "lleva 50", no "lleva 5 fichas").
+export function carrierLoad(state, carrier) {
+  let n = 0;
+  for (const a of aircraftAboard(state, carrier)) n += squadronSize(a.type);
+  return n;
+}
+
+// Sitio libre en cubierta, en aeronaves.
+export function carrierFree(state, carrier) {
+  return Math.max(0, carrierCapacity(carrier) - carrierLoad(state, carrier));
+}
+
+// ¿Cabe ESE escuadrón en ESE portaviones? Un destacamento de drones entra donde
+// no entra un escuadrón de caza, y por eso la pregunta no es "¿queda hueco?".
+export function carrierFits(state, carrier, type) {
+  return carrierFree(state, carrier) >= squadronSize(type);
+}
+
+// Aeronaves que vienen de camino a esta cubierta (tarea "board"). No ocupan
+// plaza todavía —si al llegar no queda, el motor las deja en el aire y avisa—,
+// pero el panel tiene que descontarlas o te ofrecería llenar dos veces el mismo
+// sitio y perderías el segundo escuadrón a mitad del océano.
+export function carrierInbound(state, carrier) {
+  let n = 0;
+  for (const a of state.units) {
+    if (a.dead || a.embarked) continue;
+    if (a.task?.kind === "board" && a.task.carrierId === carrier.id) n += squadronSize(a.type);
+  }
+  return n;
+}
+
+// Plazas que quedarán cuando aterrice todo lo que ya va de camino.
+export function carrierFreeEta(state, carrier) {
+  return Math.max(0, carrierFree(state, carrier) - carrierInbound(state, carrier));
+}
+
+// Escuadrones propios a los que se puede mandar llamar desde la ficha del buque:
+// aptos para cubierta, sin embarcar y con el sector del portaviones dentro de su
+// radio de acción. `camino` son los que ya van hacia él, que se enseñan aparte
+// para no ofrecer dos veces el mismo escuadrón.
+//
+// El orden importa: primero el que más aporta y, a igualdad, el que menos tiene
+// que volar. El botón "Máximo" recorre esta misma lista, así que un portaviones
+// se llena de cazas antes que de drones.
+export function boardingCandidates(state, carrier) {
+  const libres = [], camino = [];
+  if (!carrier || !CARRIER_CAPACITY[carrier.type]) return { libres, camino };
+  for (const a of state.units) {
+    if (a.dead || a.embarked || a.owner !== carrier.owner) continue;
+    if (!CARRIER_CAPABLE.has(a.type)) continue;
+    if (a.task?.kind === "board" && a.task.carrierId === carrier.id) { camino.push(a); continue; }
+    if (a.pos !== carrier.pos && !airRangeInfo(state, a, carrier.pos).ok) continue;
+    libres.push(a);
+  }
+  const km = (a) => (a.pos === carrier.pos ? 0 : airRangeInfo(state, a, carrier.pos).km || 0);
+  libres.sort((x, y) => squadronSize(y.type) - squadronSize(x.type) || km(x) - km(y));
+  return { libres, camino };
+}
+
+// "Máximo": manda llamar, por orden, a todo el que quepa. Va descontando lo que
+// acaba de ordenar, que si no el segundo escuadrón vería la cubierta igual de
+// vacía que el primero y acabarían los dos volando al mismo sitio para uno.
+export function boardMax(state, carrier) {
+  let libre = carrierFreeEta(state, carrier);
+  let fichas = 0, aparatos = 0;
+  for (const a of boardingCandidates(state, carrier).libres) {
+    const mide = squadronSize(a.type);
+    if (mide > libre) continue;
+    if (!orderBoard(state, a, carrier)) continue;
+    libre -= mide;
+    fichas++;
+    aparatos += mide;
+  }
+  return { fichas, aparatos };
 }
 
 // Portaviones propios en los que ESTE avión puede tomar cubierta ahora mismo:
@@ -673,15 +757,20 @@ export function landOnCarrier(state, aircraftId, carrierId) {
   if (u.embarked) return { ok: false, msg: "Ya está embarcada" };
   if (u.edgeLeft || c.edgeLeft) return { ok: false, msg: "Avión y portaviones deben estar detenidos" };
   if (u.pos !== c.pos) return { ok: false, msg: "El avión debe volar hasta el sector del portaviones" };
-  const aboard = aircraftAboard(state, c).length;
+  // La cubierta se mide en AERONAVES: un destacamento de drones entra donde ya no
+  // cabe un escuadrón de caza.
+  const aboard = carrierLoad(state, c);
   const cap = CARRIER_CAPACITY[c.type];
-  if (aboard >= cap) return { ok: false, msg: `Cubierta llena (${aboard}/${cap})` };
+  const mide = squadronSize(u.type);
+  if (aboard + mide > cap) {
+    return { ok: false, msg: `No cabe: ${mide} aeronaves y quedan ${cap - aboard} plazas de ${cap}` };
+  }
 
   u.embarked = c.id;
   u.path = [];
   u.edgeLeft = null;
   log(state, `${unitDef(u.type)?.name} toma cubierta en ${unitDef(c.type)?.name}`, "info");
-  return { ok: true, msg: `Apontaje completado (${aboard + 1}/${cap})` };
+  return { ok: true, msg: `Apontaje completado (${aboard + mide}/${cap} aeronaves)` };
 }
 
 // Despegue: el aparato aparece en el sector donde esté el buque AHORA, que es lo

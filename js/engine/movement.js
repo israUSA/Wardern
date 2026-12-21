@@ -5,7 +5,7 @@ import * as C from "../data/constants.js";
 import { S, unitDef, isNaval, controller, atWar, log, aBordo, combatDef, unitGeoPos, hpFrac } from "./state.js";
 // AIR_LOADOUTS se toma del módulo de DATOS, no de air-combat.js: ese importa
 // movement.js y la dependencia circular dejaría la tabla sin inicializar.
-import { CARRIER_CAPACITY, CARRIER_CAPABLE, AIR_LOADOUTS } from "../data/air-combat-data.js";
+import { CARRIER_CAPACITY, CARRIER_CAPABLE, AIR_LOADOUTS, SQUADRON_AIRCRAFT } from "../data/air-combat-data.js";
 import { formationSpeedType } from "./formations.js";
 
 export function edgeMinutes(unitType, fromP, toP, strait) {
@@ -282,12 +282,20 @@ class Monticulo {
 // encarga la tarea "board" (orderBoard / tickBoard).
 export function carrierBerths(state, unit, pid) {
   if (!unit || unit.embarked || !CARRIER_CAPABLE.has(unit.type)) return [];
-  return state.units.filter(
-    (c) =>
-      !c.dead && !c.embarked && c.owner === unit.owner && CARRIER_CAPACITY[c.type] &&
-      c.pos === pid &&
-      state.units.filter((x) => !x.dead && x.embarked === c.id).length < CARRIER_CAPACITY[c.type]
-  );
+  // En AERONAVES, no en fichas: lo que busca el escuadrón es sitio para sus diez
+  // aparatos, y en una cubierta con cinco plazas libres no lo hay (ver
+  // SQUADRON_AIRCRAFT en js/data/air-combat-data.js).
+  const mide = SQUADRON_AIRCRAFT[unitDef(unit.type)?.category] || 1;
+  return state.units.filter((c) => {
+    if (c.dead || c.embarked || c.owner !== unit.owner || !CARRIER_CAPACITY[c.type]) return false;
+    if (c.pos !== pid) return false;
+    let ocupado = 0;
+    for (const x of state.units) {
+      if (x.dead || x.embarked !== c.id) continue;
+      ocupado += SQUADRON_AIRCRAFT[unitDef(x.type)?.category] || 1;
+    }
+    return ocupado + mide <= CARRIER_CAPACITY[c.type];
+  });
 }
 
 export function orderMove(state, unit, targetId) {

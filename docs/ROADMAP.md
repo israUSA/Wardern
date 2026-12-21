@@ -926,3 +926,33 @@ Primer trozo de la fase 1 de `docs/GRUPO-PORTAVIONES.md`: el editor de armas.
       `test-naval.mjs` 76 PASS, `bench-fuego.mjs` 16 días sin un disparo a ciegas
 - [ ] **Siguiente:** resto de la fase 1 — panel del grupo de portaviones,
       escuadrones, nombres y flotas
+
+### v1.32 — El ala embarcada se cuenta en aeronaves, y se manda llamar (2026-12-20)
+
+Segundo trozo de la fase 1 de `docs/GRUPO-PORTAVIONES.md`: el panel del grupo.
+
+- [x] **La cubierta se mide en aeronaves, no en fichas.** `SQUADRON_AIRCRAFT` pone
+      por escrito lo que el juego siempre dio por supuesto —una ficha es un
+      ESCUADRÓN: 10 aparatos el de caza o bombardeo, 5 el destacamento de
+      helicópteros o drones— y `CARRIER_CAPACITY` pasa a las cifras de verdad:
+      Kitty Hawk 40, Nimitz 50, Ford 60, Kiev 20, Kuznetsov 30, Shtorm 50
+- [x] Con eso el ala se **reparte**: 4 cazas y 2 destacamentos de drones en un
+      Nimitz. Con 5 plazas libres entra un dron pero no un caza, y el apontaje y
+      `carrierBerths` lo dicen con esas palabras. Solo mide cubierta: el combate
+      se sigue resolviendo por ficha
+- [x] **Panel del ala en la ficha del buque**: cada escuadrón con sus aparatos,
+      vida, misiles y Lanzar; barra de ocupación; y debajo a quién mandar llamar
+- [x] **`+` manda llamar** (`orderBoard`): el escuadrón vuela hasta el buque y lo
+      sigue si zarpa. Mientras vuela sale como "✈ en camino" y sus aeronaves se
+      descuentan de las plazas libres (`carrierFreeEta`), que si no el panel
+      dejaba mandar dos escuadrones al mismo hueco
+- [x] **Máximo** llama a todo el que quepa, por orden de lo que más aporta y menos
+      vuela, descontando sobre la marcha: un portaviones se llena de cazas antes
+      que de drones
+- [x] La chapa de cubierta del mapa también cuenta aeronaves
+- [x] Guardados viejos intactos: la cubierta solo crece
+- [x] `tools/test-naval.mjs` §9: **87 PASS** (11 aserciones nuevas),
+      `test-variants.mjs` 178 PASS. Probado en partida: Máximo llena un Nimitz con
+      5 escuadrones (50 aeronaves) y deja fuera al dron por falta de plazas
+- [ ] **Siguiente:** nombre propio de grupo y numeración de flotas; después la
+      fase 2 (misiles de los barcos y buque de suministros)

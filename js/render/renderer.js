@@ -3,7 +3,7 @@ import { S, atWar, visibleProvinces, intel, unitDef, controller, scoutRangeKm, a
 import { DRONE_VISION_KM } from "../data/missiles-data.js";
 import { strikeWeaponsFor } from "../engine/missiles.js";
 import { radarRangeKm } from "../engine/air-combat.js";
-import { CARRIER_CAPACITY, AIR_WEAPONS } from "../data/air-combat-data.js";
+import { CARRIER_CAPACITY, SQUADRON_AIRCRAFT, AIR_WEAPONS } from "../data/air-combat-data.js";
 import { vetLevel } from "../engine/combat.js";
 import { drawUnitSymbol, drawBattleMarker, drawOrderPath } from "./symbols.js";
 import { buildingReady, flatReady } from "./sprite-cache.js";
@@ -552,10 +552,13 @@ export class MapRenderer {
       // dentro del portaviones), así que sin este recuento el ala desaparecía del
       // mapa sin más y no había forma de saber que el buque la llevaba.
       // Un solo barrido por frame, en vez de filtrar state.units por portaviones.
+      // La chapa de cubierta cuenta AERONAVES, que es la cifra del buque ("40 de
+      // 50"), no fichas. Ver SQUADRON_AIRCRAFT en js/data/air-combat-data.js.
       const aboardBy = new Map();
       for (const u of state.units) {
         if (u.dead || !u.embarked || !unitDef(u.type)?.air) continue;
-        aboardBy.set(u.embarked, (aboardBy.get(u.embarked) || 0) + 1);
+        const mide = SQUADRON_AIRCRAFT[unitDef(u.type)?.category] || 1;
+        aboardBy.set(u.embarked, (aboardBy.get(u.embarked) || 0) + mide);
       }
       const groups = new Map(); // pid → [unidades]
       const movingUnits = [];

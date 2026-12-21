@@ -79,6 +79,8 @@ Si añades o renombras un documento, actualiza este índice.
 | Probabilidad de derribo | `AIR-COMBAT.md` | 4. Resolución del disparo |
 | Furtividad, RCS | `AIR-COMBAT.md` | 9. Furtividad |
 | Portaviones y apontaje | `AIR-COMBAT.md` | 10. Aviación embarcada |
+| **Cuántos aviones lleva un portaviones** | `AIR-COMBAT.md` | **10 · Una ficha es un escuadrón** |
+| Mandar aviones a un portaviones desde su ficha | `AIR-COMBAT.md` | 10 · Mandar llamar al ala |
 | Atacar barcos desde el aire | `AIR-COMBAT.md` | 12. Atacar buques |
 | Defensa antiaérea de un buque, CIWS | `AIR-COMBAT.md` | 12. Atacar buques |
 | **Radio de acción, sobrevuelo de neutrales** | `AIR-COMBAT.md` | **11. Espacio aéreo libre y radio de acción** |

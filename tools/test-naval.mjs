@@ -886,6 +886,71 @@ section("[8] Desembarcos de la IA (js/engine/ai-landing.js, docs/IA.md §Desemba
 }
 
 // ---------------------------------------------------------------------
+section("[9] Cubierta de vuelo medida en aeronaves (docs/AIR-COMBAT.md §10)");
+{
+  const { MAP } = await import("../js/data/map-data.js");
+  const { COUNTRIES } = await import("../js/data/countries-data.js");
+  const { initStatic, newGame, spawnUnit, S } = await import("../js/engine/state.js");
+  const { CARRIER_CAPACITY, SQUADRON_AIRCRAFT, CARRIER_CAPABLE } = await import("../js/data/air-combat-data.js");
+  const AC = await import("../js/engine/air-combat.js");
+  const { carrierBerths } = await import("../js/engine/movement.js");
+  initStatic(MAP, COUNTRIES);
+
+  // Las cifras que cualquiera conoce de un portaviones, no fichas
+  check("las plazas son aeronaves: Nimitz 50, Ford 60, Kuznetsov 30",
+    CARRIER_CAPACITY["occ-2-portaviones"] === 50 && CARRIER_CAPACITY["occ-3-portaviones"] === 60 &&
+    CARRIER_CAPACITY["ori-2-portaviones"] === 30);
+  check("un escuadrón de caza son 10 aparatos y un destacamento de drones 5",
+    AC.squadronSize("occ-2-caza") === 10 && AC.squadronSize("occ-3-drone-rq190") === 5);
+  check("toda cubierta admite al menos dos escuadrones de caza",
+    Object.entries(CARRIER_CAPACITY).every(([, n]) => n >= SQUADRON_AIRCRAFT.caza * 2));
+
+  // Un mar donde pueda estar el buque: el sector de la costa este
+  const st = newGame("USA");
+  const mar = [...S.provinces.values()].find((p) => p.isSea);
+  const nave = spawnUnit(st, "USA", "occ-2-portaviones", mar.id);
+
+  // Cuatro escuadrones de caza y un destacamento de drones: 45 de 50
+  const subidos = [];
+  for (let i = 0; i < 4; i++) {
+    const a = spawnUnit(st, "USA", "occ-2-caza", mar.id);
+    subidos.push(a);
+    AC.landOnCarrier(st, a.id, nave.id);
+  }
+  const dron = spawnUnit(st, "USA", "occ-3-drone-rq190", mar.id);
+  AC.landOnCarrier(st, dron.id, nave.id);
+  check("caben 4 escuadrones de caza y un destacamento de drones en el Nimitz",
+    AC.carrierLoad(st, nave) === 45 && AC.aircraftAboard(st, nave).length === 5,
+    `${AC.carrierLoad(st, nave)} aeronaves en ${AC.aircraftAboard(st, nave).length} fichas`);
+
+  // Con 5 plazas libres entra otro destacamento, pero no un escuadrón de caza
+  const quinto = spawnUnit(st, "USA", "occ-2-caza", mar.id);
+  const r = AC.landOnCarrier(st, quinto.id, nave.id);
+  check("con 5 plazas libres NO entra un escuadrón de caza", !r.ok, r.msg);
+  check("y carrierBerths opina lo mismo que el apontaje",
+    carrierBerths(st, quinto, mar.id).length === 0 && !AC.carrierFits(st, nave, "occ-2-caza"));
+  const dron2 = spawnUnit(st, "USA", "occ-3-drone-rq190", mar.id);
+  check("pero sí entra otro destacamento de drones",
+    AC.landOnCarrier(st, dron2.id, nave.id).ok && AC.carrierLoad(st, nave) === 50);
+  check("y ahí se acaba la cubierta", AC.carrierFree(st, nave) === 0);
+
+  // Lo que va de camino se descuenta: si no, se manda llamar dos veces al mismo hueco
+  const st2 = newGame("USA");
+  const mar2 = [...S.provinces.values()].find((p) => p.isSea);
+  const nave2 = spawnUnit(st2, "USA", "ori-2-portaviones", mar2.id); // 30 plazas
+  nave2.owner = "USA";
+  const base = [...S.provinces.values()].find((p) => !p.isSea && st2.provinces[p.id].owner === "USA");
+  st2.provinces[base.id].buildings.aerobase = 1;
+  const alas = [];
+  for (let i = 0; i < 4; i++) alas.push(spawnUnit(st2, "USA", "occ-2-caza", base.id));
+  const { fichas, aparatos } = AC.boardMax(st2, nave2);
+  check("Máximo llama solo a los que caben: 3 escuadrones en 30 plazas",
+    fichas === 3 && aparatos === 30, `${fichas} escuadrones · ${aparatos} aeronaves`);
+  check("los que van de camino ya no dejan sitio libre",
+    AC.carrierInbound(st2, nave2) === 30 && AC.carrierFreeEta(st2, nave2) === 0);
+  check("y volver a pulsar Máximo no manda a nadie más", AC.boardMax(st2, nave2).fichas === 0);
+}
+
 console.log("\n=============================================");
 console.log(`RESULTADO: ${passCount} PASS · ${failCount} FAIL`);
 if (failCount) {
