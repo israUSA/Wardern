@@ -1693,12 +1693,12 @@ function batallaSection(state, u) {
   html += `<div class="roe-panel">
       ${palanca(`data-radar-off="${u.id}"`, "RADAR", encendido, !conRadar.length ? "—" : encendido ? "ENCENDIDO" : "APAGADO", conRadar.length > 0,
         "Encendido ve barcos y aviones, pero los barcos enemigos lo oyen desde más lejos. Apagado navegas a escondidas y solo oyes a quien lo lleve encendido")}
-      ${palanca(`data-anillo="${u.formation || ""}"`, "FORMACIÓN", cerrada, !u.formation ? "—" : cerrada ? "CERRADA" : "ABIERTA", !!u.formation,
-        u.formation ? "Cerrada: las escoltas tapan al portaviones y derriban más misiles. Abierta: ven y oyen un 25 % más lejos y un submarino hace menos daño por sorpresa, pero protegen menos"
+      ${palanca(`data-anillo="${u.formation || ""}"`, "FORMACIÓN", cerrada, !u.formation ? "—" : cerrada ? "PROTEGER" : "EXPLORAR", !!u.formation,
+        u.formation ? "Proteger: los barcos van pegados, tapan al portaviones y derriban más misiles. Para pelear contra otra flota. Explorar: van repartidos, ven y oyen un 25 % más lejos y un submarino hace menos daño por sorpresa, pero se cubren menos"
           : "Une varios barcos en un grupo para elegir cómo navegan")}
     </div>
     <div class="garrison-note">${conRadar.length ? encendido ? "Radar encendido: ves lejos y te oyen de más lejos todavía. " : "Radar apagado: les cuesta encontrarte, pero tú tampoco ves lejos. Un radar volador puede ver por ti. " : ""}${
-      u.formation ? cerrada ? "Cerrada: las escoltas se cruzan ante el misil que va al portaviones." : "Abierta: más vista, menos escudo." : ""}</div>`;
+      u.formation ? cerrada ? "Proteger: las escoltas se cruzan ante el misil que va al portaviones." : "Explorar: ves más lejos, pero el portaviones va menos cubierto." : ""}</div>`;
   return html + `</div>`;
 }
 

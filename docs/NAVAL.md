@@ -233,8 +233,8 @@ cualquier barco propio, bloque **Órdenes de batalla**.
 |---|---|---|
 | **Salva conjunta** | Todos los misiles del grupo, y los de sus aviones de a bordo, llegan a la vez y el escudo enemigo no da abasto | Te quedas sin antibuque 12 h |
 | **Radar apagado** | Los barcos enemigos dejan de oírte (te oían a 1,5 veces lo que ves) | No ves barcos ni aviones, solo oyes a quien lo lleve encendido. Sin nadie que avise, tu antiaéreo acierta la mitad contra aviones |
-| **Formación cerrada** (de serie) | Una escolta se cruza ante 7 de cada 10 misiles que van al portaviones, y cada barco para uno más | Un submarino al acecho pega el doble |
-| **Formación abierta** | Ve y oye un 25 % más lejos; la emboscada pega solo un 30 % más | Tapa 3 o 4 de cada 10 y para menos misiles |
+| **Proteger**: formación cerrada (de serie) | Una escolta se cruza ante 7 de cada 10 misiles que van al portaviones, y cada barco para uno más | Un submarino al acecho pega el doble |
+| **Explorar**: formación abierta | Ve y oye un 25 % más lejos; la emboscada pega solo un 30 % más | Tapa 3 o 4 de cada 10 y para menos misiles |
 | **Cazas en reserva** | Los cargados solo de aire-aire, a bordo o patrullando cerca, cortan el paso al avión que ataca | No llevan antibuque |
 
 - **Cada antibuque va contra un barco.** Antes la salva hacía su daño a todos los de la celda.

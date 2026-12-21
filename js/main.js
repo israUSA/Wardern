@@ -583,7 +583,7 @@ const hooks = {
     if (!u) return;
     const abrir = !anilloAbierto(state, u);
     if (!setAnillo(state, fid, abrir)) return;
-    UI.toast(abrir ? "Formación abierta: más vista, menos escudo" : "Formación cerrada: las escoltas tapan al portaviones");
+    UI.toast(abrir ? "Explorar: barcos repartidos, ves más lejos y te cubres menos" : "Proteger: barcos pegados, las escoltas tapan al portaviones");
     updateUI();
   },
   openResearch() {
