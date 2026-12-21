@@ -105,9 +105,9 @@ const img = (id) => carga(id, S(id), 256);
 const nueva = () => ({
   mia: [
     { n: "USS Nimitz", t: "occ-2-portaviones", hp: 459, max: 459, x: 0, y: 0, cv: true },
-    { n: "USS Laboon", t: "occ-2-destructor", hitos: 2, hp: 224, max: 224, x: -.42, y: -.2 },
-    { n: "USS Cole", t: "occ-2-destructor", hp: 224, max: 224, x: .42, y: -.12 },
-    { n: "USS Mason", t: "occ-2-destructor", hp: 224, max: 224, x: .06, y: .42 },
+    { n: "USS Laboon", t: "occ-2-destructor", hitos: 2, hp: 224, max: 224, x: -.34, y: -.36 },
+    { n: "USS Cole", t: "occ-2-destructor", hp: 224, max: 224, x: .5, y: .16 },
+    { n: "USS Mason", t: "occ-2-destructor", hp: 224, max: 224, x: -.1, y: .44 },
   ],
   suya: [
     { n: "Admiral Kuznetsov", t: "ori-2-portaviones", hp: 450, max: 450, x: 0, y: 0, cv: true },
@@ -167,7 +167,7 @@ function prevision() {
   const dano = previsto * 35, cv = flotas.suya[0];
   return `Su escudo parará unos <b>${paran} de 12</b>. ` + (apunta === "cv"
     ? `Los <b>${previsto}</b> que pasen le quitarán ${dano} de sus ${Math.max(0, cv.hp)} de vida${cv.hp - dano < cv.max / 2 ? ": cubierta dañada casi segura." : "."}`
-    : `Los <b>${previsto}</b> que pasen irán a sus destructores. Con ${esc > 1 ? "uno" : "el último"} menos, el siguiente ataque entra mejor.`);
+    : `Los <b>${previsto}</b> que pasen irán a sus destructores. ${esc > 1 ? "Con uno menos, el siguiente ataque entra mejor." : "Es el último: sin él, el portaviones queda solo."}`);
 }
 function pintaFicha() {
   $("ficha").className = "panel";
@@ -236,7 +236,7 @@ function golpe(m) {
     else if (!rota && !b.averia && Math.random() < .55) { b.averia = AVERIAS[Math.floor(Math.random() * AVERIAS.length)]; di(`${b.n}: ${b.averia.toLowerCase()}`, 3, mal); }
   } else {
     const yo = A.contraMi;
-    b.hundeT = A.t; b.averia = ""; di(`¡${b.n} se hunde!`, 5, mal);
+    b.hundeT = reloj; b.averia = ""; di(`¡${b.n} se hunde!`, 5, mal);
     if (!yo) flotas.mia[m.avion ? 0 : 1].hitos = (flotas.mia[m.avion ? 0 : 1].hitos || 0) + 1;
     bajas.unshift({ mia: yo ? 0 : 1, k: yo ? "ori-2-destructor" : m.avion ? "occ-2-caza" : "occ-2-destructor", kn: yo ? "Adm. Levchenko" : m.avion ? "F/A-18E" : "USS Laboon", v: b.t, vn: b.n, arma: yo ? "Kh-35" : "Harpoon", d: "Golfo de México", f: "3 ene", c: "mar" });
     pintaSucesos();
@@ -275,17 +275,17 @@ const enRuta = (m, p) => curva(...ruta(m), p);
 const avance = (m, t) => (t - m.sale) / (m.llega - m.sale);
 
 // Cinta continua que se ensancha y se apaga: `f(t)` dice dónde estaba el proyectil
-function cinta(g, f, t0, t1, vida, ancho, alfa) {
-  const n = 30, desde = Math.max(t0, A.t - vida), hasta = Math.min(t1, A.t);
+function cinta(g, f, t0, t1, vida, ancho, alfa, n = 30) {
+  const desde = Math.max(t0, A.t - vida), hasta = Math.min(t1, A.t);
   if (hasta <= desde) return;
   const P = [];
   for (let i = 0; i <= n; i++) {
-    const t = desde + (hasta - desde) * i / n, [x, y] = f(t), [x0, y0] = f(t - .02), e = (A.t - t) / vida, l = Math.hypot(x - x0, y - y0) || 1;
+    const t = desde + (hasta - desde) * i / n, [x, y] = f(t), [x0, y0] = f(Math.max(t, t0 + .04) - .03), e = (A.t - t) / vida, l = Math.hypot(x - x0, y - y0) || 1;
     P.push({ x, y: y - e * ancho * .5, nx: -(y - y0) / l, ny: (x - x0) / l, e });
   }
   for (const [k, a, col] of [[1, .3, "226,234,242"], [.42, .85, "255,255,255"]]) for (let i = 0; i < n; i++) { // humo ancho, y nervio claro
     const p = P[i], q = P[i + 1], w1 = ancho * k * (.22 + p.e * .78) / 2, w2 = ancho * k * (.22 + q.e * .78) / 2;
-    g.fillStyle = `rgba(${col},${alfa * a * (1 - p.e) ** 1.4})`;
+    g.fillStyle = `rgba(${col},${alfa * a * Math.min(1, i / 5) * (1 - p.e) ** 1.4})`;
     g.beginPath(); g.moveTo(p.x + p.nx * w1, p.y + p.ny * w1); g.lineTo(q.x + q.nx * w2, q.y + q.ny * w2); g.lineTo(q.x - q.nx * w2, q.y - q.ny * w2); g.lineTo(p.x - p.nx * w1, p.y - p.ny * w1); g.fill();
   }
   if (A.t <= t1) for (let i = n - 1; i >= 0 && P[i].e < .13; i--) { // recién quemado, todavía al rojo
@@ -326,11 +326,15 @@ function mar3(g) {
   }
 }
 
-function barcoEn(g, n) {
-  const z = n.cv ? 205 : 150, x = X(n.x), y = Y(n.y), s = n.hundeT === undefined ? 0 : Math.min(1, (A.t - n.hundeT) / 4.5), muerto = n.hp <= 0 && n.hundeT === undefined;
-  if (muerto) { pon(g, NEGRO, x, y, z * .3, .22); return; }
+let reloj = 0;
+function barcoEn(g, n, px = X(n.x), py = Y(n.y), k = 1) {
+  g.save(); g.translate(px, py); g.scale(k, k); casco(g, n); g.restore();
+}
+function casco(g, n) {
+  const z = n.cv ? 205 : 150, x = 0, y = 0, s = n.hundeT === undefined ? 0 : Math.min(1, (reloj - n.hundeT) / 4.5), muerto = n.hp <= 0 && n.hundeT === undefined;
+  if (muerto) return;
   if (!s) for (let k = 0; k < 13; k++) { // la estela de espuma sale por la popa
-    const q = (k + (A.t * 1.6) % 1) / 13, d = z * (.4 + q * .5);
+    const q = (k + (reloj * 1.6) % 1) / 13, d = z * (.4 + q * .5);
     for (const l of [-1, 1]) pon(g, ESPUMA, x - d * .92 + l * q * z * .05, y + d * .34 + l * q * z * .12, 5 + q * 9, .38 * (1 - q));
   }
   pon(g, NEGRO, x, y + z * .05, z * .4, .3 * (1 - s));
@@ -341,8 +345,8 @@ function barcoEn(g, n) {
   if (s) for (let k = 0; k < 9; k++) pon(g, ESPUMA, x + (azar(k + n.x * 9) - .5) * z * .6, y + (azar(k + 30) - .3) * z * .22, 10 + 16 * Math.sin(Math.min(1, s * 1.3) * Math.PI), .5 * Math.sin(s * Math.PI));
   for (const [i, h] of (n.fuegos || []).slice(0, 4).entries()) {
     const hx = x + h[0], hy = y + h[1];
-    for (let k = 0; k < 9; k++) { const q = (k / 9 + A.t * .32) % 1; pon(g, NEGRO, hx + q * q * 46 + (azar(k + i * 5) - .5) * 10, hy - 6 - q * 88, 7 + q * 24, .6 * (1 - q) * (1 - s)); }
-    for (let k = 0; k < 3; k++) { const v = azar(Math.floor(A.t * 14) + k * 7 + i * 31); pon(g, FUEGO, hx + (k - 1) * 6, hy - 4 - v * 7, 9 + v * 6, .85 * (1 - s)); }
+    for (let k = 0; k < 9; k++) { const q = (k / 9 + reloj * .32) % 1; pon(g, NEGRO, hx + q * q * 46 + (azar(k + i * 5) - .5) * 10, hy - 6 - q * 88, 7 + q * 24, .6 * (1 - q) * (1 - s)); }
+    for (let k = 0; k < 3; k++) { const v = azar(Math.floor(reloj * 14) + k * 7 + i * 31); pon(g, FUEGO, hx + (k - 1) * 6, hy - 4 - v * 7, 9 + v * 6, .85 * (1 - s)); }
     pon(g, LUZ, hx, hy - 2, 6, .9 * (1 - s));
   }
 }
@@ -445,7 +449,7 @@ const merc = (la) => Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360)) * 180 
 function haceMapa() {
   const c = $("mar"), d = devicePixelRatio || 1; c.width = innerWidth * d; c.height = innerHeight * d;
   fondo = document.createElement("canvas"); fondo.width = c.width; fondo.height = c.height;
-  const g = fondo.getContext("2d"), E = 62, ox = innerWidth * .4, oy = innerHeight * .47;
+  const g = fondo.getContext("2d"), E = 78, ox = innerWidth * .4, oy = innerHeight * .47;
   const P = (lo, la) => [ox + (lo + 85.6) * E, oy - (merc(la) - merc(24.6)) * E];
   g.scale(d, d); g.fillStyle = "#2e5f8a"; g.fillRect(0, 0, innerWidth, innerHeight); g.lineJoin = "round";
   const traza = (p) => { g.beginPath(); for (const r of p.polygon) { r.forEach(([lo, la], i) => g[i ? "lineTo" : "moveTo"](...P(lo, la))); g.closePath(); } };
@@ -453,27 +457,42 @@ function haceMapa() {
   for (const p of cerca) { traza(p); g.strokeStyle = "#6fa3cc55"; g.lineWidth = 9; g.stroke(); }
   for (const p of cerca) { traza(p); g.fillStyle = COUNTRIES[p.country].color; g.fill(); g.strokeStyle = "#10141a88"; g.lineWidth = 1.2; g.stroke(); }
   fondo.id = "tierra"; document.getElementById("tierra")?.remove(); c.before(fondo);
-  mar = { a: P(-87.4, 25.7), b: P(-84.3, 23.9) };
+  mar = { a: P(-88.7, 26.5), b: P(-84.3, 24.3) };
 }
 function pintaMar() {
   const c = $("mar"), g = c.getContext("2d"), d = devicePixelRatio || 1;
   if (!fondo || c.width !== Math.round(innerWidth * d) || c.height !== Math.round(innerHeight * d)) haceMapa();
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(d, 0, 0, d, 0, 0);
-  for (const [k, id] of [["a", "occ-2-portaviones"], ["b", "ori-2-portaviones"]]) { pon(g, NEGRO, mar[k][0], mar[k][1] + 4, 34, .3); if (img(id).complete) g.drawImage(img(id), mar[k][0] - 40, mar[k][1] - 40, 80, 80); }
-  if (!A) return;
-  const [de, a] = A.contraMi ? [mar.b, mar.a] : [mar.a, mar.b], dx = a[0] - de[0], dy = a[1] - de[1];
-  for (let i = 0; i < 6; i++) { // un abanico de misiles, cada uno con su estela
-    const t0 = i * .13, dur = 8.6, s = (i - 2.5) * .2, ctl = [de[0] + dx * .5 - dy * s, de[1] + dy * .5 + dx * s - 26], q = (t) => curva(de, ctl, a, Math.max(0, Math.min(1, (t - t0) / dur)));
-    if (A.t < t0 || A.t > t0 + dur + 3.4) continue;
-    cinta(g, q, t0, t0 + dur, 3.4, 10, 1);
-    if (A.t < t0 + dur) proyectil(g, A.contraMi ? "kh31p" : "harpoon", q, A.t, 24);
-    else if (A.t < t0 + dur + .5) { const e = (A.t - t0 - dur) * 2; pon(g, FUEGO, a[0] + (i - 2.5) * 6, a[1], 10 + e * 12, 1 - e); pon(g, LUZ, a[0] + (i - 2.5) * 6, a[1], 8, 1 - e * 2); }
+  const sitio = (n) => { const c = flotas.mia.includes(n) ? mar.a : mar.b; return [c[0] + n.x * 165, c[1] + n.y * 135]; };
+  for (const [f, c, txt, col] of [[flotas.mia, mar.a, "Tu flota", "#cfe3ff"], [flotas.suya, mar.b, "Flota enemiga", "#ffb3a6"]]) {
+    for (const n of [...f].sort((a, b) => a.y - b.y)) barcoEn(g, n, ...sitio(n), .62);
+    g.font = "600 12px system-ui, sans-serif"; g.textAlign = "center"; g.lineWidth = 3; g.strokeStyle = "#0a1420aa"; g.fillStyle = col;
+    g.strokeText(txt, c[0], c[1] + 104); g.fillText(txt, c[0], c[1] + 104);
   }
+  if (!A) return;
+  // Los mismos misiles que en la ficha: salen de un barco y van al suyo
+  const tiran = (A.contraMi ? flotas.suya : flotas.mia).filter((n) => !n.cv);
+  A.misiles.forEach((m, i) => {
+    const b = sitio(m.destino), o = sitio(tiran[i % tiran.length]);
+    const de = m.avion ? [b[0] + Math.cos(m.a) * 190, b[1] + Math.sin(m.a) * 160] : [o[0], o[1] - 8], t0 = m.avion ? m.sale : .15 + i * .085;
+    const dx = b[0] - de[0], dy = b[1] - de[1], s = (azar(m.id + 9) - .5) * .5, ctl = [de[0] + dx * .45 - dy * s, de[1] + dy * .45 + dx * s - (m.avion ? 0 : 55)];
+    const q = (t) => curva(de, ctl, b, Math.max(0, Math.min(1, (t - t0) / (m.llega - t0))) ** (m.avion ? 1 : .7)), fin = m.sale + (m.llega - m.sale) * (m.muere ?? 1);
+    if (A.t < t0 || A.t > fin + 2.6) return;
+    cinta(g, q, t0, fin, 2.2, 7, .85, 14);
+    const cita = m.fin === "sam" ? m.muere : m.falla;
+    if (m.de && cita) { // antiaéreo
+      const tc = m.sale + (m.llega - m.sale) * cita, h = q(tc), d = sitio(m.de), z = (t) => { const k = Math.max(0, Math.min(1, (t - tc + 1.1) / 1.1)); return curva([d[0], d[1] - 6], [d[0], Math.min(d[1], h[1]) - 34], h, k); };
+      cinta(g, z, tc - 1.1, tc, .9, 4, .7, 10);
+    }
+    if (A.t < fin) proyectil(g, A.contraMi ? "kh31p" : "harpoon", q, A.t, 21);
+    else { const e = (A.t - fin) / .7, [x, y] = q(fin), k = m.fin === "da" ? 1.5 : 1; if (e < 1) { pon(g, HUMO, x, y - e * 8, (6 + e * 12) * k, .6 * (1 - e)); pon(g, FUEGO, x, y, (6 + e * 9) * k, 1.2 * (1 - e)); pon(g, LUZ, x, y, 9 * k, 1 - e * 2.5); } }
+  });
 }
 
 let antes = performance.now();
 function paso(ahora) {
   const dt = Math.min(.1, (ahora - antes) / 1000); antes = ahora;
+  reloj += dt;
   if (A) {
     A.t += dt; dibuja();
     if (!A.contraMi && !A.ola && A.quedaSam <= 0 && A.f.some((b) => b.hp > 0)) {
