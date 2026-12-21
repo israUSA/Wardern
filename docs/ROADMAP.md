@@ -99,6 +99,8 @@ Estado: se actualiza al cerrar cada tarea. (v = versión jugable)
 - [ ] Misiles y armas estratégicas (nukes + disuasión)
 - [ ] Coaliciones IA, guerras mundiales dinámicas
 
+- [ ] 1 contra 1 en línea: especificación y plan en [MULTIJUGADOR.md](MULTIJUGADOR.md), por aprobar
+
 ## v3 — Escenarios y pulido
 - [x] Escenarios (Carrera armamentística, Doctrina Monroe, etc.) → v1.28
 - [x] Partidas con objetivo por tiempo → v1.28
