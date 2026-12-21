@@ -124,6 +124,8 @@ Los 96 `v-*.svg` están completos y ya **no** siguen la convención de arriba. R
   soldado ocuparía 37 px y no se leería) y los **buques** llevan la **manga exagerada un 40 %**
   para que la cubierta sea legible. Los buques de suministros van a 1,17 (USNS Supply) y
   1,27 px/m (Berezina).
+- **Ojos de la flota (v1.35)**: cenitales, dibujados con fotos. E-2D a 9,5 px/m, MH-60R a 11,9 y
+  Ka-27 y Ka-31 a 14,8. Los dos Kamov se distinguen por la antena clara que asoma bajo el Ka-31.
 
 - **Paleta por doctrina** (sustituye al tinte por país en estos 96):
 

@@ -37,7 +37,7 @@ function fillSilhouette(ctx) {
  * desde arriba (proa a la derecha), rellena al 35% con contorno de 2px.
  * @param {CanvasRenderingContext2D} ctx contexto 2D
  * @param {"infanteria"|"motorizada"|"mbt"|"cazatanques"|"artilleria"|"caza"|
- *   "bombardero"|"helicoptero"|"drone"|"antiaereo"|"corbeta"|"fragata"|
+ *   "bombardero"|"helicoptero"|"drone"|"awacs"|"antiaereo"|"corbeta"|"fragata"|
  *   "destructor"|"submarino"|"portaviones"|"transporte"} type tipo de unidad
  * @param {number} x centro horizontal (px)
  * @param {number} y centro vertical (px)

@@ -1,6 +1,6 @@
 // Combate: batallas por provincia, daño, moral, veteranía, retiradas, captura y eliminación.
 import * as C from "../data/constants.js";
-import { S, unitDef, controller, atWar, log, checkElimination, hpFrac, maxHp, combatDef, aBordo } from "./state.js";
+import { S, unitDef, controller, atWar, log, checkElimination, hpFrac, maxHp, combatDef, aBordo, soloMira } from "./state.js";
 import { edgeMinutes } from "./movement.js";
 import { MISSILES } from "../data/missiles-data.js";
 
@@ -38,8 +38,8 @@ function groupByProvince(state) {
   const byProv = new Map();
   for (const u of state.units) {
     if (u.embarked) continue; // las unidades embarcadas no combaten
-    // los drones de reconocimiento no combaten: sobrevuelan territorio enemigo
-    if (unitDef(u.type)?.category === "drone") continue;
+    // drones y radar volador no combaten: sobrevuelan
+    if (soloMira(u.type)) continue;
     let a = byProv.get(u.pos);
     if (!a) byProv.set(u.pos, (a = []));
     a.push(u);
@@ -146,10 +146,14 @@ export function tickCombat(state, dt) {
 
       const vetA = 1 + vetLevel(u) * C.VET_BONUS_PER_LEVEL;
       const vetT = 1 + vetLevel(target) * C.VET_BONUS_PER_LEVEL;
-      const defVal = T.defense[atkKey] * defBonus * fort * vetT;
+      // La aviación no tiene casilla contra barcos: frente a un buque aguanta como
+      // frente a un antiaéreo, que es lo que le dispara. Sin esto la cuenta daba NaN
+      // y el avión y el barco que compartían celda se volvían inmortales.
+      const defVal = (T.defense[atkKey] ?? T.defense.antiaereo ?? 0) * defBonus * fort * vetT;
       let atkVal = A.attack[tgtKey] || 0; // sin clave = no puede dañar (p.ej. tierra vs barco)
+      if (atkKey === "submarino" && T.air) atkVal = 0; // sumergido no dispara a aviones
       // Hellfire (docs/MISSILES.md §3): helicóptero t2/t3 suma ataque pasivo contra blindados
-      if (atkKey === "helicoptero" && MISSILES.hellfire.clasesBlanco.includes(tgtKey)) {
+      if (atkKey === "helicoptero" && !A.aMano && MISSILES.hellfire.clasesBlanco.includes(tgtKey)) {
         const t = Math.min(A.tier ?? 1, 3);
         if (t >= MISSILES.hellfire.tierRequerido) atkVal += MISSILES.hellfire.bonusAtaque[t];
       }

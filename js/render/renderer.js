@@ -11,6 +11,7 @@ import { SPRITES } from "../data/sprites.js";
 import { BUILDINGS, FX_MINUTES, FERRY_MULT } from "../data/constants.js";
 import { airRangeKm, airBaseFor } from "../engine/movement.js";
 import { leadRank, formationName, nombrePropio } from "../engine/formations.js";
+import { esSubmarino, sensoresAhora } from "../engine/sensors.js";
 
 export class MapRenderer {
   constructor(canvas) {
@@ -529,6 +530,8 @@ export class MapRenderer {
         ctx.setLineDash([]);
       }
 
+      this.drawNavalSensors(ctx, state, ui);
+
       // Ruta de la unidad en modo movimiento, o de la propia seleccionada. Sale
       // de donde va la ficha (en mitad del tramo si está en marcha) y marca con
       // su número cada parada que le queda (Shift + clic, ver orderAppend).
@@ -547,7 +550,7 @@ export class MapRenderer {
       // (sin panel oscuro), aéreos patrullando en órbita propia, enemigos con
       // inteligencia débil como contactos "?" sin identificar.
       const it = intel(state);
-      const AIR_CATS = new Set(["caza", "bombardero", "helicoptero", "drone"]);
+      const AIR_CATS = new Set(["caza", "bombardero", "helicoptero", "drone", "awacs"]);
       // Aeronaves en cubierta por buque. Un aparato embarcado no se dibuja (está
       // dentro del portaviones), así que sin este recuento el ala desaparecía del
       // mapa sin más y no había forma de saber que el buque la llevaba.
@@ -563,7 +566,7 @@ export class MapRenderer {
       const groups = new Map(); // pid → [unidades]
       const movingUnits = [];
       for (const u of state.units) {
-        if (u.owner !== state.player && !vis.has(u.pos)) continue;
+        if (u.owner !== state.player && (!vis.has(u.pos) || (esSubmarino(u.type) && !it.subs.has(u.id)))) continue;
         if (u.embarked) continue;
         if (u.edgeLeft) { movingUnits.push(u); continue; }
         let a = groups.get(u.pos);
@@ -893,11 +896,14 @@ export class MapRenderer {
           const [bx, by] = this.w2s(...puntoBlanco(m.aim, b));
           const sx = ax + (bx - ax) * t;
           const sy = ay + (by - ay) * t;
+          // Sin radar que lo haya visto salir (avisarDisparo): solo aparece ya encima
+          if (m.oculto && t < 0.7) continue;
           ctx.strokeStyle = "rgba(255,150,70,0.65)";
           ctx.lineWidth = 1;
           ctx.setLineDash([3, 3]);
           ctx.beginPath();
-          ctx.moveTo(ax, ay);
+          if (m.oculto) ctx.moveTo(sx, sy);
+          else ctx.moveTo(ax, ay);
           ctx.lineTo(sx, sy);
           ctx.stroke();
           ctx.setLineDash([]);
@@ -1200,6 +1206,39 @@ export class MapRenderer {
   // para que no se confunda con los otros anillos que ya pinta el mapa (visión
   // del dron, burbuja de radar, alcance del misil), y muy poca opacidad: tapa
   // media pantalla, así que tiene que dejar leer el mapa que hay debajo.
+  // Hasta dónde ve y oye el barco (o el radar volador) seleccionado: azul para barcos,
+  // violeta para submarinos. Solo el seleccionado: con el de cada barco de la flota el
+  // mar sería una mancha de círculos.
+  drawNavalSensors(ctx, state, ui) {
+    const u = ui.selUnit && state.units.find((x) => x.id === ui.selUnit && !x.dead);
+    if (!u || u.owner !== state.player) return;
+    const s = sensoresAhora(state, u);
+    if (!s) return;
+    const barco = u.embarked ? state.units.find((x) => x.id === u.embarked) || u : u;
+    const p = S.provinces.get(barco.pos);
+    if (!p) return;
+    let wx = p.pcx, wy = p.pcy;
+    const hacia = barco.edgeLeft && S.provinces.get(barco.edgeLeft.to);
+    if (hacia) {
+      const t = Math.max(0, Math.min(1, 1 - barco.edgeLeft.minutesLeft / (barco.edgeLeft.total || 1)));
+      wx += (hacia.pcx - p.pcx) * t;
+      wy += (hacia.pcy - p.pcy) * t;
+    }
+    const [cx, cy] = this.w2s(wx, wy);
+    ctx.save();
+    ctx.lineWidth = 1.5;
+    for (const [km, color] of [[s.superficie, "rgba(120,190,255,0.75)"], [s.sonar, "rgba(200,140,255,0.8)"]]) {
+      if (!km) continue;
+      const [, cyN] = this.w2s(wx, wy - km / 111);
+      ctx.strokeStyle = color;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, Math.abs(cy - cyN), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   drawAirRange(ctx, state, ui) {
     const u = ui.selUnit && state.units.find((x) => x.id === ui.selUnit && !x.dead);
     if (!u || u.owner !== state.player) return;
@@ -1385,6 +1424,7 @@ const AIR_RANGE_COLOR = {
   caza:        [110, 230, 170], // verde
   bombardero:  [255, 165,  90], // naranja
   helicoptero: [235, 215, 110], // amarillo
+  awacs:       [150, 210, 225],
 };
 
 const CATEGORY_ICON_SCALE = {

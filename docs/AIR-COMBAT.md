@@ -75,6 +75,9 @@ Los helicópteros llevan radares de 32-64 km: no hacen BVR, ven lo que tienen
 encima. Los drones conservan además su círculo de reconocimiento terrestre de
 `docs/MISSILES.md §4`.
 
+Desde la v1.35 también los barcos y el radar volador (E-2D, Ka-31) alimentan a los cazas de su
+país: `radaresNavales`, cifras en `NAVAL.md`, "Ver y ser visto".
+
 **Aire-suelo** no usa radar: exige reconocimiento de la provincia
 (`visibleProvinces`), igual que el resto de misiles. La IA no sufre niebla.
 
@@ -772,8 +775,9 @@ buque se defiende solo.
 
 | Arma | Alcanza |
 |---|---|
-| GBU-31 JDAM · KAB-500S | todos los buques |
-| AGM-65 Maverick · Kh-25ML | todos los buques |
+| GBU-31 JDAM · KAB-500S | todos los buques, menos el submarino |
+| AGM-65 Maverick · Kh-25ML | todos los buques, menos el submarino |
+| Torpedos Mk 54 · APR-2 (v1.35) | solo el submarino |
 | Hellfire · 9M120 Ataka | corbeta y transporte |
 | BGM-71 TOW · 9M114 Shturm | solo corbeta |
 

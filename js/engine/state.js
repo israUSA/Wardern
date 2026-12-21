@@ -5,6 +5,7 @@ import { UNITS as GROUND_UNITS } from "../data/units-data.js";
 import { DOCTRINES, TIERS } from "../data/doctrines-data.js";
 import { NAVAL_UNITS, NAVAL_CATEGORIES } from "../data/naval-data.js";
 import { DRONE_VISION_KM } from "../data/missiles-data.js";
+import { verElMar } from "./sensors.js";
 import { FUEL_REGIONS, FUEL_FALLBACK } from "../data/fuel-data.js";
 
 export { DOCTRINES, TIERS };
@@ -15,6 +16,12 @@ export const NAVAL_IDS = new Set(Object.keys(NAVAL_UNITS));
 
 export function unitDef(type) {
   return ALL_UNITS[type] || null;
+}
+
+// Aparatos que solo miran: sobrevuelan la batalla sin entrar en ella (combat.js)
+export function soloMira(type) {
+  const cat = unitDef(type)?.category;
+  return cat === "drone" || cat === "awacs";
 }
 
 export function isNaval(type) {
@@ -53,7 +60,7 @@ export function availableVariants(state, iso, category) {
   return Object.values(ALL_UNITS).filter(
     (u) =>
       u.category === category &&
-      !u.legacy &&
+      !u.legacy && !u.aMano && // los `aMano` se piden por su id (aiOjos)
       (!u.doctrine || u.doctrine === def.doctrine) &&
       (u.tier ?? 1) <= (def.researchedTier ?? 1)
   );
@@ -541,6 +548,13 @@ export function hpFrac(u) {
 // solas. Se aplica a la partida entera, no unidad por unidad, porque el estado
 // viejo es coherente: o todo estaba en la escala vieja o nada lo estaba.
 export function migrateHp(state) {
+  // Hasta la v1.35 un avión y un barco en la misma celda acababan con la vida en NaN,
+  // que en el guardado es `null`: se les devuelve media para que vuelvan a contar.
+  for (const u of state?.units || []) {
+    if (state.hpScaled && !Number.isFinite(u.hp)) u.hp = Math.round(maxHp(u.type) / 2);
+    if (u.morale != null && !Number.isFinite(u.morale) || u.morale === null) u.morale = 0.5;
+    if (u.exp === null || Number.isNaN(u.exp)) u.exp = 0;
+  }
   if (!state || state.hpScaled) return state;
   for (const u of state.units || []) {
     const frac = Math.max(0, Math.min(1, (u.hp ?? 100) / 100));
@@ -706,12 +720,17 @@ export function intelFor(state, iso) {
     if (!R) continue;
     for (const id of scoutedFrom(u, R)) strong.add(id);
   }
-  const union = new Set(strong);
   for (const id of strong) {
     for (const e of S.edges.get(id) || []) if (!strong.has(e.to)) weak.add(e.to);
   }
+  // El mar aparte: radar de los barcos, radar volador y sonar (sensors.js). Va
+  // después de las vecinas, que un radar no asoma a la celda de al lado de lo que ve.
+  const subs = verElMar(state, iso, strong, weak);
+  for (const id of strong) weak.delete(id);
+  const union = new Set(strong);
   for (const id of weak) union.add(id);
-  const out = { time: state.time, strong, weak, union };
+  // `subs`: submarinos enemigos oídos. Una celda vista NO los enseña (ver seVe)
+  const out = { time: state.time, strong, weak, union, subs };
   porPais.set(iso, out);
   return out;
 }

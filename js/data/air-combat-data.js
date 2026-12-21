@@ -106,7 +106,7 @@ export const AIR_WEAPONS = {
   agm65: {
     id: "agm65", nombre: "AGM-65 Maverick", tipo: "as", guia: "electroóptica",
     rangoKm: 25, pk: 0.8, danio: 45, velocidadKmH: 1150,
-    clases: ["mbt", "cazatanques", "motorizada", "artilleria", "corbeta", "fragata", "destructor", "portaviones", "transporte", "submarino"],
+    clases: ["mbt", "cazatanques", "motorizada", "artilleria", "corbeta", "fragata", "destructor", "portaviones", "transporte"],
     coste: { money: 2500, supplies: 250 }, rearmeMin: 20,
   },
   agm88: {
@@ -118,7 +118,7 @@ export const AIR_WEAPONS = {
   gbu: {
     id: "gbu", nombre: "GBU-31 JDAM", tipo: "as", guia: "GPS",
     rangoKm: 25, pk: 0.85, danio: 35, velocidadKmH: 900,
-    clases: ["infanteria", "motorizada", "artilleria", "antiaereo", "corbeta", "fragata", "destructor", "portaviones", "transporte", "submarino"],
+    clases: ["infanteria", "motorizada", "artilleria", "antiaereo", "corbeta", "fragata", "destructor", "portaviones", "transporte"],
     coste: { money: 800, supplies: 160 }, rearmeMin: 12,
   },
   hellfireL: {
@@ -134,11 +134,27 @@ export const AIR_WEAPONS = {
     coste: { money: 900, supplies: 90 }, rearmeMin: 8,
   },
 
+  // ---------- Torpedos antisubmarinos ----------
+  // El torpedo corre unos 10 km; el resto del alcance es el helicóptero yendo a
+  // soltarlo encima del contacto, que no se dibuja como un viaje aparte.
+  mk54: {
+    id: "mk54", nombre: "Torpedo Mk 54", tipo: "as", guia: "acústica",
+    rangoKm: 60, pk: 0.7, danio: 45, velocidadKmH: 267,
+    clases: ["submarino"],
+    coste: { money: 2200, supplies: 220 }, rearmeMin: 25,
+  },
+  apr2: {
+    id: "apr2", nombre: "Torpedo cohete APR-2", tipo: "as", guia: "acústica",
+    rangoKm: 55, pk: 0.65, danio: 60, velocidadKmH: 270,
+    clases: ["submarino"],
+    coste: { money: 2600, supplies: 260 }, rearmeMin: 30,
+  },
+
   // ---------- Aire-suelo oriental ----------
   kh25: {
     id: "kh25", nombre: "Kh-25ML", tipo: "as", guia: "láser",
     rangoKm: 20, pk: 0.75, danio: 45, velocidadKmH: 1300,
-    clases: ["mbt", "cazatanques", "motorizada", "artilleria", "corbeta", "fragata", "destructor", "portaviones", "transporte", "submarino"],
+    clases: ["mbt", "cazatanques", "motorizada", "artilleria", "corbeta", "fragata", "destructor", "portaviones", "transporte"],
     coste: { money: 2200, supplies: 220 }, rearmeMin: 20,
   },
   kh31p: {
@@ -150,7 +166,7 @@ export const AIR_WEAPONS = {
   kab: {
     id: "kab", nombre: "KAB-500S", tipo: "as", guia: "GPS",
     rangoKm: 20, pk: 0.8, danio: 35, velocidadKmH: 900,
-    clases: ["infanteria", "motorizada", "artilleria", "antiaereo", "corbeta", "fragata", "destructor", "portaviones", "transporte", "submarino"],
+    clases: ["infanteria", "motorizada", "artilleria", "antiaereo", "corbeta", "fragata", "destructor", "portaviones", "transporte"],
     coste: { money: 700, supplies: 140 }, rearmeMin: 12,
   },
   ataka: {
@@ -255,6 +271,13 @@ export const AIR_LOADOUTS = {
   "ori-1-drone": { velocidadKmH: 180, radarKm: 120, rcs: 0.2, evasion: 0.3, armas: {} },
   "ori-2-drone": { velocidadKmH: 150, radarKm: 200, rcs: 0.2, evasion: 0.3, armas: {} },
   "ori-3-drone": { velocidadKmH: 200, radarKm: 300, rcs: 0.25, evasion: 0.35, armas: { ataka: 4 } },
+
+  // ---------- Los ojos de la flota ----------
+  // Lo que ven en el mar está en sensors-data.js; aquí, el radar contra aviones.
+  "occ-2-awacs": { velocidadKmH: 648, radarKm: 400, rcs: 0, evasion: 0.05, armas: {} }, // E-2D, AN/APY-9
+  "ori-2-awacs": { velocidadKmH: 250, radarKm: 240, rcs: 0, evasion: 0.05, armas: {} }, // Ka-31, E-801M Oko
+  "occ-2-helicoptero-asw": { velocidadKmH: 267, radarKm: 10, rcs: 0, evasion: 0.15, asw: true, armas: { mk54: 3 } }, // MH-60R
+  "ori-2-helicoptero-asw": { velocidadKmH: 270, radarKm: 10, rcs: 0, evasion: 0.12, asw: true, armas: { apr2: 2 } }, // Ka-27PL
 
   // ---------- Alias legacy ----------
   // Ids planas de las partidas guardadas antes del roster de variantes
@@ -586,7 +609,7 @@ export const NAVAL_AA_DAMAGE = 38;
 // Solo se usa para medir la cubierta. El combate sigue resolviéndose por ficha:
 // meter el número de aparatos en la fórmula sería rehacer todo el equilibrio
 // aéreo para contar lo mismo dos veces.
-export const SQUADRON_AIRCRAFT = { caza: 10, bombardero: 10, helicoptero: 5, drone: 5 };
+export const SQUADRON_AIRCRAFT = { caza: 10, bombardero: 10, helicoptero: 5, drone: 5, awacs: 5 };
 
 // Aeronaves que caben en cada portaviones, no fichas. La asimetría es real: los
 // portaviones soviéticos/rusos nunca llevaron un ala aérea comparable a la
@@ -621,6 +644,8 @@ export const CARRIER_CAPABLE = new Set([
   "ori-2-caza", // Su-27 → Su-33
   "ori-3-caza", // Su-57 (concesión, ver arriba)
   "ori-3-drone", // Orion
+  "occ-2-awacs", "ori-2-awacs", // E-2D Hawkeye y Ka-31
+  "occ-2-helicoptero-asw", "ori-2-helicoptero-asw", // MH-60R y Ka-27
 ]);
 
 // Rearme: en provincia propia con base aérea, o a bordo de un portaviones propio

@@ -5,10 +5,11 @@
 // PROVINCIA con munición infinita y cooldown; este gasta misiles de una carga
 // finita y apunta a una unidad. Los vuelos se meten en el MISMO `state.missiles`
 // (marcados con `air: true`) para que el render y el tick de vuelo sean únicos.
-import { S, unitDef, controller, atWar, distKm, log, visibleProvinces, hpFrac, maxHp, intelFor, combatDef, unitGeoPos } from "./state.js";
+import { S, unitDef, controller, atWar, distKm, log, visibleProvinces, hpFrac, maxHp, intelFor, combatDef, unitGeoPos, isNaval, soloMira } from "./state.js";
 import { vetLevel } from "./combat.js";
 import { canAfford, pay } from "./economy.js";
 import { misilesDef, misilesDe, quedan } from "./ship-missiles.js";
+import { radaresNavales, seVe, avisarDisparo, esOjoNaval } from "./sensors.js";
 import { carrierBerths, orderPatrol, orderBoard, airRangeInfo } from "./movement.js";
 import * as C from "../data/constants.js";
 import {
@@ -219,11 +220,11 @@ function detectionKm(sensorKm, target, antiStealth = 0) {
   return sensorKm * Math.max(0, 1 - rcs * (1 - antiStealth));
 }
 
-// Radares de vigilancia propios: cada antiaéreo aporta cobertura a TODO su bando
-// (enlace de datos). Es el contrapeso a la furtividad — tu batería ve al furtivo
+// Radares de vigilancia propios: cada antiaéreo, cada barco y cada radar volador
+// aportan cobertura a TODO su bando (enlace de datos). Es el contrapeso a la furtividad — tu batería ve al furtivo
 // que tu caza no puede ver, y tu caza lo mata con ese dato.
 function groundRadars(state, iso) {
-  const out = [];
+  const out = radaresNavales(state, iso);
   for (const u of state.units) {
     if (u.dead || u.embarked || u.owner !== iso) continue;
     if ((unitDef(u.type)?.category || u.type) !== "antiaereo") continue;
@@ -293,7 +294,7 @@ export function groundContacts(state, u) {
     if (e.dead || e.embarked || e.owner === u.owner) continue;
     if (AIR_LOADOUTS[e.type]) continue; // las aeronaves van por radar
     if (!atWar(state, u.owner, e.owner)) continue;
-    if (!fog.has(e.pos)) continue;
+    if (!fog.has(e.pos) || !seVe(state, u.owner, e)) continue; // un submarino hay que oírlo
     const p = S.provinces.get(e.pos);
     if (!p) continue;
     const km = unitKm(u, e);
@@ -389,6 +390,7 @@ export function fireAirWeapon(state, unitId, weaponId, targetUnitId) {
     if (!ojos.has(t.pos) && !(t.edgeLeft && ojos.has(t.edgeLeft.to))) {
       return { ok: false, msg: "Sin reconocimiento del objetivo (mándale un dron)" };
     }
+    if (!seVe(state, u.owner, t) && ojos.has(t.pos)) return { ok: false, msg: "Has perdido el contacto con ese submarino" };
   }
 
   const km = unitKm(u, t);
@@ -410,7 +412,10 @@ export function fireAirWeapon(state, unitId, weaponId, targetUnitId) {
   });
 
   const tn = unitDef(t.type)?.name || t.type;
-  log(state, `${S.countries[u.owner].name} lanza ${w.nombre} contra ${tn}`, "war");
+  // Contra un barco, el aviso es el mismo que con los misiles de otro barco
+  const aviso = isNaval(t.type) ? avisarDisparo(state, u, t.pos, [t.owner], w.nombre, 1, minutes) : null;
+  if (aviso && !aviso.visto) state.missiles[state.missiles.length - 1].oculto = true;
+  if (!aviso) log(state, `${S.countries[u.owner].name} lanza ${w.nombre} contra ${tn}`, "war");
 
   // Suprimir defensas antes de atacar tierra no es opcional: la batería responde
   const sam = w.tipo === "as" ? samReaction(state, u) : null;
@@ -850,6 +855,7 @@ export function aiAirSupport(state, iso, vis) {
       // mitad). Así el bot manda el relevo y la cobertura es continua, que es
       // justo lo que hacen varias patrullas tuyas turnándose. Los que van de
       // camino sí cuentan, o el bot gotearía aparatos en cada chequeo.
+      if (esOjoNaval(u.type)) continue; // el radar volador y el antisubmarino son de la flota (aiOjos)
       if (u.standing?.kind === "patrol") conOrden.push(u);
       dato(u.edgeLeft ? u.path.at(-1) || u.edgeLeft.to : u.pos).apoyo++;
       // Listo para salir: parado, sin misión de ninguna clase y sin ser un dron
@@ -858,7 +864,7 @@ export function aiAirSupport(state, iso, vis) {
       // encarga standing.js cuando toque, con su escala y con los raíles llenos.
       // Mandarlo desde aquí se saltaría las dos cosas, que es lo que el jugador no
       // puede hacer.
-      if (!u.edgeLeft && !u.path.length && !u.task && !u.standing && unitDef(u.type)?.category !== "drone") {
+      if (!u.edgeLeft && !u.path.length && !u.task && !u.standing && !soloMira(u.type) && !esOjoNaval(u.type)) {
         listos.push(u);
       }
       continue;
@@ -973,7 +979,26 @@ function kmEntre(u, dest) {
 // mano: un misil aire-aire es defensa propia, pero un Maverick cuesta 2.500 $ y
 // quién se lo lleva es una decisión, no un reflejo.
 export const ROE_DEFECTO = { aire: true, tierra: false };
-export const roeOf = (u) => u.roe || ROE_DEFECTO;
+// El helicóptero antisubmarino es la excepción: su único trabajo es soltar el
+// torpedo en cuanto oye algo, y para eso lo compraste.
+const ROE_ASW = { aire: false, tierra: true };
+export const roeOf = (u) => u.roe || (AIR_LOADOUTS[u.type]?.asw ? ROE_ASW : ROE_DEFECTO);
+
+// Helicópteros antisubmarinos a bordo: se turnan alrededor del portaviones y atacan
+// lo que oigan sin que haya que despegarlos uno a uno. Al ritmo del turno de IA y
+// para todos los países, igual que el resto del fuego automático.
+export function guardiaAntisubmarina(state) {
+  for (const u of state.units) {
+    if (u.dead || !u.embarked || !AIR_LOADOUTS[u.type]?.asw || !roeOf(u).tierra) continue;
+    const buque = state.units.find((x) => x.id === u.embarked && !x.dead);
+    if (!buque) continue;
+    const casa = u.embarked;
+    u.pos = buque.pos; // embarcado viaja con el buque, y el tiro se mide desde ahí
+    u.embarked = null;
+    autoEngage(state, u, roeOf(u));
+    if (!u.dead) u.embarked = casa;
+  }
+}
 
 // Un aparato elige blanco y dispara por su cuenta: UN misil por ciclo. Es el
 // corazón del combate aéreo automático, y lo comparten los bots (aiAirCombat) y

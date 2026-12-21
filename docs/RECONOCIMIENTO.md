@@ -12,13 +12,21 @@ provincias por país:
 
 ---
 
-## Las cuatro fuentes de inteligencia fuerte
+Devuelve también `subs`, los submarinos enemigos **oídos**: una celda vista no los enseña. Para
+saber si se ve una unidad concreta se pregunta a `seVe()` (`js/engine/sensors.js`), no a la celda.
+
+---
+
+## Las cinco fuentes de inteligencia
 
 1. **Tus provincias.** Toda provincia que controlas es `strong`, y sus vecinas
    pasan a `weak`. Esa es la inteligencia de frontera de base.
 2. **Tus unidades.** Donde hay una ficha tuya hay inteligencia fuerte.
 3. **Drones de reconocimiento.** Círculo alrededor del aparato.
 4. **Vehículos de exploración terrestres.** Lo mismo, con radio mucho menor.
+
+5. **Radar de los barcos y radar volador** (v1.35). Solo descubren mar: cerca identifican y
+   lejos dan un «?». Cifras y sonar en [NAVAL.md](NAVAL.md), "Ver y ser visto".
 
 Las fuentes 3 y 4 son **el mismo código**: `scoutRangeKm(type)` devuelve el radio
 y el resto es idéntico. Lo único que las separa es la cifra.

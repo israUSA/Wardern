@@ -87,6 +87,7 @@ const SUFFIX = {
   bombardero: ["de Bombardeo", "de Bombardeo"],
   helicoptero: ["de Helicópteros", "de Helicópteros"],
   drone: ["de Reconocimiento", "de Reconocimiento"],
+  awacs: ["de Alerta Temprana", "de Alerta Temprana"],
   corbeta: ["de Patrulla", "de Patrulla"],
   fragata: ["de Escolta", "de Escolta"],
   destructor: ["de Escolta", "de Escolta"],
@@ -113,7 +114,7 @@ const DOMINANCE = 2 / 3;
 // define a esa unidad sobre el mapa. Número más bajo = manda más.
 const LEAD_PRIORITY = {
   portaviones: 0, destructor: 1, submarino: 2, fragata: 3, transporte: 4, corbeta: 5, suministro: 6,
-  bombardero: 0, caza: 1, helicoptero: 2, drone: 3,
+  bombardero: 0, caza: 1, helicoptero: 2, drone: 3, awacs: 4,
   mbt: 0, artilleria: 1, cazatanques: 2, motorizada: 3, antiaereo: 4, infanteria: 5,
 };
 

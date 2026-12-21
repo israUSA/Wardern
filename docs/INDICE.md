@@ -19,7 +19,7 @@ Si añades o renombras un documento, actualiza este índice.
 | [`AIR-COMBAT.md`](AIR-COMBAT.md) | Radar, cargas de misiles, disparo guiado, furtividad, aviación embarcada, **espacio aéreo y radio de acción** | Cualquier cosa de aviones |
 | [`MISSILES.md`](MISSILES.md) | Arsenal de misiles, golpe manual, arma en batalla, drones de reconocimiento | Misiles y drones |
 | [`FORMACIONES.md`](FORMACIONES.md) | Unir tropas: dominios, nombres por composición, reglas de mando, tiro a distancia en grupo | Formaciones y pilas |
-| [`GRUPO-PORTAVIONES.md`](GRUPO-PORTAVIONES.md) | Diseño aprobado, sin programar: grupo de ataque, editor de armas, misiles de barcos, fases | Siguiente paso |
+| [`GRUPO-PORTAVIONES.md`](GRUPO-PORTAVIONES.md) | Diseño aprobado: grupo de ataque, editor de armas, misiles de barcos, fases (hechas 1 a 3) | Siguiente paso |
 | [`IA.md`](IA.md) | Cómo deciden los bots: el ciclo de seis pasos, las **personalidades al azar**, la **marina** y los **desembarcos** | Tocar la IA o entender por qué un vecino juega así |
 | [`RECONOCIMIENTO.md`](RECONOCIMIENTO.md) | Quién ve qué: inteligencia fuerte y débil, radios de drones y de vehículos de exploración, por qué las cifras son grandes | Niebla de guerra, visión, descubrir enemigos |
 | [`DATA-NOTES.md`](DATA-NOTES.md) | Pipeline del mapa: provincias, vecinos, terreno, población, VP, países | Datos del mapa |
@@ -93,6 +93,7 @@ Si añades o renombras un documento, actualiza este índice.
 | Busco… | Documento | Sección |
 |---|---|---|
 | Categorías de buque | `NAVAL.md` | Categorías y roles |
+| **Radar, sonar, submarinos ocultos y quién te dispara** | `NAVAL.md` | **Ver y ser visto** |
 | Balance naval verificado | `NAVAL.md` | Contrarreloj naval |
 | Triángulo naval (quién gana a quién) | `NAVAL.md` | Contrarreloj naval |
 | Bancos de pruebas | `../README.md` | Verificaciones |
@@ -144,6 +145,7 @@ Si añades o renombras un documento, actualiza este índice.
 | Formaciones | `js/engine/formations.js` | `FORMACIONES.md` |
 | Economía y colas | `js/engine/economy.js` | `GDD.md` §4 |
 | Tiro a distancia (artillería) | `js/engine/artillery.js` | `FORMACIONES.md` §4 |
+| Radar de barcos, sonar, aviso de disparo | `js/engine/sensors.js` | `NAVAL.md` |
 | Estado, inteligencia, reconocimiento | `js/engine/state.js` | `RECONOCIMIENTO.md` |
 | IA de los bots | `js/engine/ai.js` | `GDD.md` §7 |
 | Constantes de reloj y balance | `js/data/constants.js` | `GDD.md` §9 |

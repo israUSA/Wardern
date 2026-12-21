@@ -434,6 +434,34 @@ export const EXTRA_VARIANTS = {
   },
 };
 
+// ---- Los ojos de la flota (docs/NAVAL.md §Ver y ser visto) ----
+// Radar volador y helicóptero antisubmarino, uno por doctrina y solo de tier 2, los
+// dos de cubierta. `aMano`: el reclutamiento por categoría de los bots no los coge
+// (si no, un bot que pide "helicóptero" para sus tanques recibiría un Seahawk); los
+// compra aiOjos cuando tiene flota que los necesite.
+const NOTA_AWACS = "Ve barcos y aviones de muy lejos. Desarmado. Cabe en un portaviones.";
+const NOTA_ASW = "Busca submarinos y les tira torpedos. Cabe en un portaviones.";
+const cero = (m) => Object.fromEntries(Object.keys(m).map((k) => [k, 0]));
+function ojoNaval(base, id, extra) {
+  const v = GROUND_VARIANTS[base];
+  const def = cloneDef(v);
+  return { ...v, ...def, id, aMano: true, ...extra };
+}
+for (const [doc, awacs, heli] of [
+  ["occ", { name: "E-2D Hawkeye", nota: NOTA_AWACS, cost: { money: 60000, supplies: 5500, manpower: 300, fuel: 3200 }, buildHours: 30, hp: 100, speed: 100 }, "MH-60R Seahawk"],
+  ["ori", { name: "Ka-31", nota: NOTA_AWACS, cost: { money: 45000, supplies: 4200, manpower: 250, fuel: 2400 }, buildHours: 26, hp: 90, speed: 80 }, "Ka-27PL"],
+]) {
+  const a = ojoNaval(`${doc}-2-drone`, `${doc}-2-awacs`, { ...awacs, category: "awacs", icon: "drone" });
+  a.attack = cero(a.attack);
+  EXTRA_VARIANTS[a.id] = a;
+  const h = ojoNaval(`${doc}-2-helicoptero`, `${doc}-2-helicoptero-asw`, {
+    name: heli, nota: NOTA_ASW, cost: { money: 42000, supplies: 4000, manpower: 300, fuel: 2200 }, buildHours: 24,
+  });
+  // Lleva torpedos, no misiles anticarro: contra tropa apenas pega
+  h.attack = { ...scaleMatrix(h.attack, 0.3, true), submarino: 18 };
+  EXTRA_VARIANTS[h.id] = h;
+}
+
 // ---- Alias legacy: ids planas de las partidas guardadas (stats intachables) ----
 // Sin `doctrine` ni `tier`: se comportan exactamente como antes (tier efectivo 1,
 // reclutables por cualquier doctrina si algún día se listaran). `legacy: true` le
@@ -466,4 +494,5 @@ export const UNIT_CATEGORIES = [
   { id: "bombardero", name: "Bombardero", icon: "bombardero", air: true },
   { id: "helicoptero", name: "Helicóptero", icon: "helicoptero", air: true },
   { id: "drone", name: "Drone", icon: "drone", air: true },
+  { id: "awacs", name: "Radar volador", icon: "drone", air: true },
 ];

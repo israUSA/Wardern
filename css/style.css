@@ -134,6 +134,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 .log-entry { padding: 3px 0; border-bottom: 1px solid #ffffff08; color: var(--text-dim); line-height: 1.4; }
 .log-entry .t { color: #6b6e73; font-size: 10px; margin-right: 6px; }
 .log-entry.war { color: var(--danger); }
+.log-entry.alerta { color: #ffb35c; font-weight: 600; }
 .log-entry.good { color: var(--ok); }
 .log-entry.info { color: var(--accent); }
 
@@ -164,7 +165,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 .pp-body > .pp-section:first-child { margin-top: 0; }
 
 /* ---- Reclutar: casillas de categoría y tarjetas (las usan todas las pestañas) ---- */
-.rc-cats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 10px; }
+.rc-cats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-bottom: 10px; }
 .rc-cat { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px 4px; background: #ffffff06; border: 1px solid #ffffff10; border-radius: 6px; color: var(--text-dim); font-family: var(--font); font-size: 9.5px; cursor: pointer; transition: background .12s, border-color .12s; }
 .rc-cat canvas { width: 38px; height: 30px; }
 .rc-cat span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

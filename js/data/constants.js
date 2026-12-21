@@ -260,6 +260,7 @@ export const AIR_RANGE_KM = {
   bombardero:  { 1: 2000, 2: 2800, 3: 3600 },
   caza:        { 1: 1000, 2: 1400, 3: 1800 },
   helicoptero: { 1:  500, 2:  700, 3:  900 },
+  awacs:       { 2: 1800 },
 };
 
 // Excepciones por tipo: aparatos cuyo alcance no lo explica su categoría.
@@ -274,6 +275,7 @@ export const AIR_RANGE_KM = {
 // El RQ-190 va desarmado a propósito (ver air-combat-data.js) y a cambio llega
 // donde no llega nada más que tenga tripulación.
 export const AIR_RANGE_KM_BY_TYPE = {
+  "ori-2-awacs": 900, // Ka-31: es un helicóptero, no un Hawkeye
   "occ-3-drone-rq190": 8400, // RQ-190 — penetración profunda, sin armas
   "occ-2-bombardero": 9000,  // B-2 Spirit
   "occ-3-bombardero": 9600,  // B-21 Raider
@@ -340,6 +342,10 @@ export const AI_NAVAL_GROUP = 8;
 export const AI_RELOAD_BELOW = 0.25;
 export const AI_SUPPLY_MIN_SHIPS = 2;
 export const AI_SUPPLY_RANGE_KM = 1500;
+// Ojos de la flota: con tantos barcos de guerra compran un radar volador y un
+// helicóptero antisubmarino, y los recolocan si la flota se aleja más de esto.
+export const AI_EYES_MIN_SHIPS = 3;
+export const AI_EYES_MOVE_KM = 300;
 // A partir de estas ganas de mar (P.navy) el puerto pasa delante de todas las
 // demás obras de la base naval.
 export const AI_NAVY_PRIORITY = 0.2;

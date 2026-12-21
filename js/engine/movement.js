@@ -2,11 +2,12 @@
 // Reglas por clase de unidad: terrestre por tierra, y por mar solo embarcándose
 // en un puerto propio · naval solo mar · aéreo todo (vuelo).
 import * as C from "../data/constants.js";
-import { S, unitDef, isNaval, controller, atWar, log, aBordo, combatDef, unitGeoPos, hpFrac } from "./state.js";
+import { S, unitDef, isNaval, controller, atWar, log, aBordo, combatDef, unitGeoPos, hpFrac, soloMira } from "./state.js";
 // AIR_LOADOUTS se toma del módulo de DATOS, no de air-combat.js: ese importa
 // movement.js y la dependencia circular dejaría la tabla sin inicializar.
 import { CARRIER_CAPACITY, CARRIER_CAPABLE, AIR_LOADOUTS, SQUADRON_AIRCRAFT } from "../data/air-combat-data.js";
 import { formationSpeedType } from "./formations.js";
+import { seVe, esSubmarino } from "./sensors.js";
 
 export function edgeMinutes(unitType, fromP, toP, strait) {
   const d = distKm([fromP.cx, fromP.cy], [toP.cx, toP.cy]);
@@ -479,7 +480,7 @@ function enemyPresent(state, unit) {
   return state.units.some(
     (e) =>
       !e.dead && !e.embarked && !e.edgeLeft && e.pos === unit.pos &&
-      unitDef(e.type)?.category !== "drone" && !unitDef(e.type)?.air &&
+      !unitDef(e.type)?.air &&
       atWar(state, unit.owner, e.owner)
   );
 }
@@ -647,6 +648,11 @@ export function tickHunt(state) {
     if (u.dead || u.embarked) continue;
     if (u.task?.kind !== "hunt") continue;
     const t = state.units.find((x) => x.id === u.task.targetId && !x.dead);
+    if (t && esSubmarino(t.type) && !seVe(state, u.owner, t)) {
+      log(state, `${unitDef(u.type)?.name} de ${S.countries[u.owner].name} pierde el contacto con el submarino`, "info");
+      u.task = null;
+      continue;
+    }
     if (!t || t.embarked) {
       // Muerta, embarcada o desaparecida: la caza termina aquí. Esto se mira
       // también con la unidad EN MARCHA, para no seguir persiguiendo a un
@@ -738,11 +744,11 @@ function chequearChoques(state) {
 // centro, la enemiga que acaba de irse de ahí (a menos de CONTACT_KM) queda
 // alcanzada: vuelve al centro y las dos pelean en esa provincia.
 function alcanzarSalientes(state, u) {
-  if (unitDef(u.type)?.category === "drone") return;
+  if (soloMira(u.type)) return;
   const aqui = S.provinces.get(u.pos);
   for (const e of state.units) {
     if (e === u || !e.edgeLeft || e.pos !== u.pos || e.dead || e.embarked) continue;
-    if (unitDef(e.type)?.category === "drone" || !chocan(state, u, e)) continue;
+    if (soloMira(e.type) || !chocan(state, u, e)) continue;
     const hacia = S.provinces.get(e.edgeLeft.to);
     const km = (1 - e.edgeLeft.minutesLeft / e.edgeLeft.total) * distKm([aqui.cx, aqui.cy], [hacia.cx, hacia.cy]);
     if (km > C.CONTACT_KM) continue;

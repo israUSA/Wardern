@@ -988,4 +988,20 @@ Fase 2 de `docs/GRUPO-PORTAVIONES.md`. Detalle en `docs/MISSILES.md` §8.
 - [x] Bots: disparan lo que llevan, vuelven a recargar y compran su buque de suministros
 - [x] **Fallo antiguo arreglado**: los bots no habían disparado nunca un golpe contra tierra
 - [x] `tools/test-naval.mjs` §11: 139 PASS (37 nuevas); `test-variants.mjs` 178 PASS
-- [ ] **Siguiente:** fase 3, radar naval, sonar, Hawkeye, helicópteros y quién te dispara
+- [x] ~~**Siguiente:** fase 3, radar naval, sonar, Hawkeye, helicópteros y quién te dispara~~ → v1.35
+
+### v1.35 — Ver y ser visto en el mar (2026-12-21)
+
+Fase 3 de `docs/GRUPO-PORTAVIONES.md`. Detalle en `docs/NAVAL.md`, "Ver y ser visto".
+
+- [x] **Radar de los barcos**: cerca dice qué barco es, lejos sale un "?". Alimenta a los cazas
+- [x] **Submarinos ocultos**: hay que oírlos con sonar; quietos casi no se oyen
+- [x] **Radar volador** (E-2D Hawkeye, Ka-31) y **helicóptero antisubmarino** con torpedos
+      (MH-60R, Ka-27PL), dibujados con fotos. Trabajan también desde la cubierta
+- [x] **Quién te dispara**: nombre, distancia, rumbo y minutos si tienes radar; si no, solo que vienen
+- [x] La ficha dice en cristiano qué ve y qué oye cada barco; los círculos, solo del seleccionado
+- [x] Bots: con flota compran y patrullan los dos aparatos, y no ven submarinos que no oyen
+- [x] **Fallo antiguo arreglado**: un avión y un barco enemigos en la misma celda acababan con la
+      vida en NaN y no morían nunca. Los guardados afectados se arreglan al cargar
+- [x] `tools/test-naval.mjs` §12: 176 PASS (37 nuevas); `test-variants.mjs` 178 PASS
+- [ ] **Siguiente:** fase 4, reglas de batalla: salvas, anillos, radar apagado y cubierta dañada

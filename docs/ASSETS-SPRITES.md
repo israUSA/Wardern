@@ -110,6 +110,10 @@ usa el sprite de la categoría (fallback automático, reintento cada 5 s).
 | v-ori-1-helicoptero.svg | Helicóptero | T1 | Mi-24D | Ori |
 | v-ori-2-helicoptero.svg | Helicóptero | T2 | Mi-28N | Ori |
 | v-ori-3-helicoptero.svg | Helicóptero | T3 | Mi-28NM | Ori |
+| v-occ-2-helicoptero-asw.svg | Helicóptero | T2 | MH-60R Seahawk | Occ |
+| v-ori-2-helicoptero-asw.svg | Helicóptero | T2 | Ka-27PL | Ori |
+| v-occ-2-awacs.svg | Radar volador | T2 | E-2D Hawkeye | Occ |
+| v-ori-2-awacs.svg | Radar volador | T2 | Ka-31 | Ori |
 | v-occ-1-drone.svg | Dron | T1 | RQ-2 Pioneer | Occ |
 | v-occ-2-drone.svg | Dron | T2 | RQ-1 Predator | Occ |
 | v-occ-3-drone.svg | Dron | T3 | MQ-9 Reaper | Occ |

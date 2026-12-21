@@ -6,7 +6,7 @@ import { tickMovement, tickAirPatrol, tickHunt, tickBoard } from "./movement.js"
 import { tickStanding, patrolAutoFire } from "./standing.js";
 import { tickCombat } from "./combat.js";
 import { tickMissiles } from "./missiles.js";
-import { tickRearm } from "./air-combat.js";
+import { tickRearm, guardiaAntisubmarina } from "./air-combat.js";
 import { aiTickAll } from "./ai.js";
 import { pruneFormations } from "./formations.js";
 import { tickScenario, scenarioOf } from "./scenario.js";
@@ -58,6 +58,7 @@ export function tick(state, dtOverride) {
     aiTickAll(state);
     // Tus patrullas tiran al mismo ritmo que las de los bots, ni más ni menos.
     patrolAutoFire(state);
+    guardiaAntisubmarina(state);
   }
 
   // Cada escenario trae su propio final; el del continente es de la campaña libre

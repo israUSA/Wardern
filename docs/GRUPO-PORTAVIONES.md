@@ -1,9 +1,9 @@
 # Grupo de portaviones y combate naval: diseño acordado
 
-> **Estado: fases 1 y 2 hechas** (v1.31 a v1.34). Faltan la 3 y la 4.
+> **Estado: fases 1, 2 y 3 hechas** (v1.31 a v1.35). Falta la 4.
 > Maqueta que se puede tocar: `tools/maqueta-grupo.html` (con el servidor en marcha,
 > `http://localhost:8099/tools/maqueta-grupo.html`). Sus precios y tiempos son provisionales.
-> **Siguiente paso: la fase 3.**
+> **Siguiente paso: la fase 4.**
 
 ## Lo que pidió el usuario
 
@@ -34,8 +34,7 @@ El panel enseña aeronaves ("20 F/A-18") y el motor mueve pocas fichas.
 | Nimitz | 50 | Kuznetsov | 30 |
 | Ford | 60 | Shtorm | 50 |
 
-Nuevas unidades: E-2D Hawkeye y MH-60R (occidental), Ka-31 y Ka-27 (oriental). Faltan sus dibujos
-y el del buque de suministros (habilidad `redibujar-unidades`).
+Nuevas unidades: E-2D Hawkeye y MH-60R (occidental), Ka-31 y Ka-27 (oriental), hechas en la v1.35.
 
 ### Armas por huecos
 Cada caza tiene huecos por parejas y cada hueco admite ciertas armas. La tabla completa está en
@@ -105,8 +104,9 @@ a uno un 50 % mayor.
 2. **Misiles de los barcos y buque de suministros**. HECHA (v1.34, `docs/MISSILES.md` §8).
    Los aviones siguen rearmándose a bordo sin buque de suministros. Siguen pendientes las
    armas antibuque de los aviones (Harpoon, JSM, LRASM, Kh-31A, Kh-35).
-3. Radar naval, sonar, Hawkeye y helicópteros, y aviso de quién dispara (lo siguiente).
-4. Reglas de batalla: salvas, anillos, radar apagado, cubierta dañada.
+3. **Radar naval, sonar, Hawkeye y helicópteros, y aviso de quién dispara**. HECHA (v1.35,
+   `docs/NAVAL.md` "Ver y ser visto").
+4. Reglas de batalla: salvas, anillos, radar apagado, cubierta dañada (lo siguiente).
 
 En cada fase: los bots lo usan, las partidas guardadas siguen cargando, y pasan
 `tools/test-variants.mjs` y `tools/test-naval.mjs`. El equilibrio naval es delicado (docs/NAVAL.md).

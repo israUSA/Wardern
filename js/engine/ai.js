@@ -10,7 +10,8 @@ import { strikeWeaponsFor, launchMissile, salvasDe } from "./missiles.js";
 import { misilesDef, blancoNaval } from "./ship-missiles.js";
 import { canShell, shellUnit, artilleryRange, shellDistance, shellDistanceTo } from "./artillery.js";
 import { aiAirCombat, aiAirSupport, rearmStatus } from "./air-combat.js";
-import { aiNaval, aiNavalRecruit, navalBase, wantedPortLevel, buyShortfall } from "./ai-naval.js";
+import { seVe } from "./sensors.js";
+import { aiNaval, aiOjos, aiNavalRecruit, navalBase, wantedPortLevel, buyShortfall } from "./ai-naval.js";
 import { aiLanding, landingUnitIds, seaNeighbors, seaEnemies, forwardPortSite } from "./ai-landing.js";
 
 export function aiTickAll(state) {
@@ -32,6 +33,7 @@ export function aiTickAll(state) {
       aiLanding(state, iso, vis, personalityOf(state, iso), battles); // antes: marca su tropa
       aiMilitary(state, iso, battles, vis);
       aiNaval(state, iso, vis, personalityOf(state, iso), battles); // docs/IA.md §Marina
+      aiOjos(state, iso); // radar volador y helicóptero antisubmarino sobre la flota
       aiDiplomacy(state, iso, vis);
     } catch (e) {
       console.error("IA error:", iso, e);
@@ -527,7 +529,7 @@ function aiMissiles(state, iso, vis) {
         // los HP a la mitad para que priorice lo que sí tiene identificado.
         const fiable = vis.strong.has(p.id) ? 1 : 0.5;
         const hp = state.units
-          .filter((x) => x.pos === p.id && !x.embarked && !x.dead && x.owner !== iso && atWar(state, iso, x.owner)
+          .filter((x) => x.pos === p.id && !x.embarked && !x.dead && x.owner !== iso && atWar(state, iso, x.owner) && seVe(state, iso, x)
             && (!sw.weapon.contra || blancoNaval(sw.weapon, x)))
           .reduce((s, x) => s + x.hp, 0) * fiable;
         const bld = p.isSea ? 0 : Math.max(0, ...Object.values(state.provinces[p.id]?.buildings || {}));
@@ -682,7 +684,7 @@ function guessPower(state, iso, enemy, vis) {
   let visto = 0;
   for (const u of state.units) {
     if (u.dead || u.embarked || u.owner !== enemy) continue;
-    if (!vis.union.has(u.pos)) continue;
+    if (!seVe(state, iso, u)) continue;
     visto += hpFrac(u) * ((unitDef(u.type)?.cost.money || 5000) / 5000);
   }
   const publico = controlledCount(state, enemy) * C.AI_GUESS_PER_PROVINCE;

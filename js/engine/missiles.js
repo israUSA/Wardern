@@ -6,6 +6,7 @@ import * as C from "../data/constants.js";
 import { canAfford, pay } from "./economy.js";
 import { resolveAirImpact } from "./air-combat.js";
 import { tickArtillery } from "./artillery.js";
+import { seVe, avisarDisparo } from "./sensors.js";
 import { misilesDef, misilesDe, quedan, blancoNaval, escudoNaval, tickMisiles } from "./ship-missiles.js";
 
 // Nombre del arma SEGÚN LA DOCTRINA de quien la dispara (ver nombrePorDoctrina
@@ -56,17 +57,18 @@ export function launchMissile(state, unitId, weaponId, targetPid) {
   }
   const enemyUnits = state.units.filter(
     (x) => x.pos === targetPid && !x.embarked && !x.dead && x.owner !== u.owner && atWar(state, u.owner, x.owner)
-      && (!w.contra || blancoNaval(w, x))
+      && (!w.contra || blancoNaval(w, x)) && seVe(state, u.owner, x)
   );
   const hasBuilding =
     !to.isSea && Object.values(state.provinces[targetPid]?.buildings || {}).some((v) => v > 0);
-  if (!enemyUnits.length && !hasBuilding) {
-    return { ok: false, msg: w.contra === "submarino" ? "Ahí no hay submarinos enemigos"
+  const ciego = u.owner === state.player && !visibleProvinces(state).has(targetPid);
+  if (!enemyUnits.length && !hasBuilding && !ciego) {
+    return { ok: false, msg: w.contra === "submarino" ? "Ahí no oyes ningún submarino enemigo"
       : to.isSea ? "Ahí no hay barcos enemigos" : "Objetivo vacío: sin tropas ni edificios" };
   }
   // Reconocimiento: solo el jugador sufre niebla (la IA no comprueba visión, §6)
-  if (u.owner === state.player && !visibleProvinces(state).has(targetPid)) {
-    return { ok: false, msg: "Sin reconocimiento del objetivo (mándale un dron)" };
+  if (ciego) {
+    return { ok: false, msg: to.isSea ? "Tus radares no llegan ahí: acerca un barco o manda un radar volador" : "Sin reconocimiento del objetivo (mándale un dron)" };
   }
   const sw = strikeWeaponsFor(u.type).find((x) => x.weapon.id === weaponId);
   if (!sw) return { ok: false, msg: "Esa plataforma no porta esa arma" };
@@ -86,17 +88,21 @@ export function launchMissile(state, unitId, weaponId, targetPid) {
   u.mslCd = { ...(u.mslCd || {}), [weaponId]: w.cooldownH * 60 };
   if (!state.missiles) state.missiles = [];
   const minutes = (km / w.velocidadKmH) * 60;
+  const nombre = weaponName(w, u.type);
+  // Quién lo recibe: los barcos de la celda o, en tierra, el dueño y la tropa que haya
+  const aviso = avisarDisparo(state, u, targetPid, [...enemyUnits.map((x) => x.owner), ...(ctrl ? [ctrl] : [])], nombre, salva, minutes);
   state.missiles.push({
     id: `msl-${state.time.toFixed(3)}-${Math.random().toString(36).slice(2, 6)}`,
     weaponId, owner: u.owner, fromId: u.pos, toId: targetPid,
     // El nombre viaja CON el proyectil: al impactar, la plataforma que lo lanzó
     // puede estar hundida y ya no se le puede preguntar de qué doctrina era.
-    nombre: weaponName(w, u.type),
+    nombre,
+    // El jugador lo recibe y su radar no lo ha visto salir: el mapa no enseña el origen
+    oculto: (aviso && !aviso.visto) || undefined,
     // Una salva incompleta pega en proporción a lo que lleva
     danio: sw.danio * (salva / (w.salva || 1)), n: salva, minutesLeft: minutes, total: minutes,
   });
-  const nombre = weaponName(w, u.type);
-  log(state, `${S.countries[u.owner].name} lanza un ${nombre} desde ${from.isSea ? "alta mar" : from.name}`, "war");
+  if (!aviso) log(state, `${S.countries[u.owner].name} lanza un ${nombre} desde ${from.isSea ? "alta mar" : from.name}`, "war");
   return { ok: true, msg: `${nombre} en vuelo: ${Math.round(km)} km, impacto en ~${Math.max(1, Math.round(minutes))} min` };
 }
 

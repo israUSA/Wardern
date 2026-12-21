@@ -97,6 +97,10 @@ export const SPRITES = {
     "ori-1-drone": "assets/sprites/v-ori-1-drone.svg",
     "ori-2-drone": "assets/sprites/v-ori-2-drone.svg",
     "ori-3-drone": "assets/sprites/v-ori-3-drone.svg",
+    "occ-2-awacs": "assets/sprites/v-occ-2-awacs.svg",
+    "ori-2-awacs": "assets/sprites/v-ori-2-awacs.svg",
+    "occ-2-helicoptero-asw": "assets/sprites/v-occ-2-helicoptero-asw.svg",
+    "ori-2-helicoptero-asw": "assets/sprites/v-ori-2-helicoptero-asw.svg",
     "occ-1-corbeta": "assets/sprites/v-occ-1-corbeta.svg",
     "occ-1-fragata": "assets/sprites/v-occ-1-fragata.svg",
     "occ-1-destructor": "assets/sprites/v-occ-1-destructor.svg",
@@ -179,6 +183,9 @@ export const SPRITES = {
     tow: "assets/sprites/m-tow.svg",             // BGM-71 TOW
     ataka: "assets/sprites/m-ataka.svg",         // 9M120 Ataka
     shturm: "assets/sprites/m-shturm.svg",       // 9M114 Shturm
+    // --- torpedos de helicóptero ---
+    mk54: "assets/sprites/m-mk54.svg", // Mk 54
+    apr2: "assets/sprites/m-apr2.svg", // APR-2
     // --- crucero ---
     tomahawk: "assets/sprites/m-tomahawk.svg", // BGM-109 Tomahawk
     harpoon: "assets/sprites/m-harpoon.svg",   // Harpoon

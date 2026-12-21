@@ -8,7 +8,7 @@
 // Funciona como la carga de los aviones (setCarga / tickRearm): elegir es gratis y
 // al momento; llenar las celdas cuesta dinero y horas, misil a misil. Un guardado
 // anterior no trae ninguno de los tres campos y sale con la dotación completa.
-import { S, unitDef, controller, atWar, isNaval, aBordo } from "./state.js";
+import { S, unitDef, controller, atWar, isNaval, aBordo, soloMira } from "./state.js";
 import { MISSILES, SHIP_MISSILES, CELDAS_PRESETS, RECARGA_H, SAM_CANALES, SAM_PK_MISIL } from "../data/missiles-data.js";
 import { canAfford, pay } from "./economy.js";
 
@@ -114,7 +114,7 @@ export function sitioRecarga(state, u, suministros = buquesSuministro(state)) {
 
 function enCombate(state, u) {
   return state.units.some((x) => x.pos === u.pos && x.owner !== u.owner && !x.dead && !x.embarked && !x.edgeLeft
-    && unitDef(x.type)?.category !== "drone" && atWar(state, u.owner, x.owner));
+    && !soloMira(x.type) && atWar(state, u.owner, x.owner));
 }
 
 export function buquesSuministro(state) {

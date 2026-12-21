@@ -309,6 +309,13 @@ mantenimiento les dejaba sin los 2.000 de suministros de la obra.
 3. Una flota de corbetas sin misil no se acerca a ninguna costa: solo se ofrecería a
    la aviación enemiga.
 
+4. **Ojos de la flota** (`aiOjos`, v1.35): en guerra, con 3 barcos de combate, tier 2 y base aérea
+   de nivel 2, compra un radar volador y un helicóptero antisubmarino, uno de cada, y los tiene
+   patrullando sobre el grupo más grande que alcancen. En paz los recoge.
+
+Desde la v1.35 un bot tampoco ve un submarino que no oiga: ni la flota lo persigue ni cuenta
+su fuerza ni le dispara.
+
 `aiMilitary` ya no ve los barcos: un `findPath` de un barco a una provincia de
 tierra falla, pero después de recorrer las 25.000 celdas de mar.
 

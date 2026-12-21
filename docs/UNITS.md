@@ -55,6 +55,12 @@ variantes extra aparecen junto a la de la rejilla en el reclutamiento.
 | `occ-3-caza-f35` — F-35A Lightning II | convive con `occ-3-caza` (F-22 Raptor) | Multirol furtivo: más barato (0,82×), peor contra el aire, mejor contra el suelo, y bahía interna mixta aire-aire + aire-suelo que el Raptor no tiene (ver `docs/AIR-COMBAT.md`) |
 | `occ-3-drone-rq190` — RQ-190 | convive con `occ-3-drone` (MQ-9 Reaper) | UAV furtivo de penetración: cuesta el triple, **no lleva armas** y vuela más lento, pero con `rcs 0.96` es invisible para cualquier radar de caza. Se compra para VER |
 
+| `occ-2-awacs` E-2D Hawkeye · `ori-2-awacs` Ka-31 | categoría propia, `awacs` | Radar volador (v1.35). Desarmado, no combate ni sobrevuela neutrales gratis. Ve barcos y aviones muy lejos (`NAVAL.md`, "Ver y ser visto") |
+| `occ-2-helicoptero-asw` MH-60R · `ori-2-helicoptero-asw` Ka-27PL | conviven con el Apache y el Mi-28N | Oyen y torpedean submarinos (v1.35). Contra tropa pegan un 30 % |
+
+Las cuatro de la v1.35 llevan `aMano`: `availableVariants` no las devuelve, así que un bot que
+pide "helicóptero" para su ejército no recibe un Seahawk. Las compra `aiOjos`.
+
 Requisitos para añadir una: `id` único, `category` existente, `doctrine`, `tier`,
 y el bloque completo de stats (`cost`, `attack`, `defense`, `terrainDefBonus`,
 `terrainAtkPenalty`, `buildHours`, `hp: 100`, `speed`, `captures`). Si además es

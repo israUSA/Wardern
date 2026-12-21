@@ -10,8 +10,9 @@ import { NAVAL_CATEGORIES, SEALIFT_CATEGORY } from "../data/naval-data.js";
 import {
   S, unitDef, isNaval, controller, unitsIn, atWar, visibleProvinces, intel,
   availableVariants, doctrineVariants, scoutRangeKm, maxHp, TIERS, DOCTRINES, personalityOf, aBordo, combatDef,
-  unitGeoPos, distKm,
+  unitGeoPos, distKm, soloMira,
 } from "../engine/state.js";
+import { seVe, sensoresAhora, ruidoDe, esSubmarino } from "../engine/sensors.js";
 import { vetLevel, esRetaguardia } from "../engine/combat.js";
 import { strikeWeaponsFor, weaponName, salvasDe } from "../engine/missiles.js";
 import { MISSILES, RECARGA_H } from "../data/missiles-data.js";
@@ -658,10 +659,10 @@ export function updateProvincePanel(state, selId, moveUnitId) {
     // una y se ven sus tres tiers como tarjetas.
     const coastalP = (S.edges.get(selId) || []).some((e) => S.provinces.get(e.to)?.isSea);
     const color = S.countries[iso].color;
-    const corto = { "Tanque (MBT)": "Tanque" };
+    const corto = { "Tanque (MBT)": "Tanque", "Buque de suministros": "Suministros", "Radar volador": "Radar aéreo" };
     const cats = [
       ...UNIT_CATEGORIES.map((c) => ({ ...c, label: corto[c.name] || c.name, marca: c.air ? "✈" : "" })),
-      ...(coastalP ? NAVAL_CATEGORIES.map((c) => ({ ...c, label: c.name, marca: "⚓" })) : []),
+      ...(coastalP ? NAVAL_CATEGORIES.map((c) => ({ ...c, label: corto[c.name] || c.name, marca: "⚓" })) : []),
     ].map((c) => ({ ...c, vs: doctrineVariants(state, iso, c.id) })).filter((c) => c.vs.length);
     if (!cats.some((c) => c.id === ppCat)) ppCat = cats[0]?.id ?? null;
     html += `<div class="rc-cats">${cats.map((c) => {
@@ -704,6 +705,7 @@ export function updateProvincePanel(state, selId, moveUnitId) {
           <div class="rc-info">
             <div class="rc-name">${u.name}<span class="rc-tier t${tier}">T${tier}</span></div>
             <div class="rc-costs">${costChip("money", u.cost.money, r.money < u.cost.money)}${costChip("supplies", u.cost.supplies, r.supplies < u.cost.supplies)}${costChip("manpower", u.cost.manpower, r.manpower < u.cost.manpower)}<span class="rc-c">⏱ ${etaText(u.buildHours * 60 * C.BUILD_TIME_MULT)}</span></div>
+            ${u.nota ? `<div class="tr-sub">${u.nota}</div>` : ""}
             ${req ? `<div class="rc-lock">${req.replace(/^ · /, "")}</div>` : ""}
           </div>
           <button class="rc-btn" data-recruit="${u.id}" ${bloqueada || gradasLlenas || !afford ? "disabled" : ""}>Reclutar</button>
@@ -718,7 +720,7 @@ export function updateProvincePanel(state, selId, moveUnitId) {
   // ---- Pestaña TROPAS: guarnición y mar de al lado
   // Guarnición con niveles de inteligencia (estilo CoN): con inteligencia fuerte
   // se ven las unidades exactas; débil (solo adyacencia) muestra contactos "?".
-  const units = anyIntel ? unitsIn(state, selId).filter((u) => !u.embarked) : [];
+  const units = anyIntel ? unitsIn(state, selId).filter((u) => !u.embarked && seVe(state, state.player, u)) : [];
   const shownUnits = strongIntel ? units : units.filter((u) => u.owner === state.player);
   const desconocidos = units.length - shownUnits.length;
   let tropas = "";
@@ -919,7 +921,7 @@ function formarSection(state, u) {
 function battleSection(state, u) {
   const enLaCelda = state.units.filter(
     (x) => !x.dead && !x.embarked && !x.edgeLeft && x.pos === u.pos &&
-      unitDef(x.type)?.category !== "drone" // los drones no combaten (combat.js)
+      !soloMira(x.type) // drones y radar volador no combaten (combat.js)
   );
   const enemigos = enLaCelda.filter((x) => atWar(state, u.owner, x.owner));
   const propios = enLaCelda.filter((x) => !atWar(state, u.owner, x.owner));
@@ -1051,7 +1053,8 @@ export function updateUnitPanel(state, ui) {
 
   const u = state.units.find((x) => x.id === ui.selUnit && !x.dead);
   const T = u && unitDef(u.type);
-  if (!T) {
+  // Se ha perdido de vista al submarino: la ficha abierta no puede seguir diciendo dónde está
+  if (!T || (esSubmarino(u.type) && !seVe(state, state.player, u))) {
     panel.classList.add("hidden");
     return;
   }
@@ -1174,9 +1177,10 @@ export function updateUnitPanel(state, ui) {
   // Con qué sale a volar: misiones de fábrica y ajuste hueco a hueco
   if (mine && airLoadout(u.type)) html += cargaSection(state, u);
   // Sus interruptores de fuego automático, solo en las propias
-  if (mine && airLoadout(u.type)) html += roeSection(state, u);
+  if (mine && airLoadout(u.type) && T.category !== "awacs") html += roeSection(state, u);
   // Portaviones: cubierta de vuelo con su ala embarcada
   if (isCarrier(u.type)) html += carrierSection(state, u, mine);
+  if (mine) html += sensoresSection(state, u);
   if (mine) html += misilesSection(state, u);
   html += suministroSection(state, u, mine);
 
@@ -1188,12 +1192,13 @@ export function updateUnitPanel(state, ui) {
     // que la orden de atacar no haría nada: el aparato volaría hasta el enemigo y
     // se quedaría ahí mirando. Los armados sí disparan, pero desde el panel de
     // radar, no con este botón.
-    const esDron = T.category === "drone";
+    const esDron = soloMira(u.type);
     html += `<div class="up-actions">
       <button class="btn small primary" data-up-move="${u.id}" ${u.embarked ? 'disabled title="Está embarcada: desembárcala primero"' : ""}>Mover</button>
       <button class="btn small danger" data-up-attack="${u.id}" ${u.embarked || esDron ? "disabled" : ""}
         title="${esDron
-          ? (Object.keys(unitArmas(u) || {}).length
+          ? T.category === "awacs" ? "Va DESARMADO: es el radar de la flota. Ponlo a patrullar o embárcalo."
+            : (Object.keys(unitArmas(u) || {}).length
               ? "Los drones no entran en el combate de provincia. Este va ARMADO: dispara desde el panel de radar, eligiendo arma y contacto."
               : "Este dron va DESARMADO: es un sensor, no un cazador. Su trabajo es descubrir enemigos con su radio de reconocimiento.")
           : canShell(u.type)
@@ -1390,6 +1395,32 @@ export function updateUnitPanel(state, ui) {
 // Interruptores de cabina: contra qué abre fuego sola esta ficha. Dos palancas,
 // aire y tierra, como las de un panel de verdad — arriba automático, abajo a
 // mano. Es lo que decide qué hace patrolAutoFire con ella cada chequeo.
+// Ojos y oídos de un barco, del radar volador o del helicóptero antisubmarino.
+// Primero para qué sirve y a qué distancia; el nombre del aparato, detrás. Los dos
+// puntos de color son los de los círculos del mapa.
+function sensoresSection(state, u) {
+  const s = sensoresAhora(state, u);
+  if (!s) return "";
+  const km = (n) => `<b>${n.toLocaleString("es-ES")} km</b>`;
+  const linea = (color, texto, nombre) => `<div class="up-radarline">${
+    color ? `<span style="color:${color}">◯</span> ` : ""}${texto} <span class="cost">· ${nombre}</span></div>`;
+  const sub = esSubmarino(u.type);
+  let html = "";
+  if (s.superficie) {
+    html += linea("#78beff", `${sub ? "Oye" : "Ve"} barcos a ${km(s.superficie)} y dice cuáles son a ${km(s.identifica)}`,
+      s.ojo ? `gracias al ${s.ojo} de a bordo` : sub ? "sonar pasivo" : "radar de superficie");
+  }
+  if (s.aereo && !airLoadout(u.type)) html += linea("", `Ve aviones a ${km(s.aereo)} y se lo dice a tus cazas`, "radar aéreo");
+  if (s.sonar) html += linea("#c88cff", `Oye submarinos a ${km(s.sonar)}; quietos o modernos, a menos`, s.oido ? `gracias al ${s.oido} de a bordo` : "sonar");
+  else if (isNaval(u.type)) html += `<div class="garrison-note">No oye submarinos: llévalo con una fragata, un destructor o un helicóptero antisubmarino.</div>`;
+  if (sub) {
+    const quieto = !u.edgeLeft && !u.path?.length;
+    html += `<div class="up-radarline">🔇 Te oyen al <b>${Math.round(ruidoDe(u) * 100)} %</b> de la distancia normal <span class="cost">· ${
+      quieto ? "quieto: así es como se tiende una emboscada" : "navegando; parado harías la mitad de ruido"}</span></div>`;
+  }
+  return html ? `<div class="pp-section"><h4>Qué ve y qué oye</h4>${html}</div>` : "";
+}
+
 function roeSection(state, u) {
   const roe = roeOf(u);
   const armas = airWeapons(u); // { weapon, left, total }
@@ -1409,7 +1440,9 @@ function roeSection(state, u) {
       ${palanca("tierra", "TIERRA", roe.tierra && tieneAS, tieneAS,
         "AUTO: castiga sola blancos de tierra y barcos que tu país vea. MANUAL: eliges tú el blanco y el arma (un Maverick cuesta 2.500 $).")}
     </div>
-    <div class="garrison-note">Solo dispara sola cuando está EN VUELO: parada en su base, no gasta nada.</div>
+    <div class="garrison-note">${airLoadout(u.type)?.asw
+      ? "En TIERRA/AUTO suelta el torpedo en cuanto oye un submarino, en vuelo o embarcado: a bordo se turnan solos alrededor del portaviones."
+      : "Solo dispara sola cuando está EN VUELO: parada en su base, no gasta nada."}</div>
   </div>`;
 }
 
@@ -1486,6 +1519,10 @@ function airSection(state, u, mine) {
       <span class="cost">· un radar de caza puntero (1.000 km) te vería a ${Math.round(1000 * (1 - rcs))} km</span></div>`;
   }
 
+  if (!armas.length && unitDef(u.type)?.category === "awacs") {
+    html += `<div class="garrison-note">Sin armamento: lo que ve lo ven tus barcos y tus cazas.</div></div>`;
+    return html;
+  }
   if (!armas.length) {
     html += `<div class="garrison-note">Aparato de reconocimiento puro: sin armamento.</div></div>`;
     return html;
@@ -1661,7 +1698,7 @@ function carrierSection(state, u, mine) {
     const nota = st && !st.completo && !st.blocker ? ` · rearmando ${st.weapon.nombre}` : "";
     html += `<div class="up-wrow">
       <span class="up-wname">${T?.name || a.type} <span class="cost">×${squadronSize(a.type)}</span></span>
-      <span class="up-wtag">${Math.round(a.hp)} HP · ${municion} misiles${nota}</span>
+      <span class="up-wtag">${Math.round(a.hp)} HP · ${T?.category === "awacs" ? "radar" : `${municion} ${airLoadout(a.type)?.asw ? "torpedos" : "misiles"}`}${nota}</span>
       ${mine ? `<button class="btn small" data-up-launch="${a.id}" ${u.edgeLeft ? 'disabled title="El portaviones navega: no hay ciclo de vuelo"' : ""}>Lanzar</button>` : ""}
     </div>`;
   }
@@ -1993,6 +2030,8 @@ export function updateLog(state) {
     div.className = "log-entry " + (e.kind || "info");
     div.innerHTML = `<span class="t">${C.fmtGameDate(e.t).split("·")[0]}</span>${e.msg}`;
     el.appendChild(div);
+    // Te están disparando: además del registro, en grande (salvo lo ya pasado al cargar)
+    if (e.kind === "alerta" && state.time - e.t < 60) toast(e.msg);
   }
   // El DOM no crece sin fin: el motor guarda 200 entradas, el panel 300
   while (el.childElementCount > 300) el.removeChild(el.firstChild);

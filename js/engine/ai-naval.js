@@ -17,9 +17,10 @@
 import * as C from "../data/constants.js";
 import { NAVAL_UNITS } from "../data/naval-data.js";
 import { S, unitDef, isNaval, controller, atWar, hpFrac, distKm } from "./state.js";
-import { orderMove } from "./movement.js";
+import { orderMove, orderPatrol, airRangeInfo } from "./movement.js";
+import { seVe, esOjoNaval } from "./sensors.js";
 import { strikeWeaponsFor } from "./missiles.js";
-import { canAfford, startRecruitCategory, trade } from "./economy.js";
+import { canAfford, startRecruit, startRecruitCategory, trade } from "./economy.js";
 import { misilesDef, esSuministro, fraccionMisiles, sitioRecarga, buquesSuministro, puedePagarMisil } from "./ship-missiles.js";
 
 // Reparto base por clase. El transporte va a 0 a propósito (ver cabecera).
@@ -278,7 +279,7 @@ export function aiNaval(state, iso, vis, P, battles) {
   const porCelda = new Map();
   for (const x of state.units) {
     if (x.dead || x.embarked || !isNaval(x.type) || !atWar(state, iso, x.owner)) continue;
-    if (!vis.union.has(x.pos)) continue;
+    if (!vis.union.has(x.pos) || !seVe(state, iso, x)) continue;
     if (!porCelda.has(x.pos)) porCelda.set(x.pos, []);
     porCelda.get(x.pos).push(x);
   }
@@ -318,6 +319,46 @@ export function aiNaval(state, iso, vis, P, battles) {
   const celda = (S.edges.get(costa.id) || []).map((e) => e.to).find((t) => S.provinces.get(t)?.isSea);
   if (!celda) return;
   mandar(state, libres, celda, { kind: "naval", mode: "costa", pid: celda, enemy: enemigo });
+}
+
+// Los ojos de la flota (docs/NAVAL.md §Ver y ser visto): con flota y en guerra compra
+// un radar volador y un helicóptero antisubmarino, uno de cada, y los tiene dando
+// vueltas sobre el grupo más grande que le quede a tiro desde su base.
+export function aiOjos(state, iso) {
+  const c = state.countries[iso];
+  const ojos = state.units.filter((u) => u.owner === iso && !u.dead && esOjoNaval(u.type));
+  if (!c.wars.length) {
+    for (const u of ojos) u.standing = null; // en paz, el que esté fuera acaba su turno y vuelve
+    return;
+  }
+  const flota = navalUnitsOf(state, iso).filter((u) => !esSuministro(u.type));
+  if (flota.length >= C.AI_EYES_MIN_SHIPS && (c.researchedTier ?? 1) >= 2) {
+    const doc = c.doctrine === "oriental" ? "ori" : "occ";
+    const falta = [`${doc}-2-awacs`, `${doc}-2-helicoptero-asw`].find((t) => !ojos.some((u) => u.type === t) && !enConstruccion(state, iso, t));
+    const base = falta && S.land.find((p) => {
+      const ps = state.provinces[p.id];
+      return ps?.owner === iso && !ps.occupier && ps.buildings.aerobase >= 2 && (ps.recruits?.length || 0) < C.RECRUIT_SLOTS;
+    });
+    if (base && buyShortfall(state, iso, unitDef(falta).cost)) startRecruit(state, base.id, falta);
+  }
+  if (!flota.length || !ojos.length) return;
+  const porCelda = new Map();
+  for (const u of flota) porCelda.set(u.pos, (porCelda.get(u.pos) || 0) + 1);
+  const celdas = [...porCelda].sort((a, b) => b[1] - a[1]).map(([pid]) => pid);
+  for (const u of ojos) {
+    if (u.embarked || u.edgeLeft || u.path.length) continue;
+    if (u.standing && celdas.some((pid) => distKm(geo(pid), geo(u.standing.pid)) <= C.AI_EYES_MOVE_KM)) continue;
+    const pid = celdas.find((x) => airRangeInfo(state, u, x).ok);
+    if (pid) orderPatrol(state, u, pid);
+  }
+}
+
+function enConstruccion(state, iso, type) {
+  for (const pid in state.provinces) {
+    const ps = state.provinces[pid];
+    if (ps.owner === iso && (ps.recruits || []).some((r) => r.type === type)) return true;
+  }
+  return false;
 }
 
 // La flota va junta: se ordena a todas las libres, hasta el máximo sin

@@ -175,6 +175,54 @@ exige terrestres, el mar niega, bombardea (futuro) y transporta.
 tiene matriz propia: `combatDef` lo hace pelear como el transporte de su doctrina, así que
 no cuenta entre las 36 variantes ni toca el equilibrio de abajo.
 
+## Ver y ser visto (v1.35)
+
+Cifras en `js/data/sensors-data.js`; motor en `js/engine/sensors.js`. Todo alimenta la misma
+niebla que ya usaban el mapa, el jugador y los bots (`intelFor`, `RECONOCIMIENTO.md`), así que
+vale igual para los dos bandos. Antes un barco solo veía su celda y las de al lado.
+
+Van en km de **mapa**: entre dos celdas de mar hay 89 km de mediana, y el horizonte de radar
+real de un barco (unos 40 km) no saldría de la suya. Se conserva el orden entre barcos.
+
+| km por tier (1 / 2 / 3) | Ve barcos | Oye submarinos | Ve aviones (real ×4) |
+|---|---|---|---|
+| Portaviones | 220 / 280 / 330 | no | 480 / 720 / 960 |
+| Destructor | 220 / 280 / 340 | 120 / 160 / 200 | 440 / 720 / 1000 |
+| Fragata | 180 / 230 / 280 | 140 / 200 / 250 | 280 / 480 / 640 |
+| Corbeta | 140 / 170 / 200 | 95 / 115 / 135 | 160 / 240 / 320 |
+| Submarino | 220 / 280 / 340 (escucha) | 140 / 190 / 240 | no |
+| Suministros | 140 | no | no |
+| E-2D Hawkeye · Ka-31 | 900 · 650 | no | 1600 · 960 |
+| MH-60R · Ka-27PL | 200 · 160 | 330 · 290 | — |
+
+- **Barcos**: por debajo del 60 % del alcance se sabe cuál es; más lejos solo sale el "?".
+  Ningún barco ve tan lejos como llega un Harpoon (450 km): para tirar primero hacen falta
+  otros ojos por delante. El radar solo ve mar, nunca tierra.
+- **Submarinos**: ver la celda no los enseña, hay que oírlos (`seVe`). El alcance del sonar se
+  multiplica por su ruido: 1 / 0,85 / 0,7 por tier, y ×0,55 si está quieto. Parado es una
+  emboscada; perseguir delata. En la misma celda que un barco siempre se descubre. Un Burke
+  (T2) no oye a un submarino T2 parado ni en la celda de al lado: para eso están la fragata y
+  el helicóptero. Quien lo persigue y deja de oírlo abandona.
+- **Aviones**: lo que ve un barco o un radar volador lo ven todos los cazas de su país.
+- **Quién dispara**: al lanzar contra un barco o una provincia, si el que lo recibe tiene un
+  radar que cubra el sitio, se le dice quién es, a qué distancia y por dónde, y el que dispara
+  queda en su mapa 3 horas. Sin radar solo sabe que vienen, y el misil no se dibuja hasta que
+  está encima.
+- **A bordo cuentan**: el radar volador y el helicóptero embarcados trabajan como si estuvieran
+  en el aire alrededor del portaviones, sin lanzarlos. El helicóptero suelta su torpedo solo.
+
+Los torpedos (Mk 54 y APR-2) son lo único que alcanza a un submarino desde el aire: las bombas y
+los Maverick dejaron de hacerlo.
+
+En el mapa, solo con el barco seleccionado: círculo azul (barcos) y violeta (submarinos).
+
+### Medido
+
+Cinco guerras navales de bots a tier 3 con dinero de sobra, 14 días: antes 19, 20 y 31 barcos
+hundidos en tres partidas; ahora 29 y 24 en dos. Submarinos: 9, 10 y 15 antes, 11 y 13 ahora. El
+azar pesa más que el cambio, así que no se ve que el equilibrio se haya movido. Los bots acaban
+con 9 radares voladores y 9 helicópteros entre todos.
+
 ## Roster y nombres (36 variantes, ids `occ/ori-{tier}-{categoría}`)
 
 | Categoría | T1 | T2 | T3 |
