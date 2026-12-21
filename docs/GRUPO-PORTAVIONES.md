@@ -1,9 +1,9 @@
 # Grupo de portaviones y combate naval: diseño acordado
 
-> **Estado: diseño aprobado, sin programar.** En el juego no hay nada de esto todavía.
+> **Estado: fases 1 y 2 hechas** (v1.31 a v1.34). Faltan la 3 y la 4.
 > Maqueta que se puede tocar: `tools/maqueta-grupo.html` (con el servidor en marcha,
 > `http://localhost:8099/tools/maqueta-grupo.html`). Sus precios y tiempos son provisionales.
-> **Siguiente paso: la fase 1.** El usuario ya dio el visto bueno para empezarla.
+> **Siguiente paso: la fase 3.**
 
 ## Lo que pidió el usuario
 
@@ -102,8 +102,10 @@ a uno un 50 % mayor.
    `docs/AIR-COMBAT.md` §3b) y el ala embarcada contada en aeronaves con su panel de
    "mandar llamar" y el botón Máximo (v1.32, §10), y los nombres de grupo y flota
    (v1.33, `docs/FORMACIONES.md`). Las escoltas se añaden formando con el portaviones.
-2. Misiles de los barcos y buque de suministros (lo siguiente).
-3. Radar naval, sonar, Hawkeye y helicópteros, y aviso de quién dispara.
+2. **Misiles de los barcos y buque de suministros**. HECHA (v1.34, `docs/MISSILES.md` §8).
+   Los aviones siguen rearmándose a bordo sin buque de suministros. Siguen pendientes las
+   armas antibuque de los aviones (Harpoon, JSM, LRASM, Kh-31A, Kh-35).
+3. Radar naval, sonar, Hawkeye y helicópteros, y aviso de quién dispara (lo siguiente).
 4. Reglas de batalla: salvas, anillos, radar apagado, cubierta dañada.
 
 En cada fase: los bots lo usan, las partidas guardadas siguen cargando, y pasan

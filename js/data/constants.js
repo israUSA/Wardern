@@ -334,6 +334,12 @@ export const AI_SAVE_CHECKS = 12;
 // de apilamiento, docs/NAVAL.md).
 export const AI_NAVAL_RANGE_KM = 3000;
 export const AI_NAVAL_GROUP = 8;
+// Misiles de los barcos (docs/MISSILES.md §8): por debajo de esta fracción en
+// cualquiera de sus armas el barco se va a recargar; con tantos barcos de misiles pide un
+// buque de suministros; y hasta esta distancia lo manda a buscar a los vacíos.
+export const AI_RELOAD_BELOW = 0.25;
+export const AI_SUPPLY_MIN_SHIPS = 2;
+export const AI_SUPPLY_RANGE_KM = 1500;
 // A partir de estas ganas de mar (P.navy) el puerto pasa delante de todas las
 // demás obras de la base naval.
 export const AI_NAVY_PRIORITY = 0.2;

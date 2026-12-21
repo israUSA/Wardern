@@ -8,6 +8,7 @@
 import { S, unitDef, controller, atWar, distKm, log, visibleProvinces, hpFrac, maxHp, intelFor, combatDef, unitGeoPos } from "./state.js";
 import { vetLevel } from "./combat.js";
 import { canAfford, pay } from "./economy.js";
+import { misilesDef, misilesDe, quedan } from "./ship-missiles.js";
 import { carrierBerths, orderPatrol, orderBoard, airRangeInfo } from "./movement.js";
 import * as C from "../data/constants.js";
 import {
@@ -476,7 +477,7 @@ function samReaction(state, shooter) {
       dmg = SAM_DAMAGE;
     } else {
       const aa = navalAA(e.type);
-      if (!aa) continue;
+      if (!aa || !quedan(e, "sam")) continue; // sin misiles en las celdas no hay escudo
       R = aa.km * AIR_RANGE_SCALE;
       pk = navalAAPk(e, shooter);
       dmg = NAVAL_AA_DAMAGE;
@@ -485,6 +486,7 @@ function samReaction(state, shooter) {
     if (!mejor || pk > mejor.pk) mejor = { unidad: e, pk, dmg, naval: cat !== "antiaereo" };
   }
   if (!mejor) return null;
+  if (mejor.naval && misilesDef(mejor.unidad.type)) misilesDe(mejor.unidad).sam--;
 
   const quien = mejor.naval
     ? `${unitDef(mejor.unidad.type)?.name} de ${S.countries[mejor.unidad.owner].name}`

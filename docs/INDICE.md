@@ -140,6 +140,7 @@ Si añades o renombras un documento, actualiza este índice.
 | Combate terrestre y veteranía | `js/engine/combat.js` | `UNITS.md` |
 | Radar y disparo aéreo | `js/engine/air-combat.js` | `AIR-COMBAT.md` |
 | Misiles | `js/engine/missiles.js` | `MISSILES.md` |
+| Celdas, recarga y suministros de los barcos | `js/engine/ship-missiles.js` | `MISSILES.md` §8 |
 | Formaciones | `js/engine/formations.js` | `FORMACIONES.md` |
 | Economía y colas | `js/engine/economy.js` | `GDD.md` §4 |
 | Tiro a distancia (artillería) | `js/engine/artillery.js` | `FORMACIONES.md` §4 |

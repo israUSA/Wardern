@@ -6,6 +6,7 @@ import * as C from "../data/constants.js";
 import { canAfford, pay } from "./economy.js";
 import { resolveAirImpact } from "./air-combat.js";
 import { tickArtillery } from "./artillery.js";
+import { misilesDef, misilesDe, quedan, blancoNaval, escudoNaval, tickMisiles } from "./ship-missiles.js";
 
 // Nombre del arma SEGÚN LA DOCTRINA de quien la dispara (ver nombrePorDoctrina
 // en missiles-data.js). Sin doctrina reconocible cae al nombre genérico.
@@ -33,6 +34,12 @@ export function strikeWeaponsFor(type) {
   return out;
 }
 
+// Salvas que le quedan de ese arma (la última puede ir incompleta). Infinity en la
+// artillería y los bombarderos, que no almacenan.
+export function salvasDe(u, w) {
+  return Math.ceil(quedan(u, w.id) / (w.salva || 1));
+}
+
 export function launchMissile(state, unitId, weaponId, targetPid) {
   const u = state.units.find((x) => x.id === unitId && !x.dead);
   const w = MISSILES[weaponId];
@@ -49,11 +56,13 @@ export function launchMissile(state, unitId, weaponId, targetPid) {
   }
   const enemyUnits = state.units.filter(
     (x) => x.pos === targetPid && !x.embarked && !x.dead && x.owner !== u.owner && atWar(state, u.owner, x.owner)
+      && (!w.contra || blancoNaval(w, x))
   );
   const hasBuilding =
     !to.isSea && Object.values(state.provinces[targetPid]?.buildings || {}).some((v) => v > 0);
   if (!enemyUnits.length && !hasBuilding) {
-    return { ok: false, msg: "Objetivo vacío: sin tropas ni edificios" };
+    return { ok: false, msg: w.contra === "submarino" ? "Ahí no hay submarinos enemigos"
+      : to.isSea ? "Ahí no hay barcos enemigos" : "Objetivo vacío: sin tropas ni edificios" };
   }
   // Reconocimiento: solo el jugador sufre niebla (la IA no comprueba visión, §6)
   if (u.owner === state.player && !visibleProvinces(state).has(targetPid)) {
@@ -64,12 +73,16 @@ export function launchMissile(state, unitId, weaponId, targetPid) {
   if ((u.mslCd?.[weaponId] || 0) > 0) {
     return { ok: false, msg: `${w.nombre} recargando (${Math.ceil(u.mslCd[weaponId] / 60)} h)` };
   }
-  if (!canAfford(state, u.owner, w.coste)) return { ok: false, msg: "Recursos insuficientes para el misil" };
+  const salva = Math.min(w.salva || 1, quedan(u, weaponId));
+  if (!salva) return { ok: false, msg: `Sin ${weaponName(w, u.type)}: recarga en puerto o junto a un buque de suministros` };
+  const almacena = !!misilesDef(u.type); // los barcos pagan al reponer, no al disparar
+  if (!almacena && !canAfford(state, u.owner, w.coste)) return { ok: false, msg: "Recursos insuficientes para el misil" };
   const km = distKm([from.cx, from.cy], [to.cx, to.cy]);
   if (km > sw.rangoKm) {
     return { ok: false, msg: `Fuera de rango: ${Math.round(km)} km > ${sw.rangoKm} km` };
   }
-  pay(state, u.owner, w.coste);
+  if (almacena) misilesDe(u)[weaponId] -= salva;
+  else pay(state, u.owner, w.coste);
   u.mslCd = { ...(u.mslCd || {}), [weaponId]: w.cooldownH * 60 };
   if (!state.missiles) state.missiles = [];
   const minutes = (km / w.velocidadKmH) * 60;
@@ -79,7 +92,8 @@ export function launchMissile(state, unitId, weaponId, targetPid) {
     // El nombre viaja CON el proyectil: al impactar, la plataforma que lo lanzó
     // puede estar hundida y ya no se le puede preguntar de qué doctrina era.
     nombre: weaponName(w, u.type),
-    danio: sw.danio, minutesLeft: minutes, total: minutes,
+    // Una salva incompleta pega en proporción a lo que lleva
+    danio: sw.danio * (salva / (w.salva || 1)), n: salva, minutesLeft: minutes, total: minutes,
   });
   const nombre = weaponName(w, u.type);
   log(state, `${S.countries[u.owner].name} lanza un ${nombre} desde ${from.isSea ? "alta mar" : from.name}`, "war");
@@ -88,6 +102,7 @@ export function launchMissile(state, unitId, weaponId, targetPid) {
 
 export function tickMissiles(state, dt) {
   tickArtillery(state, dt);
+  tickMisiles(state, dt);
   for (const u of state.units) {
     if (!u.mslCd) continue;
     for (const k of Object.keys(u.mslCd)) {
@@ -136,11 +151,20 @@ function impact(state, m) {
 
   const enemies = state.units.filter(
     (x) => x.pos === m.toId && !x.embarked && !x.dead && atWar(state, m.owner, x.owner)
+      && (!w.contra || blancoNaval(w, x))
   );
+  // Antibuque: antes de llegar, el escudo de los barcos que están ahí
+  let danio = m.danio;
+  if (w.contra === "superficie" && m.n && enemies.length) {
+    const caidos = escudoNaval(state, m.toId, m.owner, w, m.n);
+    danio *= 1 - caidos / m.n;
+    if (caidos) log(state, `Los antiaéreos navales derriban ${caidos} de ${m.n} ${m.nombre || w.nombre}`, "war");
+    if (danio <= 0) return;
+  }
   let hits = 0;
   for (const e of enemies) {
-    e.hp -= m.danio;
-    e.morale = Math.max(0, e.morale - m.danio * C.MORALE_HIT);
+    e.hp -= danio;
+    e.morale = Math.max(0, e.morale - danio * C.MORALE_HIT);
     hits++;
     if (e.hp <= 0) {
       e.dead = true;

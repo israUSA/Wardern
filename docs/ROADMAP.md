@@ -972,4 +972,20 @@ Cierra la fase 1 de `docs/GRUPO-PORTAVIONES.md`.
 - [x] Los guardados viejos reciben sus números al cargar
 - [x] `tools/test-naval.mjs` §10: 102 PASS (15 nuevas); `test-variants.mjs` 178 PASS
 - Los bots no forman unidades, así que por ahora esto es solo del jugador
-- [ ] **Siguiente:** fase 2, misiles de los barcos y buque de suministros
+- [x] ~~**Siguiente:** fase 2, misiles de los barcos y buque de suministros~~ → v1.34
+
+### v1.34 — Los barcos llevan los misiles contados (2026-12-21)
+
+Fase 2 de `docs/GRUPO-PORTAVIONES.md`. Detalle en `docs/MISSILES.md` §8.
+
+- [x] **Celdas a repartir** en siete barcos, con cuatro mezclas hechas o barra a barra. El
+      panel enseña horas y dinero antes de confirmar, y copia el reparto a los iguales del grupo
+- [x] Armas nuevas: ASROC y Kalibr antisubmarino, Kalibr antibuque y NSM. Burke y Udaloy
+      ganan antibuque. Un botón por arma con las salvas que quedan
+- [x] **Los antiaéreos se gastan** respondiendo a aviones y derribando salvas antibuque
+- [x] **Recarga**: 6 h en puerto, 18 h parado con el buque de suministros, 36 h navegando
+- [x] **Buque de suministros**: USNS Supply y Berezina, dibujados con fotos
+- [x] Bots: disparan lo que llevan, vuelven a recargar y compran su buque de suministros
+- [x] **Fallo antiguo arreglado**: los bots no habían disparado nunca un golpe contra tierra
+- [x] `tools/test-naval.mjs` §11: 139 PASS (37 nuevas); `test-variants.mjs` 178 PASS
+- [ ] **Siguiente:** fase 3, radar naval, sonar, Hawkeye, helicópteros y quién te dispara

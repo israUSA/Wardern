@@ -122,7 +122,8 @@ Los 96 `v-*.svg` están completos y ya **no** siguen la convención de arriba. R
   Msta-S 19,2, ERCA 19, Koalitsiya 18,2 y S-400 17,4 px/m) y los más pequeños, algo mayores
   (D-30 23, BRDM-2 y Tigr 22). Se dibujan con la habilidad `redibujar-unidades`. Dos excepciones deliberadas: la **infantería** va a escala aumentada (a escala real un
   soldado ocuparía 37 px y no se leería) y los **buques** llevan la **manga exagerada un 40 %**
-  para que la cubierta sea legible.
+  para que la cubierta sea legible. Los buques de suministros van a 1,17 (USNS Supply) y
+  1,27 px/m (Berezina).
 
 - **Paleta por doctrina** (sustituye al tinte por país en estos 96):
 

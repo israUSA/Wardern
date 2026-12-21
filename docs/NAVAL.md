@@ -168,6 +168,13 @@ Suministros = 10% del dinero, combustible = 25% (los barcos beben). Mano de obra
 proporcional a la tripulación (portaviones 3k). Ningún barco captura: la conquista
 exige terrestres, el mar niega, bombardea (futuro) y transporta.
 
+## Buque de suministros (v1.34)
+
+`occ-2-suministro` (USNS Supply, 200 HP, 52 km/h) y `ori-2-suministro` (Berezina, 196 HP,
+49 km/h). Solo tier 2, puerto 2, 80.000 $. Repone misiles en el mar (`MISSILES.md` §8). No
+tiene matriz propia: `combatDef` lo hace pelear como el transporte de su doctrina, así que
+no cuenta entre las 36 variantes ni toca el equilibrio de abajo.
+
 ## Roster y nombres (36 variantes, ids `occ/ori-{tier}-{categoría}`)
 
 | Categoría | T1 | T2 | T3 |

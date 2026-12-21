@@ -27,6 +27,7 @@ export const NAVAL_CATEGORIES = [
   { id: "destructor", name: "Destructor" },
   { id: "submarino", name: "Submarino" },
   { id: "portaviones", name: "Portaviones" },
+  { id: "suministro", name: "Buque de suministros" },
 ];
 // El transporte ya no se recluta: la tropa se embarca sola en su puerto (docs/
 // NAVAL.md §Mecánicas, punto 5). Sus fichas siguen abajo, marcadas `legacy`, porque son
@@ -323,3 +324,20 @@ export const NAVAL_UNITS = {
     defense: { infanteria: 8, motorizada: 8, mbt: 8, cazatanques: 8, artilleria: 8, antiaereo: 6, caza: 11, bombardero: 13, helicoptero: 11, drone: 13, corbeta: 10, fragata: 9, destructor: 8, submarino: 9, portaviones: 10, transporte: 10 },
   },
 };
+
+// Buque de suministros (v1.34): repone misiles a los barcos en el mar (docs/
+// MISSILES.md §8). Solo tier 2, que es cuando aparecen los barcos con celdas. Pelea
+// como el transporte de su doctrina —mucho casco y ninguna garra, ver combatDef—,
+// así que sus tablas son las mismas y las demás unidades no necesitan clave nueva.
+// Va a la velocidad del portaviones para no frenar al grupo al que alimenta.
+for (const [doc, name, hp, speed] of [["occ", "USNS Supply", 200, 52], ["ori", "Berezina", 196, 49]]) {
+  const perfil = NAVAL_UNITS[`${doc}-2-transporte`];
+  const id = `${doc}-2-suministro`;
+  NAVAL_UNITS[id] = {
+    id, doctrine: perfil.doctrine, tier: 2, category: "suministro",
+    name, icon: "transporte",
+    cost: { money: 80000, supplies: 8000, manpower: 600, fuel: 20000 },
+    buildHours: 60, hp, speed, minPortLevel: 2,
+    attack: perfil.attack, defense: perfil.defense,
+  };
+}

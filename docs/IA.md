@@ -304,6 +304,8 @@ mantenimiento les dejaba sin los 2.000 de suministros de la obra.
    acerca a la celda de mar pegada a la costa enemiga más cercana, salvo que ya la
    tenga a tiro (80 % del alcance) o esté fuera de los 3.000 km. Los Tomahawk los
    dispara `aiMissiles`, no esto.
+   El que agota un arma se va antes a recargar, a puerto o junto a su buque de
+   suministros (`aiRecarga`, `MISSILES.md` §8).
 3. Una flota de corbetas sin misil no se acerca a ninguna costa: solo se ofrecería a
    la aviación enemiga.
 

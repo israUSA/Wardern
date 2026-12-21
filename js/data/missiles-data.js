@@ -1,14 +1,16 @@
-// Arsenal de misiles (docs/MISSILES.md). 5 armas: 1 pasiva de batalla y 4 golpes
+// Arsenal de misiles (docs/MISSILES.md): 1 pasiva de batalla y los golpes
 // manuales que cubren los 4 dominios estilo CoN: naval, antibuque, artillería
 // cohete y crucero aéreo.
 //
-// OJO, a diferencia de js/data/air-combat-data.js: estas 5 NO están separadas
+// OJO, a diferencia de js/data/air-combat-data.js: estas NO están separadas
 // por doctrina. Cada una es un ROL que las dos cumplen con su propio material,
 // así que sus `plataformaIds` incluyen barcos y aviones de ambos bandos. Por eso
 // el nombre lleva los dos ejemplos reales entre paréntesis: un Tu-160M no
 // dispara un JASSM estadounidense, dispara su Kh-101 — es la misma entrada de
 // datos porque hacen exactamente lo mismo.
-// Sin munición almacenada: cada disparo paga su coste; cooldown por plataforma.
+// Artillería y bombarderos no almacenan munición: cada disparo paga su `coste`. Los
+// BARCOS sí (v1.34): disparan una `salva` de lo que llevan cargado y pagan
+// `costeUd` por misil al reponerlo. Cooldown por plataforma en los dos casos.
 // `nombrePorDoctrina`: el motor modela UN arma por plataforma, pero cada
 // doctrina tiene la suya de verdad. El B-21 suelta un AGM-158 JASSM y el Tu-160M
 // un Kh-101: mismos números en la simulación, dos nombres distintos en pantalla.
@@ -27,16 +29,62 @@ export const MISSILES = {
   tomahawk: {
     id: "tomahawk", nombre: "Crucero naval (Tomahawk / Kalibr)", modo: "golpe", tierRequerido: 2,
     nombrePorDoctrina: { occidental: "BGM-109 Tomahawk", oriental: "3M-14 Kalibr" },
-    plataformaIds: ["occ-2-destructor", "ori-2-destructor", "occ-3-destructor", "ori-3-destructor"],
+    plataformaIds: [], // las rellena SHIP_MISSILES, más abajo
     rangoKm: 1200, danio: 15, cooldownH: 18, velocidadKmH: 880,
-    coste: { money: 12000, fuel: 1500 }, objetivos: "provincia-terrestre", probEdificio: 0.3,
+    salva: 4, costeUd: { money: 3000, fuel: 375 }, etiqueta: "🚀 Tierra",
+    objetivos: "provincia-terrestre", probEdificio: 0.3,
+    para: "Atacar tierra desde muy lejos",
+    ayuda: "Misil de crucero: un avioncito sin piloto que vuela bajo cientos de kilómetros y se estrella contra su blanco.",
   },
   harpoon: {
     id: "harpoon", nombre: "Antibuque (Harpoon / Kh-35)", modo: "golpe", tierRequerido: 3,
     nombrePorDoctrina: { occidental: "RGM-84 Harpoon", oriental: "Kh-35 Uran" },
-    plataformaIds: ["occ-3-fragata", "ori-3-fragata"],
+    plataformaIds: [],
     rangoKm: 450, danio: 25, cooldownH: 12, velocidadKmH: 900,
-    coste: { money: 8000, fuel: 1000 }, objetivos: "celda-mar", probEdificio: 0,
+    salva: 4, costeUd: { money: 2000, fuel: 250 }, etiqueta: "🚀 Barcos",
+    objetivos: "celda-mar", contra: "superficie", probEdificio: 0,
+    para: "Hundir barcos",
+    ayuda: "Vuela pegado al agua para que lo vean tarde y golpea el costado del barco.",
+  },
+  nsm: {
+    id: "nsm", nombre: "NSM", modo: "golpe", tierRequerido: 3, plataformaIds: [],
+    rangoKm: 350, danio: 25, cooldownH: 12, velocidadKmH: 900, evasion: 0.25,
+    salva: 4, costeUd: { money: 2200, fuel: 200 }, etiqueta: "🚀 Barcos",
+    objetivos: "celda-mar", contra: "superficie", probEdificio: 0,
+    para: "Hundir barcos",
+    ayuda: "Más corto que el Harpoon, pero cuesta verlo en el radar: el escudo enemigo falla más.",
+  },
+  kalibrAb: {
+    id: "kalibrAb", nombre: "3M-54 Kalibr antibuque", modo: "golpe", tierRequerido: 3, plataformaIds: [],
+    rangoKm: 450, danio: 25, cooldownH: 12, velocidadKmH: 900, evasion: 0.25,
+    salva: 4, costeUd: { money: 2500, fuel: 250 }, etiqueta: "🚀 Barcos",
+    objetivos: "celda-mar", contra: "superficie", probEdificio: 0,
+    para: "Hundir barcos",
+    ayuda: "Vuela bajo y acelera al final, cuando al barco ya casi no le queda tiempo para defenderse.",
+  },
+  asroc: {
+    id: "asroc", nombre: "RUM-139 ASROC", modo: "golpe", tierRequerido: 3, plataformaIds: [],
+    rangoKm: 150, danio: 40, cooldownH: 6, velocidadKmH: 1100,
+    salva: 2, costeUd: { money: 1200, fuel: 100 }, etiqueta: "🚀 Submarinos",
+    objetivos: "celda-mar", contra: "submarino", probEdificio: 0,
+    para: "Cazar submarinos",
+    ayuda: "Un cohete que lleva un torpedo: lo suelta cerca del submarino y el torpedo lo persigue bajo el agua.",
+  },
+  kalibrAs: {
+    id: "kalibrAs", nombre: "91R Kalibr antisubmarino", modo: "golpe", tierRequerido: 3, plataformaIds: [],
+    rangoKm: 300, danio: 40, cooldownH: 8, velocidadKmH: 1100,
+    salva: 2, costeUd: { money: 1800, fuel: 150 }, etiqueta: "🚀 Submarinos",
+    objetivos: "celda-mar", contra: "submarino", probEdificio: 0,
+    para: "Cazar submarinos",
+    ayuda: "Un cohete que lleva un torpedo. Llega el doble de lejos que el ASROC, pero ocupa sitio de Kalibr.",
+  },
+  // No se dispara a mano: lo gasta solo el buque cuando le atacan (escudoNaval y
+  // samReaction). El nombre lo pone cada barco (SHIP_MISSILES[].sam).
+  sam: {
+    id: "sam", nombre: "Antiaéreo naval", modo: "defensa", tierRequerido: 2, plataformaIds: [],
+    costeUd: { money: 600 },
+    para: "Derribar aviones y misiles",
+    ayuda: "El escudo del grupo: sale hacia arriba y destruye lo que venga volando hacia tus barcos.",
   },
   mlrs: {
     id: "mlrs", nombre: "Salva de cohetes (HIMARS / Smerch)", etiqueta: "💥 Artillería", modo: "golpe", tierRequerido: 2,
@@ -53,6 +101,55 @@ export const MISSILES = {
     coste: { money: 9000, fuel: 1200 }, objetivos: "provincia-terrestre", probEdificio: 0.3,
   },
 };
+
+// ---- Misiles de los barcos (docs/MISSILES.md §8) ----
+//
+// `celdas`: cuántas tiene para REPARTIR entre `opciones`. `fijos`: lo que va en
+// su propio lanzador, que no se elige ni quita sitio. El Harpoon no sale de las
+// celdas de un Burke, y la defensa rusa va aparte de sus Kalibr: Occidente reparte
+// entre protegerse y atacar; Oriente lleva la defensa fija y elige cómo atacar.
+//
+// Los barcos que no están aquí (corbetas, tier 1, portaviones…) no cuentan
+// misiles: su antiaéreo funciona como siempre.
+//
+// Sin confirmar en fuentes: los NSM de la Constellation, las celdas del Zumwalt y
+// las del 22350M, que nunca se ha terminado (48 es la cifra que se ha publicado).
+export const SHIP_MISSILES = {
+  "occ-2-destructor": { celdas: 90, opciones: ["sam", "tomahawk", "asroc"], fijos: { harpoon: 8 }, sam: "SM-2" },
+  "occ-3-destructor": { celdas: 80, opciones: ["sam", "tomahawk", "asroc"], fijos: {}, sam: "SM-2" },
+  "occ-3-fragata": { celdas: 32, opciones: ["sam", "tomahawk", "asroc"], fijos: { nsm: 16 }, sam: "SM-2" },
+  "ori-2-destructor": { celdas: 16, opciones: ["tomahawk", "kalibrAb", "kalibrAs"], fijos: { sam: 64, harpoon: 8 }, sam: "Kinzhal" },
+  "ori-3-destructor": { celdas: 64, opciones: ["tomahawk", "kalibrAb", "kalibrAs"], fijos: { sam: 128 }, sam: "S-300F" },
+  "ori-2-fragata": { celdas: 16, opciones: ["tomahawk", "kalibrAb", "kalibrAs"], fijos: { sam: 32 }, sam: "Redut" },
+  "ori-3-fragata": { celdas: 48, opciones: ["tomahawk", "kalibrAb", "kalibrAs"], fijos: { sam: 64 }, sam: "Redut" },
+};
+for (const [type, D] of Object.entries(SHIP_MISSILES)) {
+  for (const id of [...D.opciones, ...Object.keys(D.fijos)]) MISSILES[id].plataformaIds.push(type);
+}
+
+// Repartos hechos, en proporción a las celdas. El primero es el de astillero.
+export const CELDAS_PRESETS = {
+  occidental: [
+    { key: "todo", nombre: "Un poco de todo", ayuda: "Escudo suficiente y algo para cada cosa", mezcla: { sam: 0.6, tomahawk: 0.25, asroc: 0.15 } },
+    { key: "escudo", nombre: "Escudo del grupo", ayuda: "Casi todo antiaéreo: protege al portaviones", mezcla: { sam: 0.9, tomahawk: 0, asroc: 0.1 } },
+    { key: "tierra", nombre: "Golpear tierra", ayuda: "Lleno de Tomahawk. Que otro barco lo cubra", mezcla: { sam: 0.2, tomahawk: 0.75, asroc: 0.05 } },
+    { key: "sub", nombre: "Cazasubmarinos", ayuda: "Mitad torpedos cohete, mitad escudo", mezcla: { sam: 0.45, tomahawk: 0.05, asroc: 0.5 } },
+  ],
+  oriental: [
+    { key: "todo", nombre: "Un poco de todo", ayuda: "Tierra, barcos y submarinos", mezcla: { tomahawk: 0.4, kalibrAb: 0.35, kalibrAs: 0.25 } },
+    { key: "barcos", nombre: "Hundir barcos", ayuda: "Casi todo Kalibr antibuque", mezcla: { tomahawk: 0.1, kalibrAb: 0.9, kalibrAs: 0 } },
+    { key: "tierra", nombre: "Golpear tierra", ayuda: "Casi todo Kalibr de crucero", mezcla: { tomahawk: 0.85, kalibrAb: 0.15, kalibrAs: 0 } },
+    { key: "sub", nombre: "Cazasubmarinos", ayuda: "Casi todo Kalibr antisubmarino", mezcla: { tomahawk: 0.1, kalibrAb: 0.2, kalibrAs: 0.7 } },
+  ],
+};
+
+// Horas para llenar un barco ENTERO según dónde esté.
+export const RECARGA_H = { puerto: 6, parado: 18, navegando: 36 };
+
+// Escudo antiaéreo contra misiles: a cuántos de una misma salva dispara cada barco
+// y con qué probabilidad derriba cada uno.
+export const SAM_CANALES = 2;
+export const SAM_PK_MISIL = 0.6;
 
 // Radio de visión de los drones de reconocimiento por tier (km).
 //

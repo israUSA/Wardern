@@ -9,8 +9,8 @@
 | Arma | Plataformas | Rango | Daño | Cooldown | Coste/disparo |
 |---|---|---|---|---|---|
 | Hellfire (batalla, pasivo) | helicóptero t2/t3 | — | +6/+10 atk vs blindados | — | 0 |
-| **Tomahawk** | destructor t2/t3 | 1.200 km | 15 HP/unidad | 18 h | 12k$ + 1.5k fuel |
-| **Harpoon** | fragata t3 | 450 km | 25 HP/barco | 12 h | 8k$ + 1k fuel |
+| **Tomahawk / Kalibr** | barcos con celdas (§8) | 1.200 km | 15 HP/unidad | 18 h | 4 misiles; reponerlos, 12k$ + 1.5k fuel |
+| **Harpoon / Kh-35** | Burke y Udaloy (§8) | 450 km | 25 HP/barco | 12 h | 4 misiles; reponerlos, 8k$ + 1k fuel |
 | **Salva MLRS** (NUEVO) | artillería t2/t3 | 350 km | 8 HP/unidad | 8 h | 4k$ + 600 fuel |
 | **Misil de crucero (bombardero)** (NUEVO) | bombardero t3 | 1.000 km | 12 HP/unidad | 14 h | 9k$ + 1.2k fuel |
 
@@ -192,6 +192,88 @@ algún `plataformaIds` de modo "golpe", con modo de selección análogo a `moveU
    mar visible por dron: vuelo 20 min, 25 HP al transporte (queda en 75), coste
    8k $ + 1k fuel, cooldown 12 h; hundido en 4 disparos ≈ 48 h de juego (36k $ + 4k
    fuel para hundir 60k $) si nadie lo interrumpe.
+
+## 8. Misiles de los barcos (v1.34)
+
+Un barco ya no dispara de un almacén sin fondo: lleva los misiles que lleva, y cuando
+se acaban tiene que reponerlos. Motor en `js/engine/ship-missiles.js`, datos en
+`SHIP_MISSILES`, `CELDAS_PRESETS` y `RECARGA_H` (`js/data/missiles-data.js`).
+**Lo que digan de costes y plataformas las secciones 1-7 vale solo para la artillería y
+los bombarderos.**
+
+| Barco | Celdas a repartir | En su propio lanzador |
+|---|---|---|
+| Arleigh Burke | 90: SM-2, Tomahawk, ASROC | 8 Harpoon |
+| Zumwalt | 80: SM-2, Tomahawk, ASROC | — |
+| Constellation | 32: SM-2, Tomahawk, ASROC | 16 NSM |
+| Udaloy | 16 Kalibr: tierra, antibuque, antisubmarino | 64 Kinzhal, 8 Kh-35 |
+| Lider | 64 Kalibr | 128 S-300F |
+| Almirante Gorshkov | 16 Kalibr | 32 Redut |
+| Proyecto 22350M | 48 Kalibr | 64 Redut |
+
+Occidente reparte entre protegerse y atacar; Oriente lleva la defensa fija y elige cómo
+atacar. El resto de barcos no cuenta misiles y su antiaéreo funciona como antes.
+**Sin confirmar en fuentes:** los NSM de la Constellation, las celdas del Zumwalt, los
+Kh-35 del Udaloy modernizado y las 48 del 22350M, que nunca se ha terminado.
+
+| Misil | Alcance | Salva | Daño | Espera | Reponer uno | Contra |
+|---|---|---|---|---|---|---|
+| Tomahawk / 3M-14 | 1.200 km (t3 1.500) | 4 | 15 (t3 19) | 18 h | 3.000 $ | tierra |
+| Harpoon / Kh-35 | 450 km | 4 | 25 | 12 h | 2.000 $ | barcos |
+| NSM | 350 km | 4 | 25 | 12 h | 2.200 $ | barcos; evasión 25 % |
+| 3M-54 Kalibr | 450 km | 4 | 25 | 12 h | 2.500 $ | barcos; evasión 25 % |
+| ASROC | 150 km | 2 | 40 | 6 h | 1.200 $ | submarinos |
+| 91R Kalibr | 300 km | 2 | 40 | 8 h | 1.800 $ | submarinos |
+| SM-2, Kinzhal, S-300F, Redut | — | — | — | — | 600 $ | aviones y misiles |
+
+- **Se dispara por salvas.** Una incompleta pega en proporción.
+- **Se paga al reponer, no al disparar**, como los aviones. La salva cuesta lo de siempre.
+- El antibuque ya **no toca submarinos** ni aviones: va a lo que asoma del agua.
+
+### Los antiaéreos se gastan solos
+
+- **Contra una salva antibuque** (`escudoNaval`): cada barco de la celda dispara a dos
+  misiles como mucho (`SAM_CANALES`) y derriba el 60 % (`SAM_PK_MISIL`), menos la
+  evasión. Un barco solo para 1,2 de 4: hacen falta varios para cerrar el paso.
+- **Contra un avión que ataca** (`samReaction`): cada respuesta gasta uno.
+- Sin misiles no hay respuesta ni escudo. El CIWS sigue aparte y no se gasta.
+- Los misiles que lanzan los **aviones** solo se topan con el CIWS, como antes.
+- El combate en la misma celda (`tickCombat`) **no gasta misiles**: es la fase 4.
+
+### Recargar
+
+| Dónde | Llenar el barco entero |
+|---|---|
+| Celda junto a un puerto propio | 6 h |
+| Parado en la misma celda que un buque de suministros | 18 h |
+| Navegando en la misma formación que él | 36 h |
+
+En otro sitio, o en combate, no se repone nada. Va misil a misil, primero los
+antiaéreos, y cobra cada uno al meterlo. Cambiar el reparto usa las mismas reglas: lo que
+sobra se desembarca **sin devolución** y lo nuevo se carga y se paga.
+
+**Buque de suministros** (USNS Supply / Berezina, tier 2, puerto 2, 80.000 $): va a la
+velocidad de su portaviones y pelea como un transporte. No tiene existencias propias que
+se agoten: el freno es el dinero, el tiempo y que te lo hundan.
+
+### Estado y guardados
+
+```js
+u.celdas  = { sam: 18, tomahawk: 67, asroc: 5 }              // solo si se cambió el reparto
+u.misiles = { sam: 18, tomahawk: 23, asroc: 5, harpoon: 8 }  // lo que hay cargado
+```
+
+Un guardado anterior no trae ninguno y sale con la dotación completa.
+
+### Bots
+
+- Disparan lo que llevan. **Hasta la v1.34 no habían lanzado nunca un golpe contra
+  tierra**: en las provincias de tierra `isSea` es `undefined`, `aiMissiles` lo comparaba
+  con `false` y las descartaba todas. Con eso arreglado, en 24 días de partida normal
+  salen entre 5 y 7 salvas de HIMARS. Dos partidas por versión, así que es orientativo:
+  78 y 116 bajas frente a 75 y 97 antes; 17 y 27 provincias ocupadas frente a 18 y 19.
+- El barco que baja del 25 % en cualquier arma se va a recargar (`aiRecarga`).
+- Con dos barcos de misiles piden un buque de suministros, que acude a quien esté vacío.
 
 ## Puntos abiertos
 

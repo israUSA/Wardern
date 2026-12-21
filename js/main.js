@@ -6,7 +6,8 @@ import { SCENARIOS, newScenarioGame, scenarioOf, seguirTrasEscenario, zonaDelEsc
 import { orderMove, orderAppend, orderStop, neutralBlocker, orderReturnToBase, carrierBerths, orderPatrol, orderAttack, airRangeInfo, canOverfly, orderBoard } from "./engine/movement.js";
 import { mergeUnits, mergeBlocker, detachUnit, dissolveFormation, formationMembers, formationLead, formationName, renombrarFormacion, pruneFormations } from "./engine/formations.js";
 import { startAnnex, startBuilding, startRecruit, startResearch, trade, disbandUnit } from "./engine/economy.js";
-import { launchMissile, strikeWeaponsFor } from "./engine/missiles.js";
+import { launchMissile, strikeWeaponsFor, weaponName } from "./engine/missiles.js";
+import { setCeldas } from "./engine/ship-missiles.js";
 import { canShell, shellUnit, artilleryRange, shellDistanceTo } from "./engine/artillery.js";
 import {
   fireAirWeapon, landOnCarrier, launchFromCarrier, isCarrierCapable, roeOf,
@@ -520,13 +521,22 @@ const hooks = {
     UI.toast(res.msg);
     updateUI();
   },
-  onStrike(unitId) {
+  // Reparto de celdas de uno o varios barcos (docs/MISSILES.md §8)
+  onCeldas(ids, celdas) {
+    const res = ids.map((id) => setCeldas(state, state.units.find((x) => x.id === id && !x.dead), celdas));
+    const mal = res.find((r) => !r.ok);
+    if (res.length === 1 || res.every((r) => !r.ok)) UI.toast(res[0]?.msg);
+    else UI.toast(`Misiles cambiados en ${res.filter((r) => r.ok).length} barcos${mal ? `. ${mal.msg}` : ""}`);
+    updateUI();
+  },
+  onStrike(unitId, weaponId) {
     const u = state.units.find((x) => x.id === unitId && !x.dead);
     if (!u) return;
-    const sw = strikeWeaponsFor(u.type)[0];
+    const armas = strikeWeaponsFor(u.type);
+    const sw = armas.find((x) => x.weapon.id === weaponId) || armas[0];
     if (!sw) return;
     ui.strike = { unitId, weaponId: sw.weapon.id };
-    UI.toast(`${sw.weapon.nombre}: clic en la provincia/celda objetivo (clic derecho cancela) · ${sw.rangoKm} km de alcance`);
+    UI.toast(`${weaponName(sw.weapon, u.type)}: clic en la provincia/celda objetivo (clic derecho cancela) · ${sw.rangoKm} km de alcance`);
   },
   openResearch() {
     UI.showResearchPanel(state, hooks.onResearch);

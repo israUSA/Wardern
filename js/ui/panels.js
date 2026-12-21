@@ -13,7 +13,12 @@ import {
   unitGeoPos, distKm,
 } from "../engine/state.js";
 import { vetLevel, esRetaguardia } from "../engine/combat.js";
-import { strikeWeaponsFor, weaponName } from "../engine/missiles.js";
+import { strikeWeaponsFor, weaponName, salvasDe } from "../engine/missiles.js";
+import { MISSILES, RECARGA_H } from "../data/missiles-data.js";
+import {
+  misilesDef, misilesDe, celdasDe, dotacion, presetsCeldas, presetDe, ajustarCeldas,
+  nombreMisil, costeRecarga, esSuministro,
+} from "../engine/ship-missiles.js";
 import {
   airLoadout, airWeapons, radarContacts, groundContacts, pkFor, weaponCanTarget,
   rearmStatus, radarRangeKm, bearingDeg, effRange, rcsOf, roeOf, rearmBlocker,
@@ -78,8 +83,10 @@ function setPanelHTML(panel, key, html) {
     return false;
   }
   // Y lo mismo si se está escribiendo dentro: rehacer el panel se llevaría el
-  // campo por delante a mitad de palabra.
-  if (panel.__key === key && panel.contains(document.activeElement) && document.activeElement.tagName === "INPUT") {
+  // campo por delante a mitad de palabra. Una barra solo cuenta mientras se
+  // arrastra: con el foco puesto y suelta, el panel tiene que seguir vivo.
+  const foco = document.activeElement;
+  if (panel.__key === key && panel.contains(foco) && foco.tagName === "INPUT" && (foco.type !== "range" || foco.matches(":active"))) {
     redrawPendingIcons(panel);
     return false;
   }
@@ -433,11 +440,18 @@ function strikeButtonsFor(state, u) {
       const cd = u.mslCd?.[weapon.id] || 0;
       const nombre = weaponName(weapon, u.type); // el Tu-160M tira Kh-101, no JASSM
       if (cd > 0) {
-        return `<button class="btn small" disabled title="${nombre} recargando (${Math.ceil(cd / 60)} h)">🚀 ${Math.ceil(cd / 60)}h</button>`;
+        return `<button class="btn small" disabled title="${nombre}: siguiente disparo en ${Math.ceil(cd / 60)} h">${weapon.etiqueta || "🚀"} ${Math.ceil(cd / 60)}h</button>`;
       }
       // La etiqueta la pone el arma: una salva de artillería no es "un misil"
       const et = weapon.etiqueta || "🚀 Misil";
-      return `<button class="btn small" data-strike="${u.id}" title="${nombre}: listo — ${C.fmtInt(weapon.coste.money)}$ + ${C.fmtInt(weapon.coste.fuel)} fuel. Clic y elige la PROVINCIA a batir">${et}</button>`;
+      const donde = weapon.objetivos === "celda-mar" ? "la CELDA DE MAR" : "la PROVINCIA";
+      if (misilesDef(u.type)) {
+        // Un barco dispara lo que lleva: se enseñan las salvas que le quedan
+        const n = salvasDe(u, weapon);
+        return `<button class="btn small" data-strike="${u.id}" data-strike-arma="${weapon.id}" ${n ? "" : "disabled"}
+          title="${nombre}: ${n ? `salva de ${weapon.salva}, te quedan ${n}. Clic y elige ${donde} a batir` : "no le queda ninguno. Recarga en puerto o junto a un buque de suministros"}">${et} ×${n}</button>`;
+      }
+      return `<button class="btn small" data-strike="${u.id}" data-strike-arma="${weapon.id}" title="${nombre}: listo — ${C.fmtInt(weapon.coste.money)}$ + ${C.fmtInt(weapon.coste.fuel)} fuel. Clic y elige ${donde} a batir">${et}</button>`;
     })
     .join("");
 }
@@ -475,7 +489,7 @@ export function updateProvincePanel(state, selId, moveUnitId) {
       b.addEventListener("click", () => hooks.onMove(parseInt(b.dataset.move, 10)))
     );
     panel.querySelectorAll("[data-strike]").forEach((b) =>
-      b.addEventListener("click", () => hooks.onStrike(parseInt(b.dataset.strike, 10)))
+      b.addEventListener("click", () => hooks.onStrike(parseInt(b.dataset.strike, 10), b.dataset.strikeArma))
     );
     panel.querySelectorAll(".tr-card[data-unit]").forEach((row) =>
       row.addEventListener("click", (e) => {
@@ -793,7 +807,7 @@ export function updateProvincePanel(state, selId, moveUnitId) {
     b.addEventListener("click", () => hooks.onMove(parseInt(b.dataset.move, 10)))
   );
   panel.querySelectorAll("[data-strike]").forEach((b) =>
-    b.addEventListener("click", () => hooks.onStrike(parseInt(b.dataset.strike, 10)))
+    b.addEventListener("click", () => hooks.onStrike(parseInt(b.dataset.strike, 10), b.dataset.strikeArma))
   );
   // La fila entera abre la ficha de la unidad; los botones internos conservan lo suyo.
   panel.querySelectorAll(".tr-card[data-unit]").forEach((row) =>
@@ -1163,6 +1177,8 @@ export function updateUnitPanel(state, ui) {
   if (mine && airLoadout(u.type)) html += roeSection(state, u);
   // Portaviones: cubierta de vuelo con su ala embarcada
   if (isCarrier(u.type)) html += carrierSection(state, u, mine);
+  if (mine) html += misilesSection(state, u);
+  html += suministroSection(state, u, mine);
 
   // Órdenes: solo sobre unidades propias (las enemigas son ficha informativa)
   if (mine) {
@@ -1265,6 +1281,34 @@ export function updateUnitPanel(state, ui) {
   panel.querySelectorAll("[data-roe]").forEach((b) =>
     b.addEventListener("click", () => hooks.onRoe(parseInt(b.dataset.unit, 10), b.dataset.roe))
   );
+  // Misiles del barco: las barras y las mezclas solo tocan el borrador
+  const probar = (celdas) => { mslBorrador = { id: u.id, celdas }; panel.__key = null; updateUnitPanel(state, ui); };
+  panel.querySelectorAll("[data-msl-preset]").forEach((b) => b.addEventListener("click", () =>
+    probar(presetsCeldas(u.type).find((p) => p.key === b.dataset.mslPreset).celdas)));
+  panel.querySelectorAll("[data-msl-barra]").forEach((b) => {
+    const base = mslBorrador?.celdas || celdasDe(u);
+    b.addEventListener("input", () => {
+      // Mientras se arrastra se mueven las cifras y las otras barras, sin rehacer nada
+      const x = ajustarCeldas(u.type, base, b.dataset.mslBarra, +b.value);
+      panel.querySelectorAll("[data-msl-barra]").forEach((o) => {
+        if (o !== b) o.value = x[o.dataset.mslBarra];
+        o.nextElementSibling.textContent = x[o.dataset.mslBarra];
+      });
+    });
+    b.addEventListener("change", () => {
+      probar(ajustarCeldas(u.type, base, b.dataset.mslBarra, +b.value));
+      panel.querySelector(`[data-msl-barra="${b.dataset.mslBarra}"]`)?.focus({ preventScroll: true }); // para seguir con las flechas
+    });
+  });
+  panel.querySelector("[data-msl-cancela]")?.addEventListener("click", () => probar(celdasDe(u)));
+  panel.querySelector("[data-msl-ok]")?.addEventListener("click", () => {
+    const { celdas } = mslBorrador;
+    mslBorrador = null;
+    panel.__key = null; // que se rehaga aunque el puntero siga sobre el botón
+    hooks.onCeldas([u.id], celdas);
+  });
+  panel.querySelector("[data-msl-copia]")?.addEventListener("click", () =>
+    hooks.onCeldas(state.units.filter((o) => !o.dead && o.id !== u.id && o.formation === u.formation && o.type === u.type).map((o) => o.id), celdasDe(u)));
   const campo = panel.querySelector("#form-nombre");
   if (campo) {
     const antes = campo.value;
@@ -1304,7 +1348,7 @@ export function updateUnitPanel(state, ui) {
     b.addEventListener("click", () => hooks.onCenter(b.dataset.upCenter))
   );
   panel.querySelectorAll("[data-strike]").forEach((b) =>
-    b.addEventListener("click", () => hooks.onStrike(parseInt(b.dataset.strike, 10)))
+    b.addEventListener("click", () => hooks.onStrike(parseInt(b.dataset.strike, 10), b.dataset.strikeArma))
   );
   panel.querySelectorAll("[data-up-pick]").forEach((b) =>
     b.addEventListener("click", () => hooks.onSelectUnit(parseInt(b.dataset.upPick, 10)))
@@ -1483,6 +1527,88 @@ function airSection(state, u, mine) {
 
 // Cubierta de vuelo de un portaviones: plazas y ala embarcada. El buque mueve
 // su aviación con él, así que esta lista viaja con el grupo de combate.
+// Misiles de un barco propio (docs/MISSILES.md §8). Arriba lo que LLEVA; debajo, el
+// reparto que se está probando. Mover una barra no toca nada: el cambio se paga y
+// tarda, así que se confirma con un botón que enseña antes cuánto cuesta.
+//
+// El borrador vive fuera del panel, que se rehace cuatro veces por segundo.
+let mslBorrador = null; // { id, celdas }
+const CELDA_COLOR = { sam: "#6fa8dc", tomahawk: "#d9a441", asroc: "#6fc080", kalibrAb: "#e8705f", kalibrAs: "#6fc080" };
+
+function misilesSection(state, u) {
+  const D = misilesDef(u.type);
+  if (!D) return "";
+  const hay = misilesDe(u);
+  const elegido = celdasDe(u);
+  if (mslBorrador?.id !== u.id) mslBorrador = null;
+  const x = mslBorrador?.celdas || elegido;
+  const cambia = D.opciones.some((id) => (x[id] || 0) !== (elegido[id] || 0));
+  const total = dotacion(u);
+  const linea = (id, n) => `<b>${hay[id] || 0}</b>/${n} ${nombreMisil(u.type, id)}`;
+  const cargando = Object.keys(total).some((id) => (hay[id] || 0) < total[id]);
+
+  let html = `<div class="pp-section"><h4>Misiles</h4>
+    <div class="msl-hay">${Object.entries(total).filter(([, n]) => n > 0).map(([id, n]) => `<span>${linea(id, n)}</span>`).join("")}</div>`;
+  if (cargando) {
+    const c = costeRecarga(state, u);
+    html += c.motivo
+      ? `<div class="garrison-note">Faltan ${c.n} y no se reponen: ${c.motivo}.</div>`
+      : `<div class="garrison-note">⏳ ${{ puerto: "Cargando en puerto", parado: "Cargando del buque de suministros", navegando: "Cargando sobre la marcha" }[c.modo]}: faltan ${c.n}, ~${Math.max(1, Math.ceil(c.horas))} h y ${C.fmtInt(c.money)}$.</div>`;
+  }
+
+  // Reparto de las celdas
+  const actual = presetDe(u.type, x);
+  html += `<div class="carga-huecos"><b>${D.celdas}</b> celdas para repartir. Cada cuadro es un misil.</div>
+    <div class="msl-celdas">${D.opciones.map((id) => `<i style="background:${CELDA_COLOR[id]}"></i>`.repeat(x[id] || 0)).join("")}</div>
+    <div class="carga-misiones">${presetsCeldas(u.type).map((p) =>
+      `<button class="carga-mision${actual === p.key ? " on" : ""}" data-msl-preset="${p.key}" title="${p.ayuda}">${p.nombre}</button>`).join("")}</div>`;
+  for (const id of D.opciones) {
+    const w = MISSILES[id];
+    html += `<label class="msl-row" style="border-left-color:${CELDA_COLOR[id]}" title="${w.ayuda}&#10;Reponer uno: ${C.fmtInt(w.costeUd.money)}$">
+      <span><b>${w.para}</b><small>${nombreMisil(u.type, id)}</small></span>
+      <input type="range" min="0" max="${D.celdas}" value="${x[id] || 0}" data-msl-barra="${id}" aria-label="${w.para}" style="accent-color:${CELDA_COLOR[id]}">
+      <b class="msl-n">${x[id] || 0}</b></label>`;
+  }
+  const fijos = Object.entries(D.fijos);
+  if (fijos.length) {
+    html += `<div class="carga-huecos">En su propio lanzador, sin quitar sitio: ${fijos.map(([id, n]) =>
+      `<span title="${MISSILES[id].ayuda}">${n} ${nombreMisil(u.type, id)}</span>`).join(" · ")}</div>`;
+  }
+
+  // Avisos y confirmación
+  if (D.opciones.includes("sam") && (x.sam || 0) < D.celdas * 0.25) {
+    html += `<div class="msl-aviso">${x.sam ? "Lleva pocos antiaéreos: que otro barco lo cubra." : "Sin antiaéreos no puede proteger al grupo ni a sí mismo."}</div>`;
+  }
+  if (cambia) {
+    const c = costeRecarga(state, u, x);
+    if (c.motivo) html += `<div class="msl-aviso">No se puede cambiar aquí: ${c.motivo}.</div>`;
+    const tira = D.opciones.reduce((s, id) => s + Math.max(0, (hay[id] || 0) - (x[id] || 0)), 0);
+    html += `<div class="msl-pie"><span>${c.motivo ? "" : `${c.n ? `Cargar ${c.n}: <b>~${Math.max(1, Math.ceil(c.horas))} h</b> y <b>${C.fmtInt(c.money)}$</b>.` : ""}${tira ? ` Desembarca ${tira} sin devolución.` : ""}`}</span>
+      <button class="btn small" data-msl-cancela>Dejarlo</button>
+      <button class="btn small primary" data-msl-ok ${c.motivo ? "disabled" : ""}>Cambiar misiles</button></div>`;
+  }
+  const iguales = u.formation && !cambia
+    ? state.units.filter((o) => o.id !== u.id && !o.dead && o.formation === u.formation && o.type === u.type
+        && D.opciones.some((id) => (celdasDe(o)[id] || 0) !== (elegido[id] || 0)))
+    : [];
+  if (iguales.length) {
+    html += `<button class="btn small" data-msl-copia title="Cada uno paga y tarda lo suyo">Lo mismo en los otros ${unitDef(u.type).name} del grupo (${iguales.length})</button>`;
+  }
+  return html + `</div>`;
+}
+
+// Qué hace el buque de suministros, y a quién está sirviendo
+function suministroSection(state, u, mine) {
+  if (!esSuministro(u.type) || !mine) return "";
+  const aqui = state.units.filter((o) => !o.dead && o.owner === u.owner && o.pos === u.pos && misilesDef(o.type));
+  const faltan = aqui.map((o) => costeRecarga(state, o)).filter((c) => c.n > 0);
+  return `<div class="pp-section"><h4>Suministros</h4>
+    <div class="garrison-note">${aqui.length
+      ? `Con ${aqui.length} ${aqui.length === 1 ? "barco" : "barcos"} de misiles al lado. ${faltan.length ? `Reponiendo a ${faltan.filter((c) => !c.motivo).length} de ${faltan.length}.` : "Todos llenos."}`
+      : "No hay barcos de misiles en su celda."}
+      Llena un barco en ${RECARGA_H.parado} h parados juntos, o en ${RECARGA_H.navegando} h navegando en la misma formación. En puerto son ${RECARGA_H.puerto} h y no hace falta. No se defiende: protégelo.</div></div>`;
+}
+
 // Cabecera de la formación: su nombre —editable en las propias— y, si lleva
 // portaviones, de qué se compone. El automático se enseña debajo cuando hay uno
 // propio, para que "Los Halcones" no esconda que son la 1.ª Flota.
@@ -1491,10 +1617,12 @@ function formationHead(state, F, mine) {
   if (F.propio) linea.push(esc(F.auto));
   if (F.clase) {
     const naves = F.members.filter((m) => isCarrier(m.type));
-    const escoltas = F.n - naves.length;
+    const apoyo = F.members.filter((m) => esSuministro(m.type)).length;
+    const escoltas = F.n - naves.length - apoyo;
     const alas = naves.reduce((s, m) => s + carrierLoad(state, m), 0);
     linea.push(`${naves.length} portaviones`);
     if (escoltas) linea.push(`${escoltas} ${escoltas === 1 ? "escolta" : "escoltas"}`);
+    if (apoyo) linea.push(`${apoyo} de suministros`);
     linea.push(`${alas} aeronaves`);
   }
   const sub = linea.length ? `<div class="form-sub">${linea.join(" · ")}</div>` : "";

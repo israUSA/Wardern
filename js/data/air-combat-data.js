@@ -534,6 +534,7 @@ const NAVAL_AA_BASE = {
   corbeta:     { km: 18,  pk: 0.22, ciws: 0.35, antiStealth: 0 },
   portaviones: { km: 25,  pk: 0.20, ciws: 0.50, antiStealth: 0.03 },
   transporte:  { km: 8,   pk: 0.10, ciws: 0.12, antiStealth: 0 },
+  suministro:  { km: 8,   pk: 0.10, ciws: 0.30, antiStealth: 0 }, // Phalanx y Sea Sparrow, nada más
   submarino:   { km: 0,   pk: 0,    ciws: 0,    antiStealth: 0 },
 };
 

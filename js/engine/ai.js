@@ -6,7 +6,8 @@ import { S, unitDef, isNaval, controller, atWar, unitsIn, armyPower, controlledC
 import { startBuilding, startRecruitCategory, startResearch, startAnnex, canAfford, buildingCost } from "./economy.js";
 import { orderMove, findPath } from "./movement.js";
 import { battleSet } from "./combat.js";
-import { strikeWeaponsFor, launchMissile } from "./missiles.js";
+import { strikeWeaponsFor, launchMissile, salvasDe } from "./missiles.js";
+import { misilesDef, blancoNaval } from "./ship-missiles.js";
 import { canShell, shellUnit, artilleryRange, shellDistance, shellDistanceTo } from "./artillery.js";
 import { aiAirCombat, aiAirSupport, rearmStatus } from "./air-combat.js";
 import { aiNaval, aiNavalRecruit, navalBase, wantedPortLevel, buyShortfall } from "./ai-naval.js";
@@ -507,11 +508,14 @@ function aiMissiles(state, iso, vis) {
     if (!from) continue;
     for (const sw of strikeWeaponsFor(u.type)) {
       if ((u.mslCd?.[sw.weapon.id] || 0) > 0) continue;
-      if (!canAfford(state, iso, sw.weapon.coste)) continue;
+      // Los barcos disparan lo que llevan cargado; los demás pagan cada tiro
+      if (misilesDef(u.type) ? !salvasDe(u, sw.weapon) : !canAfford(state, iso, sw.weapon.coste)) continue;
       let best = null;
       let bestHp = 0;
       for (const p of S.provinceList) {
-        if (p.isSea !== (sw.weapon.objetivos === "celda-mar")) continue;
+        // `!!`: en tierra isSea no es false, es undefined. Sin esto la comparación
+        // descartaba TODA la tierra y los bots nunca dispararon un misil a la costa.
+        if (!!p.isSea !== (sw.weapon.objetivos === "celda-mar")) continue;
         if (!vis.union.has(p.id)) continue; // sin contacto no hay blanco
         if (!p.isSea) {
           const ctrl = controller(state.provinces[p.id]);
@@ -523,10 +527,12 @@ function aiMissiles(state, iso, vis) {
         // los HP a la mitad para que priorice lo que sí tiene identificado.
         const fiable = vis.strong.has(p.id) ? 1 : 0.5;
         const hp = state.units
-          .filter((x) => x.pos === p.id && !x.embarked && !x.dead && x.owner !== iso && atWar(state, iso, x.owner))
+          .filter((x) => x.pos === p.id && !x.embarked && !x.dead && x.owner !== iso && atWar(state, iso, x.owner)
+            && (!sw.weapon.contra || blancoNaval(sw.weapon, x)))
           .reduce((s, x) => s + x.hp, 0) * fiable;
         const bld = p.isSea ? 0 : Math.max(0, ...Object.values(state.provinces[p.id]?.buildings || {}));
-        if ((hp >= 150 || bld >= 2) && hp > bestHp) {
+        // Un submarino suelto (108-149 HP) ya vale una salva de cohetes con torpedo
+        if ((hp >= (sw.weapon.contra === "submarino" ? 50 : 150) || bld >= 2) && hp > bestHp) {
           bestHp = hp;
           best = p.id;
         }

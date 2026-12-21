@@ -20,6 +20,7 @@ import { S, unitDef, isNaval, controller, atWar, hpFrac, distKm } from "./state.
 import { orderMove } from "./movement.js";
 import { strikeWeaponsFor } from "./missiles.js";
 import { canAfford, startRecruitCategory, trade } from "./economy.js";
+import { misilesDef, esSuministro, fraccionMisiles, sitioRecarga, buquesSuministro, puedePagarMisil } from "./ship-missiles.js";
 
 // Reparto base por clase. El transporte va a 0 a propósito (ver cabecera).
 const BASE_MIX = { corbeta: 0.3, fragata: 0.3, destructor: 0.25, submarino: 0.1, portaviones: 0.05, transporte: 0 };
@@ -79,6 +80,14 @@ function navalQueued(state, iso) {
   return n;
 }
 
+function enGrada(state, iso, cat) {
+  for (const pid in state.provinces) {
+    const ps = state.provinces[pid];
+    if (ps.owner === iso && (ps.recruits || []).some((r) => unitDef(r.type)?.category === cat)) return true;
+  }
+  return false;
+}
+
 // Un intento de barco por chequeo, con probabilidad P.navy.
 //
 // Si el barco elegido no se puede pagar, el bot COMPRA en el mercado lo que le
@@ -120,7 +129,8 @@ export function aiNavalRecruit(state, iso, P, ownCount) {
 // puerto (la que startRecruitCategory prefiere).
 function navalDef(state, iso, cat, portLevel) {
   const c = state.countries[iso];
-  const tier = Math.min(c.researchedTier ?? 1, portLevel);
+  let tier = Math.min(c.researchedTier ?? 1, portLevel);
+  if (cat === "suministro") tier = tier >= 2 ? 2 : 0; // solo existe el de tier 2
   return NAVAL_UNITS[`${c.doctrine === "oriental" ? "ori" : "occ"}-${tier}-${cat}`];
 }
 
@@ -164,6 +174,12 @@ export function pickNavalCategory(state, iso, P, portLevel = 1, soloPagable = fa
     if (oriental && cat === "submarino") w *= 1.5;
     if (w > 0) pairs.push([cat, w]);
   }
+  // Un buque de suministros, y solo uno, cuando ya tiene barcos con celdas que llenar
+  if (P.navyMix?.suministro !== 0 && navalUnitsOf(state, iso).filter((u) => misilesDef(u.type)).length >= C.AI_SUPPLY_MIN_SHIPS
+    && !navalUnitsOf(state, iso).some((u) => esSuministro(u.type)) && !enGrada(state, iso, "suministro")) {
+    const def = navalDef(state, iso, "suministro", portLevel);
+    if (def && (!soloPagable || canAfford(state, iso, def.cost))) pairs.push(["suministro", 0.3]);
+  }
   const total = pairs.reduce((a, [, w]) => a + w, 0);
   if (!total) return null;
   let r = Math.random() * total;
@@ -184,11 +200,62 @@ const geo = (pid) => {
   return p ? [p.cx, p.cy] : null;
 };
 
+// La celda de mar junto a un puerto propio más cercana
+function fondeadero(state, iso, pos) {
+  const yo = geo(pos);
+  let mejor = null;
+  let bestD = Infinity;
+  for (const p of coastalProvinces(state, iso)) {
+    if (!(state.provinces[p.id].buildings.puerto > 0)) continue;
+    for (const e of S.edges.get(p.id) || []) {
+      if (!S.provinces.get(e.to)?.isSea) continue;
+      const d = distKm(yo, geo(e.to));
+      if (d < bestD) { bestD = d; mejor = e.to; }
+    }
+  }
+  return mejor;
+}
+
+// Recarga de misiles (docs/MISSILES.md §8). El barco que agota una de sus armas
+// deja la línea hasta estar lleno: espera al buque de suministros si viene
+// hacia él, y si no vuelve a puerto. `u.recarga` es la marca, y no una `task`,
+// porque el movimiento borra la tarea en cada salto y la flota se lo llevaría de
+// vuelta al frente a medio cargar.
+export function aiRecarga(state, iso, battles) {
+  const flota = navalUnitsOf(state, iso);
+  const apoyo = buquesSuministro(state).filter((s) => s.owner === iso);
+  const vacios = [];
+  for (const u of flota) {
+    if (!misilesDef(u.type)) continue;
+    const f = fraccionMisiles(u);
+    if (u.recarga ? f >= 0.95 : f >= C.AI_RELOAD_BELOW) { delete u.recarga; continue; }
+    const aqui = !sitioRecarga(state, u, apoyo).motivo;
+    if (aqui && !puedePagarMisil(state, iso)) { delete u.recarga; continue; } // sin dinero no hay nada que esperar
+    u.recarga = true;
+    if (aqui || u.edgeLeft || u.path.length || battles.has(u.pos)) continue;
+    vacios.push(u);
+  }
+  // Los de suministros van a donde hay alguien vacío; si no, se quedan
+  const atendidos = new Set(apoyo.filter((s) => s.path.length).map((s) => s.path[s.path.length - 1]));
+  for (const s of apoyo) {
+    if (s.edgeLeft || s.path.length) continue;
+    const u = vacios.filter((x) => !atendidos.has(x.pos))
+      .sort((a, b) => distKm(geo(s.pos), geo(a.pos)) - distKm(geo(s.pos), geo(b.pos)))[0];
+    if (u && distKm(geo(s.pos), geo(u.pos)) <= C.AI_SUPPLY_RANGE_KM && orderMove(state, s, u.pos)) atendidos.add(u.pos);
+  }
+  for (const u of vacios) {
+    if (atendidos.has(u.pos)) continue;
+    const casa = fondeadero(state, iso, u.pos);
+    if (!casa || !orderMove(state, u, casa)) delete u.recarga;
+  }
+}
+
 // Maniobra de la flota en guerra
 export function aiNaval(state, iso, vis, P, battles) {
   const c = state.countries[iso];
+  aiRecarga(state, iso, battles); // también en paz: a la guerra se llega lleno
   if (!c.wars.length) return;
-  const flota = navalUnitsOf(state, iso).filter((u) => unitDef(u.type)?.category !== "transporte");
+  const flota = navalUnitsOf(state, iso).filter((u) => unitDef(u.type)?.category !== "transporte" && !esSuministro(u.type) && !u.recarga);
   if (!flota.length) return;
 
   // Soltar órdenes que ya no tienen sentido: el blanco se fue o ya no hay guerra
@@ -234,7 +301,8 @@ export function aiNaval(state, iso, vis, P, battles) {
   //    una costa enemiga no hace nada más que ofrecerse a la aviación.
   const conMisil = libres.filter((u) => strikeWeaponsFor(u.type).some((s) => s.weapon.objetivos === "provincia-terrestre"));
   if (!conMisil.length) return;
-  const alcance = Math.min(...conMisil.map((u) => strikeWeaponsFor(u.type)[0].rangoKm));
+  const alcance = Math.min(...conMisil.map((u) =>
+    strikeWeaponsFor(u.type).find((s) => s.weapon.objetivos === "provincia-terrestre").rangoKm));
   let costa = null;
   let enemigo = null;
   mejor = Infinity;

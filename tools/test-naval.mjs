@@ -30,7 +30,7 @@ import { navalAA, navalAAPk } from "../js/engine/air-combat.js";
 
 // El transporte ya no se recluta, pero sus fichas siguen: son el perfil con el
 // que pelea la tropa embarcada, y su balance se comprueba igual que el resto.
-const CLASES = [...NAVAL_CATEGORIES, SEALIFT_CATEGORY].map((c) => c.id);
+const CLASES = [...NAVAL_CATEGORIES.filter((c) => c.id !== "suministro"), SEALIFT_CATEGORY].map((c) => c.id);
 const SUPERFICIE = ["corbeta", "fragata", "destructor", "portaviones", "transporte"];
 const id = (doc, tier, cat) => `${doc}-${tier}-${cat}`;
 
@@ -1011,6 +1011,229 @@ section("[10] Nombres de grupo y numeración de flotas (js/engine/formations.js)
     check("un guardado viejo recibe número al cargar", F.formationName(copia, fid) === "1.ª Flota");
     F.dissolveFormation(st, fid);
     check("deshecha la formación, no queda rastro en el estado", !Object.keys(st.formaciones).length);
+  }
+}
+
+section("[11] Misiles de los barcos y buque de suministros (js/engine/ship-missiles.js)");
+{
+  const { newGame, spawnUnit, declareWar, S, unitDef, distKm, combatDef } = await import("../js/engine/state.js");
+  const { tick } = await import("../js/engine/sim.js");
+  const M = await import("../js/engine/ship-missiles.js");
+  const { launchMissile, tickMissiles, strikeWeaponsFor, salvasDe } = await import("../js/engine/missiles.js");
+  const { MISSILES, SHIP_MISSILES, SAM_CANALES } = await import("../js/data/missiles-data.js");
+  const { mergeUnits } = await import("../js/engine/formations.js");
+  const { aiRecarga } = await import("../js/engine/ai-naval.js");
+  const { fireAirWeapon } = await import("../js/engine/air-combat.js");
+  const suma = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+  const km = (a, b) => distKm([S.provinces.get(a).cx, S.provinces.get(a).cy], [S.provinces.get(b).cx, S.provinces.get(b).cy]);
+  // Un punto del Atlántico lejos de toda costa, y su vecina
+  const mares = [...S.provinces.values()].filter((p) => p.isSea);
+  const sinCosta = mares.filter((p) => (S.edges.get(p.id) || []).every((e) => S.provinces.get(e.to)?.isSea));
+  const mar = sinCosta[Math.floor(sinCosta.length / 2)].id;
+  const vecina = S.edges.get(mar).map((e) => e.to).find((id) => sinCosta.some((p) => p.id === id));
+  const nuevo = () => {
+    const st = newGame("USA");
+    st.units = [];
+    for (const iso in st.countries) Object.assign(st.countries[iso].resources, { money: 5e6, supplies: 1e6, fuel: 1e6, manpower: 1e6 });
+    return st;
+  };
+  const guerra = (st) => { declareWar(st, "USA", "BRA"); st.units = st.units.filter((u) => u.owner === "USA" || u.owner === "BRA"); };
+
+  // --- Datos
+  const fallos = [];
+  for (const [t, D] of Object.entries(SHIP_MISSILES)) {
+    if (!unitDef(t)) fallos.push(`${t} no existe`);
+    for (const p of M.presetsCeldas(t)) if (suma(p.celdas) !== D.celdas || Object.values(p.celdas).some((n) => n < 0)) fallos.push(`${t}/${p.key} suma ${suma(p.celdas)}`);
+    for (const id of [...D.opciones, ...Object.keys(D.fijos)]) if (!MISSILES[id]?.costeUd) fallos.push(`${id} sin coste`);
+    for (let n = 0; n <= D.celdas; n++) for (const id of D.opciones) {
+      const x = M.ajustarCeldas(t, M.presetsCeldas(t)[0].celdas, id, n);
+      if (x[id] !== n || suma(x) !== D.celdas || Object.values(x).some((v) => v < 0)) fallos.push(`barra ${t} ${id}=${n}`);
+    }
+  }
+  check("las mezclas y las barras llenan justo las celdas de cada barco", !fallos.length, fallos.slice(0, 3).join(" | ") || `${Object.keys(SHIP_MISSILES).length} barcos`);
+  check("el Harpoon no sale de las celdas de un Burke", !SHIP_MISSILES["occ-2-destructor"].opciones.includes("harpoon"));
+
+  // --- Disparar gasta lo que lleva, y no cobra
+  {
+    const st = nuevo(); guerra(st);
+    const b = spawnUnit(st, "USA", "occ-2-destructor", mar);
+    const blanco = spawnUnit(st, "BRA", "ori-2-corbeta", vecina);
+    const antes = st.countries.USA.resources.money;
+    const r = launchMissile(st, b.id, "harpoon", vecina);
+    check("una salva de Harpoon gasta 4 de 8 y no cobra al disparar", r.ok && b.misiles.harpoon === 4 && st.countries.USA.resources.money === antes, r.msg);
+    const hp = blanco.hp;
+    st.time += 1; tickMissiles(st, 600);
+    check("y le pega a la corbeta, que no tiene escudo", Math.abs(hp - blanco.hp - 25) < 1e-6, `−${(hp - blanco.hp).toFixed(1)}`);
+    b.mslCd = {}; launchMissile(st, b.id, "harpoon", vecina); b.mslCd = {};
+    const seco = launchMissile(st, b.id, "harpoon", vecina);
+    check("sin misiles no dispara y dice dónde recargar", !seco.ok && /suministros/.test(seco.msg), seco.msg);
+    check("en alta mar y solo, no se repone nada", (tickMissiles(st, 5000), b.misiles.harpoon === 0));
+    b.misiles.harpoon = 2; b.mslCd = {}; blanco.hp = 90; st.missiles = [];
+    launchMissile(st, b.id, "harpoon", vecina); tickMissiles(st, 600);
+    check("media salva hace medio daño", Math.abs(90 - blanco.hp - 12.5) < 1e-6);
+  }
+
+  // --- Cada misil a lo suyo
+  {
+    const st = nuevo(); guerra(st);
+    const b = spawnUnit(st, "USA", "occ-2-destructor", mar);
+    const sub = spawnUnit(st, "BRA", "ori-2-submarino", vecina);
+    check("el antibuque no ataca a un submarino", !launchMissile(st, b.id, "harpoon", vecina).ok && M.quedan(b, "harpoon") === 8);
+    const hp = sub.hp;
+    check("el ASROC sí", launchMissile(st, b.id, "asroc", vecina).ok, `${Math.round(km(mar, vecina))} km`);
+    tickMissiles(st, 600);
+    check("y solo él le hace daño", hp - sub.hp === 40);
+  }
+
+  // --- El escudo
+  {
+    let conEscudo = 0, sin = 0, gastados = 0;
+    const N = 400;
+    for (let i = 0; i < N; i++) for (const sam of [54, 0]) {
+      const st = { units: [], countries: {} };
+      const d = { id: 1, owner: "BRA", type: "occ-2-destructor", pos: mar, misiles: { sam } };
+      const g = nuevoEstadoMini(d);
+      const c = M.escudoNaval(g, mar, "USA", MISSILES.harpoon, 4);
+      if (sam) { conEscudo += c; gastados += 54 - d.misiles.sam; } else sin += c;
+    }
+    check("un barco con SM derriba parte de la salva, nunca toda", conEscudo / N > 0.9 && conEscudo / N < 1.5, `${(conEscudo / N).toFixed(2)} de 4`);
+    check("cada disparo gasta un SM, como mucho dos por salva", gastados === N * SAM_CANALES);
+    check("sin SM no hay escudo", sin === 0);
+  }
+  function nuevoEstadoMini(...units) {
+    return { units, countries: { USA: { wars: ["BRA"] }, BRA: { wars: ["USA"] } } };
+  }
+  {
+    // El avión que ataca a un Burke sin SM no recibe respuesta
+    let tiros = 0;
+    for (let i = 0; i < 60; i++) {
+      const st = nuevo(); guerra(st);
+      const b = spawnUnit(st, "BRA", "occ-2-destructor", mar);
+      M.misilesDe(b).sam = i % 2 ? 0 : 10;
+      const a = spawnUnit(st, "USA", "occ-2-bombardero", mar);
+      const arma = Object.keys((await import("../js/engine/air-combat.js")).unitArmas(a)).find((id) => fireAirWeapon(st, a.id, id, b.id).ok);
+      if (!arma) continue;
+      if (i % 2 && (a.hp < unitDef(a.type).hp || b.misiles.sam !== 0)) tiros = -1e9;
+      if (!(i % 2) && b.misiles.sam === 9) tiros++;
+    }
+    check("contra aviones: con SM responde y lo gasta; sin SM no responde", tiros > 0, `${tiros} respuestas`);
+  }
+
+  // --- Dónde y a qué ritmo se recarga
+  const horasHastaLleno = (st, u, tope = 60) => {
+    for (let h = 0.5; h <= tope; h += 0.5) { M.tickMisiles(st, 30); if (Object.entries(M.dotacion(u)).every(([id, n]) => u.misiles[id] >= n)) return h; }
+    return Infinity;
+  };
+  const vaciar = (u) => { M.misilesDe(u); for (const id in u.misiles) u.misiles[id] = 0; };
+  {
+    const st = nuevo();
+    const costa = [...S.provinces.values()].find((p) => !p.isSea && st.provinces[p.id].owner === "USA" && S.edges.get(p.id).some((e) => S.provinces.get(e.to)?.isSea));
+    st.provinces[costa.id].buildings.puerto = 1;
+    const u = spawnUnit(st, "USA", "occ-2-destructor", S.edges.get(costa.id).find((e) => S.provinces.get(e.to)?.isSea).to);
+    vaciar(u);
+    const previsto = M.costeRecarga(st, u);
+    const din = st.countries.USA.resources.money;
+    const h = horasHastaLleno(st, u);
+    check("en puerto, lleno en 6 h", h >= 5.5 && h <= 6.5, `${h} h`);
+    check("y cuesta lo que anunció el panel", Math.abs(din - st.countries.USA.resources.money - previsto.money) < 1, `${previsto.money} $ por ${previsto.n}`);
+
+    const s2 = nuevo();
+    const x = spawnUnit(s2, "USA", "occ-2-destructor", mar); vaciar(x);
+    const s = spawnUnit(s2, "USA", "occ-2-suministro", mar);
+    const h2 = horasHastaLleno(s2, x);
+    check("parado junto al de suministros, 18 h", h2 >= 17.5 && h2 <= 18.5, `${h2} h`);
+    vaciar(x); x.edgeLeft = { to: vecina, minutesLeft: 9e9, total: 9e9 }; s.edgeLeft = { ...x.edgeLeft };
+    check("navegando sin formar, no carga", horasHastaLleno(s2, x) === Infinity);
+    x.edgeLeft = s.edgeLeft = null; mergeUnits(s2, [x.id, s.id]);
+    x.edgeLeft = { to: vecina, minutesLeft: 9e9, total: 9e9 }; s.edgeLeft = { ...x.edgeLeft };
+    const h3 = horasHastaLleno(s2, x);
+    check("navegando en la misma formación, 36 h", h3 >= 35.5 && h3 <= 36.5, `${h3} h`);
+    // Lo mismo con órdenes y reloj de verdad: cruzar el Atlántico cargando
+    {
+      const { orderMove } = await import("../js/engine/movement.js");
+      const s3 = nuevo();
+      const p = spawnUnit(s3, "USA", "occ-2-destructor", mar), q = spawnUnit(s3, "USA", "occ-2-suministro", mar);
+      vaciar(p); mergeUnits(s3, [p.id, q.id]);
+      const lejos = sinCosta.map((c) => c.id).sort((a, b) => Math.abs(km(mar, a) - 1200) - Math.abs(km(mar, b) - 1200))[0];
+      orderMove(s3, p, lejos); orderMove(s3, q, lejos);
+      let juntos = true;
+      for (let i = 0; i < 120; i++) { tick(s3, 6); if (p.pos !== q.pos) juntos = false; }
+      const n = suma(p.misiles);
+      check("en una travesía real de 12 h carga un tercio y no se separan", juntos && p.pos !== mar && n >= 28 && n <= 40, `${n} de 98`);
+    }
+    vaciar(x); s.owner = "BRA";
+    check("el de otro país no sirve", (x.edgeLeft = s.edgeLeft = null, horasHastaLleno(s2, x) === Infinity));
+    s.owner = "USA"; s2.countries.USA.resources.money = 0;
+    check("sin dinero no entra ninguno", horasHastaLleno(s2, x, 20) === Infinity && suma(x.misiles) === 0);
+    s2.countries.USA.resources.money = 5e6; declareWar(s2, "USA", "BRA"); spawnUnit(s2, "BRA", "ori-2-corbeta", mar);
+    check("en pleno combate tampoco", /combate/.test(M.sitioRecarga(s2, x).motivo || ""));
+  }
+
+  // --- Cambiar el reparto
+  {
+    const st = nuevo();
+    const u = spawnUnit(st, "USA", "occ-2-destructor", mar);
+    const tierra = M.presetsCeldas(u.type).find((p) => p.key === "tierra").celdas;
+    check("en el mar y solo, no se cambia", !M.setCeldas(st, u, tierra).ok && !u.celdas);
+    spawnUnit(st, "USA", "occ-2-suministro", mar);
+    const r = M.setCeldas(st, u, tierra);
+    check("con el de suministros sí: sobra SM, falta Tomahawk", r.ok && u.misiles.sam === tierra.sam && u.misiles.tomahawk < tierra.tomahawk, r.msg);
+    horasHastaLleno(st, u);
+    check("y acaba con lo elegido", M.presetDe(u.type, u.misiles) === "tierra" && u.misiles.harpoon === 8);
+    check("no admite más misiles que celdas, ni negativos", !M.setCeldas(st, u, { sam: 90, tomahawk: 1 }).ok && !M.setCeldas(st, u, { sam: -5, tomahawk: 9 }).ok);
+    const viejo = JSON.parse(JSON.stringify(st)); const v = viejo.units[0]; delete v.misiles; delete v.celdas; delete v.mslT;
+    check("un guardado viejo sale con la dotación completa", suma(M.misilesDe(v)) === 98 && strikeWeaponsFor(v.type).every((w) => salvasDe(v, w.weapon) > 0));
+  }
+
+  // --- Buque de suministros
+  {
+    const s = unitDef("occ-2-suministro"), o = unitDef("ori-2-suministro");
+    check("hay uno por doctrina, a la velocidad de su portaviones", s.speed === unitDef("occ-2-portaviones").speed && o.speed === unitDef("ori-2-portaviones").speed);
+    check("pelea como un transporte", combatDef({ type: "occ-2-suministro", pos: mar }).category === "transporte");
+    const st = nuevo(); guerra(st);
+    const s1 = spawnUnit(st, "USA", "occ-2-suministro", mar); const d1 = spawnUnit(st, "BRA", "ori-2-destructor", mar);
+    for (let i = 0; i < 400 && st.units.includes(s1) && !s1.edgeLeft; i++) { st.time += 6; (await import("../js/engine/combat.js")).tickCombat(st, 6); }
+    check("un destructor lo echa o lo hunde sin despeinarse", (!st.units.includes(s1) || !!s1.edgeLeft) && d1.hp > unitDef(d1.type).hp * 0.85 && Number.isFinite(d1.hp), `destructor ${Math.round(d1.hp)} HP`);
+  }
+
+  // --- Los bots
+  {
+    const st = nuevo();
+    const costa = [...S.provinces.values()].find((p) => !p.isSea && st.provinces[p.id].owner === "BRA" && S.edges.get(p.id).some((e) => S.provinces.get(e.to)?.isSea));
+    st.provinces[costa.id].buildings.puerto = 2;
+    const lejos = sinCosta.map((p) => p.id).filter((id) => km(id, costa.id) > 300 && km(id, costa.id) < 700)[0];
+    const u = spawnUnit(st, "BRA", "ori-2-destructor", lejos);
+    aiRecarga(st, "BRA", new Set());
+    check("bot: lleno no se mueve", !u.path.length && !u.recarga);
+    vaciar(u);
+    aiRecarga(st, "BRA", new Set());
+    const fin = u.path[u.path.length - 1];
+    check("bot: vacío, vuelve a su puerto", u.recarga && !!fin && S.edges.get(fin).some((e) => st.provinces[e.to]?.owner === "BRA" && st.provinces[e.to].buildings.puerto > 0));
+    for (let i = 0; i < 48 * 8 && u.recarga; i++) { tick(st, 30); aiRecarga(st, "BRA", new Set()); }
+    check("bot: recarga y queda libre", !u.recarga && M.fraccionMisiles(u) >= 0.95, `${Math.round(M.fraccionMisiles(u) * 100)} %`);
+
+    // Regresión: `isSea` es undefined en tierra y los bots descartaban toda la costa
+    {
+      const { aiTickAll } = await import("../js/engine/ai.js");
+      const s = nuevo(); declareWar(s, "BRA", "ARG");
+      const playa = S.land.find((p) => !p.isSea && s.provinces[p.id].owner === "ARG" && S.edges.get(p.id).some((e) => S.provinces.get(e.to)?.isSea));
+      const d = spawnUnit(s, "BRA", "ori-2-destructor", S.edges.get(playa.id).find((e) => S.provinces.get(e.to)?.isSea).to);
+      for (let i = 0; i < 6; i++) spawnUnit(s, "ARG", "ori-2-infanteria", playa.id);
+      aiTickAll(s);
+      check("bot: su destructor bombardea la tropa de la costa", s.missiles?.some((m) => m.owner === "BRA" && m.weaponId === "tomahawk") && d.misiles.tomahawk === 2);
+      const base = S.land.find((p) => !p.isSea && s.provinces[p.id].owner === "BRA" && S.edges.get(p.id).some((e) => S.provinces.get(e.to)?.isSea));
+      s.provinces[base.id].buildings.puerto = 2;
+      s.missiles = []; d.mslCd = {}; d.misiles.tomahawk = 0; d.path = []; d.edgeLeft = null;
+      aiRecarga(s, "BRA", new Set());
+      check("bot: agotados los de tierra, se va a recargar aunque le queden antibuque", d.recarga === true);
+    }
+
+    const s2 = nuevo();
+    const x = spawnUnit(s2, "BRA", "ori-2-destructor", mar); vaciar(x);
+    const cerca = S.edges.get(vecina).map((e) => e.to).find((id) => id !== mar && S.provinces.get(id)?.isSea);
+    const sum = spawnUnit(s2, "BRA", "ori-2-suministro", cerca);
+    aiRecarga(s2, "BRA", new Set());
+    check("bot: con suministros cerca, el barco espera y el otro acude", !x.path.length && x.recarga && sum.path[sum.path.length - 1] === mar);
   }
 }
 

@@ -36,7 +36,10 @@ export function aBordo(u) {
 // de buque de carga). Así la hunden barcos, submarinos, aviones y misiles
 // antibuque con las mismas tablas que ya tenían para el transporte.
 export function combatDef(u) {
-  if (!aBordo(u)) return unitDef(u.type);
+  const def = unitDef(u.type);
+  // El buque de suministros es un mercante grande: pelea como un transporte
+  if (def?.category === "suministro") return unitDef(u.type.replace("suministro", "transporte"));
+  if (!aBordo(u)) return def;
   const d = unitDef(u.type);
   const doc = d.doctrine === "oriental" ? "ori" : "occ";
   return unitDef(`${doc}-${Math.min(Math.max(d.tier ?? 1, 1), 3)}-transporte`) || unitDef("occ-1-transporte");
