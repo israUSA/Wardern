@@ -48,6 +48,8 @@
     #ficha > .btn.tiro { flex: 1 1 30%; width: 30%; margin: 0; padding: 8px 5px; font-size: 12px; line-height: 1.25; order: 1; } #ficha:has(.tiro) > .btn.tiro ~ .tres { order: 2; }
     .blancos { grid-template-columns: repeat(3, 1fr); } .tres.dos { grid-template-columns: repeat(4, 1fr) !important; } .tres.dos button { padding: 5px 2px; font-size: 11.5px; line-height: 1.25; }
   }
+  #voz.gordo { font-size: 23px; } .bajas { list-style: none; margin: 0 0 14px; padding: 0; font-size: 12.5px; } .bajas li { display: grid; grid-template-columns: 34px 1fr auto; gap: 6px; align-items: baseline; padding: 4px 0; } .bajas time { color: var(--text-dim); font-variant-numeric: tabular-nums; font-size: 11.5px; } .bajas small { color: var(--text-dim); font-size: 11px; } .bajas .b b { color: var(--ok); } .bajas .m b { color: var(--danger); } .bajas b { font-weight: 600; }
+  @media (max-width: 759px) { #voz.gordo { font-size: 17px; } }
 </style></head>
 <body>
 <canvas id="mar"></canvas><div id="voz" aria-live="polite"></div><div id="pausado" hidden>En pausa. Puedes dar órdenes con calma</div><div id="pista"></div><div id="ficha"></div>
@@ -252,13 +254,14 @@ function escolta(L) { // cada destructor, con su vida y lo que le queda para def
 function pinta(ya) {
   const L = yo(), c = apuntado(), lejos = c && Math.hypot(c.x - L.x, c.y - L.y) > R.alcance;
   let h = "";
+  if (st.fin && !finVisto()) return;
   if (st.fin) h = final();
   else {
     const [k, txt] = estado(), barra = (c) => `<i class="carga" data-c="${c}"></i>`;
     if (!enMarcha) { pintaPlan(ya); return; }
     const vivos = L.subs.filter((x) => x.vivo), sb = vivos[0] || L.subs[0];
     h = `<div class="aviso ${k}"><span id="queda"></span>${txt}</div><div class="naves">${fila("grupo", FLOTAS[0][0], "Portaviones Nimitz", (L.cv.hp < 225 ? "Sin aviones · " : "") + haciendo("grupo"), L.cv.hp, 450)}${escolta(L)}
-      ${L.cebo || L.hubo ? fila("cebo", FLOTAS[0][1], "Señuelo: USS Cole", haciendo("cebo"), L.cebo?.hp || 0, 224) : ""}
+      ${L.cebo || L.hubo ? fila("cebo", FLOTAS[0][1], "Señuelo: " + suelto(0), haciendo("cebo"), L.cebo?.hp || 0, 224) : ""}
       ${L.plan.flota === "pinza" ? fila("ala", FLOTAS[0][1], "Segundo grupo", `${haciendo("ala")} · ${L.ala?.aa} antiaéreos`, L.ala?.hp || 0, 224) : ""}
       <div class="par">${fila("sub", FLOTAS[0][2], vivos.length > 1 ? "Submarinos (2)" : "Submarino", sb.orden === "atacar" ? haciendo("sub") : ORDENES[sb.orden][0] + (sb.recarga > 0 ? " · recarga" : ""), vivos.length)}${fila("sum", "occ-2-suministro", "Suministros", haciendo("sum"), L.sum?.hp || 0, R.sumi)}</div></div>`;
     if (sel === "sub" && vivos.length) h += `<div class="tres">${Object.entries(ORDENES).map(([id, [t]]) => `<button data-orden="${id}" class="${sb.orden === id ? "on" : ""}">${t}</button>`).join("")}</div><p class="pista">${ORDENES[sb.orden]?.[1] || "Se acerca sin parar y le lanza torpedos."} <b>Toca el mapa</b> para colocarlo.</p>`;
@@ -270,7 +273,7 @@ function pinta(ya) {
     {
       const no = !c ? "Sin contacto: aún no los ves" : L.recarga > 0 ? "Recargando misiles" : lejos ? "Demasiado lejos: acércate" : "", rota = L.cv.hp < 225;
       const f18 = rota ? "Cubierta dañada" : L.golpe ? "F/A-18 en vuelo" : L.recF > 0 ? "Rearmando F/A-18" : conCaza ? "Toca un enemigo (o aquí para dejarlo)" : !Object.keys(L.con).length ? "F/A-18: sin blancos" : !Object.values(L.con).some(alcanzan) ? "F/A-18: demasiado lejos" : "Atacar con F/A-18", av = rota ? "Cubierta dañada" : conAvion ? "Toca el mapa: ¿dónde miro?" : L.avion.vuelo ? "Avión radar en vuelo" : L.avion.rec > 0 ? "Repostando avión radar" : "Enviar avión radar";
-      h += `<button class="btn primary grande tiro" data-fuego ${no ? "disabled" : ""}>${barra("fuego")}<span>${no || `Misiles a por ${queEs(c, L.mira)}`}</span><kbd>1</kbd></button>
+      h += `<button class="btn primary grande tiro" data-fuego ${no ? "disabled" : ""}>${barra("fuego")}<span>${no || `${c.r > 55 ? "Disparar a ciegas a" : "Misiles a por"} ${queEs(c, L.mira)}`}</span><kbd>1</kbd></button>
         ${L.sum ? "" : `<p class="pista">Sin suministros: recargas lento y no repones antiaéreos.</p>`}
         <button class="btn tiro ${conCaza ? "on" : ""}" data-golpe ${!rota && !L.golpe && !(L.recF > 0) && Object.values(L.con).some(alcanzan) ? "" : "disabled"}>${barra("golpe")}<span>${f18}</span><kbd>2</kbd></button>
         <button class="btn tiro" data-avion ${rota || L.avion.vuelo || L.avion.rec > 0 ? "disabled" : ""}>${barra("avion")}<span>${av}</span><kbd>3</kbd></button>
@@ -303,22 +306,18 @@ function final() {
   if (H.parados) por.push(`<i class="b">+</i>Tus defensas pararon <b>${H.parados}</b> misiles.`);
   if (H.torpedo) por.push(`<i class="b">+</i>Tu submarino hizo <b>${H.torpedo}</b> de daño.`);
   if (H.aire) por.push(`<i class="b">+</i>Tus F/A-18 hicieron <b>${H.aire}</b> de daño.`);
-  const hu = (L) => L.naves.filter((n) => n.hp <= 0).length, ds = (n) => `<b>${n}</b> ${n > 1 ? "destructores" : "destructor"}`;
-  if (hu(b)) por.push(`<i class="b">+</i>Hundiste ${ds(hu(b))}.`); if (hu(a)) por.push(`<i class="m">−</i>Perdiste ${ds(hu(a))}.`);
   if (!a.fin && !antiaereos(a) && a.esc) por.push(`<i class="m">−</i>Acabaste sin antiaéreos.`);
-  if (!b.sum) por.push(`<i class="b">+</i>Hundiste sus suministros: no podían reponer.`);
   if (V.aire) por.push(`<i class="m">−</i>Sus aviones te hicieron <b>${V.aire}</b> de daño.`);
-  if (!a.sum) por.push(`<i class="m">−</i>Perdiste tus suministros.`);
   if (V.alCebo) por.push(`<i class="m">−</i>Gastaste <b>${V.alCebo}</b> golpes en su señuelo.`);
   if (V.alAgua) por.push(`<i class="m">−</i><b>${V.alAgua}</b> de tus misiles cayeron al agua.`);
   if (V.torpedo) por.push(`<i class="m">−</i>Su submarino te hizo <b>${V.torpedo}</b> de daño.`);
   const t = { hundido: g === 0 ? "Hundiste el Kuznetsov" : "Hundieron el Nimitz", tiempo: "Se acabó el tiempo" }[st.fin.por];
-  return `<h2 class="${g === 0 ? "gana" : g === 1 ? "pierde" : ""}">${g === 0 ? "Ganas tú" : g === 1 ? "Gana el enemigo" : "Empate"}</h2><p class="pista">${t}. Quien conserva mejor su portaviones gana.</p>
+  return `<h2 class="${g === 0 ? "gana" : g === 1 ? "pierde" : ""}">${g === 0 ? "Ganas tú" : g === 1 ? "Gana el enemigo" : "Empate"}</h2><p class="pista">${t}${st.fin.por === "tiempo" ? ". Gana quien conserva mejor su portaviones" : ` en ${reloj2(bajas().find((s) => s.clase === "hundido")?.t ?? st.t)}`}.</p>
     <div class="duelo"><div><b>${Math.max(0, Math.round(a.cv.hp / 4.5))}%</b>tu Nimitz</div><div><b>${Math.max(0, Math.round(b.cv.hp / 4.5))}%</b>su Kuznetsov</div></div>
-    <ul class="porque">${por.map((x) => `<li>${x}</li>`).join("")}</ul><button class="btn primary grande" data-otra>Otra batalla</button><p class="pista">En el mapa ves ahora dónde estaba todo.</p>`;
+    <ul class="porque">${por.map((x) => `<li>${x}</li>`).join("")}</ul>${historial()}<button class="btn primary grande" data-otra>Otra batalla</button><p class="pista">En el mapa ves ahora dónde estaba todo.</p>`;
 }
 $("ficha").addEventListener("click", (e) => {
-  const b = e.target.closest("button"); if (!b || b.disabled) return; const d = b.dataset, L = yo();
+  const b = e.target.closest("button"); if (!b || b.disabled) return; const d = b.dataset, L = yo(); if (st.fin && !("otra" in d) && !("sonido" in d)) return;
   if (d.plan) { plan = d.plan; empieza(); return; }
   if (d.op) { gusto[d.op] = OPCIONES.find(([k]) => k === d.op)[2][+d.v][0]; empieza(); return; }
   if ("guarda" in d) {
@@ -380,7 +379,11 @@ function toca(x, y, orden) {
 addEventListener("keydown", (e) => { if (e.key === "Escape" && (conCaza || conAvion)) { conCaza = conAvion = false; pinta(true); } if (e.code === "Space" && enMarcha && !st.fin && !e.target.closest("button")) { e.preventDefault(); pausa = !pausa; pinta(true); } const b = { 1: "fuego", 2: "golpe", 3: "avion" }[e.key]; if (b && enMarcha && !st.fin && e.target.tagName !== "INPUT") document.querySelector(`[data-${b}]`)?.click(); });
 for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, unlockAudio);
 let marca = null, tv = 0, sacude = 0;
-function voz(t, col = "#fff") { const v = $("voz"); v.textContent = t; v.style.color = col; v.style.opacity = t ? 1 : 0; tv = reloj + 3.2; }
+let cola = [], peso = 0, vozT = -9;
+function voz(t, col = "#fff", p = 1) { // cada aviso dura lo justo para leerlo: lo menor no tapa lo importante
+  if (!t) { cola = []; peso = 0; } else if (reloj - vozT < (peso > 1 ? 1.9 : 1.1) && p <= peso) { if (p > 1) cola.push([t, col, p]); return; } else if (peso > p && cola.length) return;
+  const v = $("voz"); v.textContent = t; v.style.color = col; v.style.opacity = t ? 1 : 0; tv = reloj + 3.2; vozT = reloj; peso = p; v.classList.toggle("gordo", p > 1);
+}
 const BIEN = "#a8e6b4", MAL = "#ff9a8a", ORO = "#ffd27a";
 const lado = (x) => (x === undefined ? 0 : (x - 460) / 460); // cada sonido viene de su lado del mapa
 let ayuda = 0; try { ayuda = localStorage.getItem("wardern-ayuda-naval") ? 9 : 0; } catch { /* se vuelve a contar */ }
@@ -396,21 +399,21 @@ function cuenta(s) {
   if (s.clase === "lanza") voz(m ? "Misiles fuera. Ahora saben dónde estás" : "¡Disparan! Y su fogonazo los delata", m ? "#fff" : ORO);
   if (s.clase === "contacto" && m) voz(s.txt === "oído" ? "Oyes un radar enemigo" : "Contacto en el radar", ORO);
   if (s.clase === "descubre") voz(m ? "¡Es un señuelo! No dispares ahí" : "Han descubierto tu señuelo", m ? BIEN : MAL);
-  if (s.clase === "cubierta") voz(m ? "¡Cubierta dañada! El Nimitz no puede lanzar aviones" : "¡Cubierta enemiga rota! Se quedan sin aviones", m ? MAL : BIEN);
-  if (s.clase === "subHundido") voz(m ? "Has perdido el submarino" : "¡Submarino enemigo hundido!", m ? MAL : BIEN);
+  if (s.clase === "cubierta") voz(m ? "¡Cubierta dañada! El Nimitz no puede lanzar aviones" : "¡Cubierta enemiga rota! Se quedan sin aviones", m ? MAL : BIEN, 2);
+  if (s.clase === "subHundido") voz(m ? "Has perdido el submarino" : "¡Submarino enemigo hundido!", m ? MAL : BIEN, 2);
   if (s.clase === "despegan" && m) voz("Tus F/A-18 despegan");
   if (s.clase === "sueltan" && !m) voz("¡Aviones enemigos atacan!", MAL);
   if (s.clase === "guardia") voz(m ? "Tus cazas frenan parte del ataque" : "Sus cazas frenan parte de tu ataque", m ? BIEN : MAL);
-  if (s.clase === "sumHundido") voz(m ? "Has perdido tus suministros: ya no repones antiaéreos" : "¡Suministros enemigos hundidos! Ya no reponen antiaéreos", m ? MAL : BIEN);
-  if (s.clase === "escHundido") voz(m ? `Han hundido el ${DESTR[0][s.k]}` : "¡Destructor enemigo hundido!", m ? MAL : BIEN);
+  if (s.clase === "sumHundido") voz(m ? "Has perdido tus suministros: ya no repones antiaéreos" : "¡Suministros enemigos hundidos! Ya no reponen antiaéreos", m ? MAL : BIEN, 2);
+  if (s.clase === "escHundido") voz(m ? `Han hundido el ${DESTR[0][s.k]}` : "¡Destructor enemigo hundido!", m ? MAL : BIEN, 2);
   if (s.clase === "satelite" && m) voz("Un satélite los ha visto: ahí puede estar", ORO);
   if (s.clase === "perdido" && m) voz("Ya no están ahí. Tu flota espera órdenes", ORO);
   if (s.clase === "seco") voz(m ? "¡Sin antiaéreos! Ve con el barco de suministros" : "¡Se han quedado sin antiaéreos! Aprovecha", m ? MAL : BIEN);
   if (s.clase === "lleno" && m) voz("Antiaéreos llenos", BIEN);
-  if (s.clase === "alaHundido") voz(m ? "Has perdido el segundo grupo" : "¡Destructor enemigo hundido!", m ? MAL : BIEN);
+  if (s.clase === "alaHundido") voz(m ? "Has perdido el segundo grupo" : "¡Destructor enemigo hundido!", m ? MAL : BIEN, 2);
   if (s.clase === "finge" && m) voz("Finges huir. A ver si te siguen", ORO);
-  if (s.clase === "ceboHundido") { if (m) voz("Tu señuelo se hunde, pero cumplió", ORO); }
-  if (s.clase === "torpedo") voz(m ? (s.emb ? `¡Emboscada! ${s.n} torpedos dan` : `${s.n} torpedos dan`) : `¡Submarino enemigo! ${s.n} torpedos dan`, m ? BIEN : MAL);
+  if (s.clase === "ceboHundido") { if (m) voz("Tu señuelo se hunde, pero cumplió", ORO, 2); }
+  if (s.clase === "torpedo") { const q = ["fallan los torpedos", "da un torpedo", `dan ${s.n} torpedos`][Math.min(2, s.n)]; voz(m ? s.emb && s.n ? `¡Emboscada! ${q}` : `Tu submarino ataca: ${q}` : `¡Submarino enemigo! ${q}`, m === !!s.n ? BIEN : MAL, s.n ? 2 : 1); };
   if (s.clase === "salva") {
     const q = s.s; if (!m && q.da) sacude = Math.min(7, q.da * 1.6); if (q.a === "cebo" && m && el().cebo) yo().con.cebo && (yo().con.cebo.tipo = "cebo");
     if (q.agua > q.n / 2) voz(m ? "Al agua: ya no estaban ahí" : "Sus misiles caen al agua: te habías movido", m ? MAL : BIEN);
@@ -419,6 +422,26 @@ function cuenta(s) {
     else voz(`${q.da} de ${q.n} dan en ${q.a === "grupo" ? m ? "su flota" : "tu flota" : q.a === "sum" ? "los suministros" : "un destructor"}${q.naves && q.a === "grupo" ? ` (${q.naves} en destructores)` : ""}`, m ? BIEN : MAL);
   }
 }
+
+// ---- Bajas: quién, cuándo y con qué ----
+const CV = ["Portaviones Nimitz", "Portaviones Kuznetsov"], reloj2 = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+const suelto = (i) => DESTR[i][st.L[i].naves.find((n) => n.fuera)?.k ?? 2]; // el destructor que va de señuelo o de segundo grupo
+const caido = (s) => ({ hundido: CV[s.i], escHundido: DESTR[s.i][s.k], ceboHundido: suelto(s.i), alaHundido: suelto(s.i), sumHundido: "Suministros", subHundido: "Submarino" }[s.clase]);
+const bajas = () => st.sucesos.filter((s) => caido(s));
+function historial() {
+  const con = (s) => s.clase === "subHundido" ? "lo oyeron tus destructores".replace("tus", s.i ? "tus" : "sus") : { torpedos: s.i ? "tu submarino" : "su submarino", misiles: s.i ? "tus misiles" : "sus misiles", aviones: s.i ? "tus F/A-18" : "sus aviones" }[s.por];
+  const B = bajas(); return B.length ? `<div class="titulo">Hundidos, por orden</div><ul class="bajas">${B.map((s) => `<li class="${s.i ? "b" : "m"}"><time>${reloj2(s.t)}</time><b>${caido(s)}</b><small>${con(s)}</small></li>`).join("")}</ul>` : "";
+}
+function restos(g, letra) { // donde se hundió un barco queda la mancha, y al final su nombre
+  for (const s of bajas()) {
+    if (s.wx === undefined) { const v = s.clase === "escHundido" && humos[s.i].esc[s.k]; s.wx = v?.px ?? s.x; s.wy = v?.py ?? s.y; s.wr = reloj; }
+    const e = Math.min(1, (reloj - s.wr) / 5), z = s.clase === "hundido" ? 1.8 : 1; if (e < .2) continue;
+    g.save(); g.translate(s.wx, s.wy); g.scale(1, .6); g.fillStyle = `rgba(12,24,36,${.3 * e})`; for (const [x, y, q] of [[0, 0, 17], [11, 6, 11], [-12, 5, 10], [4, -9, 9]]) { g.beginPath(); g.arc(x * z, y * z, q * z * (.5 + e * .5), 0, 7); g.fill(); } g.restore();
+    g.fillStyle = `rgba(214,220,226,${.55 * e})`; for (let k = 0; k < 6; k++) g.fillRect(s.wx + (azar(k + s.t) - .5) * 34 * z, s.wy + (azar(k + 7 + s.t) - .5) * 16 * z + Math.sin(reloj * 1.3 + k), 3.2, 1.4);
+    if (st.fin && finVisto()) letra(g, caido(s) + ", hundido", s.wx, s.wy + 20 * z, s.i ? "#ffb3a6aa" : "#cfe3ffaa", 10);
+  }
+}
+const finVisto = () => st.fin && reloj - st.finR > 2.6; // primero se ve hundirse, luego el resultado
 
 // ---- El mapa y lo que se ve en él ----
 let fondo, medida = "";
@@ -482,15 +505,16 @@ function dibuja() {
     if (conCaza) for (const c of Object.values(L.con)) aro(g, c.x, c.y, 40 + 3 * Math.sin(reloj * 5), alcanzan(c) ? "#ffd27a" : "#ffffff44", [], 2.2);
     if (encima?.c) aro(g, encima.c.x, encima.c.y, 46, "#ff8a78", [], 2.2);
   }
+  restos(g, letra);
   // los míos
   for (const s of L.subs) if (s.vivo) { submarinoEn(g, 0, s, .92); if (!s.n || Math.hypot(s.x - L.subs[0].x, s.y - L.subs[0].y) > 60) letra(g, "Submarino", s.x, s.y + 27, sel === "sub" ? "#ffd27a" : "#cfe3ff", 11); }
   if (L.sum) { if (!todo && enMarcha) aro(g, L.sum.x, L.sum.y, R.junto, L.cargando ? "#a8e6b4aa" : "#a8e6b433", [3, 7]); sumiEn(g, 0, L.sum); letra(g, "Suministros", L.sum.x, L.sum.y - 20, sel === "sum" ? "#ffd27a" : "#cfe3ffbb", 10); if (L.sum.hp < L.sum.max) vida(g, L.sum.x, L.sum.y + 17, L.sum.hp / L.sum.max); }
   if (L.ala) { alaEn(g, 0, L.ala); letra(g, "Segundo grupo", L.ala.x, L.ala.y + 31, sel === "ala" ? "#ffd27a" : "#cfe3ff", 11); }
   if (L.cebo) { ceboEn(g, 0, L.cebo); letra(g, "Señuelo", L.cebo.x, L.cebo.y + 31, sel === "cebo" ? "#ffd27a" : "#cfe3ff", 11); }
-  flota(g, 0, L.x, L.y); letra(g, "Tu flota", L.x, bajo(L), sel === "grupo" ? "#ffd27a" : "#cfe3ff");
+  flota(g, 0, L.x, L.y); if (L.cv.hp > 0 || L.esc) letra(g, "Tu flota", L.x, bajo(L), sel === "grupo" ? "#ffd27a" : "#cfe3ff");
   // el enemigo: solo lo que sabes de él
   if (todo) {
-    flota(g, 1, o.x, o.y); letra(g, "Flota enemiga", o.x, bajo(o), "#ffb3a6");
+    flota(g, 1, o.x, o.y); if (o.cv.hp > 0 || o.esc) letra(g, "Flota enemiga", o.x, bajo(o), "#ffb3a6");
     if (o.cebo) { ceboEn(g, 1, o.cebo); letra(g, "Su señuelo", o.cebo.x, o.cebo.y + 31, "#ffb3a6", 11); }
     for (const s of o.subs) if (s.vivo) { submarinoEn(g, 1, s, 1); letra(g, "Su submarino", s.x, s.y + 27, "#ffb3a6", 11); }
     if (o.sum) { sumiEn(g, 1, o.sum); letra(g, "Suministros", o.sum.x, o.sum.y - 20, "#ffb3a6", 10); }
@@ -501,8 +525,8 @@ function dibuja() {
       const real = q.id === "grupo" ? o : o[q.id], claro = q.vivo && q.ve === 2 && q.tipo !== "?";
       if (claro && real) { if (q.id === "grupo") flota(g, 1, real.x, real.y); else if (q.id === "sum") sumiEn(g, 1, real); else if (q.id === "ala") alaEn(g, 1, real); else ceboEn(g, 1, real); }
       else {
-        const u = q.vivo ? .16 + .08 * Math.sin(reloj * 4) : .1; g.fillStyle = `rgba(224,85,69,${u})`; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.fill();
-        aro(g, q.x, q.y, q.r, q.vivo ? "#ff8a78" : "#ff8a7899", q.vivo ? [] : [6, 6], 2); letra(g, q.tipo === "?" ? "?" : q.tipo === "cebo" ? "×" : "!", q.x, q.y + 7, "#ffd9d2", 21);
+        g.globalAlpha = q.vivo ? 1 : Math.max(.35, 1 - Math.max(0, q.r - 40) / 75); const u = q.vivo ? .16 + .08 * Math.sin(reloj * 4) : .1; g.fillStyle = `rgba(224,85,69,${u})`; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.fill();
+        aro(g, q.x, q.y, q.r, q.vivo ? "#ff8a78" : "#ff8a7899", q.vivo ? [] : [6, 6], 2); g.globalAlpha = 1; letra(g, q.tipo === "?" ? "?" : q.tipo === "cebo" ? "×" : "!", q.x, q.y + 7, "#ffd9d2", 21);
       }
       const y = (claro && q.id === "grupo" ? bajo(real) : q.y + (claro ? 31 : q.r + 15)); letra(g, nombre(q), q.x, y, "#ffb3a6"); letra(g, hace(q), q.x, y + 14 / k, "#ffffffb0", 10.5);
       if (q === marcado && enMarcha) { const r = Math.max(30, q.r + 7), v = 4; g.strokeStyle = "#ffd27a"; g.lineWidth = 2.4; for (let a = 0; a < 4; a++) { g.beginPath(); g.arc(q.x, q.y, r + v * Math.sin(reloj * 3) * .5, a * Math.PI / 2 + .55, a * Math.PI / 2 + 1.02); g.stroke(); } }
@@ -657,8 +681,9 @@ function editor() {
 let antes = performance.now(), acum = 0;
 function cuadro(ahora) {
   const dt = Math.min(.1, (ahora - antes) / 1000); antes = ahora; reloj += dt;
-  if (enMarcha && !pausa) { const f = st.fin; paso(st, dt); if (yo().cebo) yo().hubo = true; for (; visto < st.sucesos.length; visto++) if (!f) cuenta(st.sucesos[visto]); if (!f && st.fin) $("ficha").scrollTop = 0; }
-  if (reloj > tv) $("voz").style.opacity = 0;
+  if (enMarcha && !pausa) { const f = st.fin; paso(st, f && !finVisto() ? dt * .4 : dt); if (!f && st.fin) { st.finR = reloj; cola = []; peso = 0; const g = st.fin.gana; voz(st.fin.por === "tiempo" ? "Se acabó el tiempo" : g === 0 ? "¡El Kuznetsov se hunde!" : "El Nimitz se hunde", g === 0 ? BIEN : g === 1 ? MAL : ORO, 3); } if (yo().cebo) yo().hubo = true; for (; visto < st.sucesos.length; visto++) if (!f) cuenta(st.sucesos[visto]); if (!f && st.fin) $("ficha").scrollTop = 0; }
+  if (cola.length && reloj - vozT > 1.9) { peso = 0; voz(...cola.shift()); }
+  if (reloj > tv) { $("voz").style.opacity = 0; peso = 0; }
   $("pausado").hidden = !(pausa && enMarcha && !st.fin);
   if (enMarcha) { cargas(); if (!st.fin && !pausa) ensena(); }
   if (reloj - acum > .2 && !apretado) { acum = reloj; pinta(); }

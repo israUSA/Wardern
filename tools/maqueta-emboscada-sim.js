@@ -6,13 +6,13 @@ import { MAP } from "../js/data/map-data.js";
 
 export const R = {
   radar: 215, oye: 335, vista: 85, aparte: 175, aparteUno: 120, identifica: 205, alcance: 340,
-  salva: 8, porDestructor: 1.5, recarga: 8, sinSum: 2.5, vuelo: 130, danio: 36, // los misiles no se acaban: se recargan
+  salva: 8, porDestructor: 1.5, recarga: 8, sinSum: 2.5, vuelo: 130, danio: 30, // los misiles no se acaban: se recargan
   antiaereos: 2, sam: .4, samRadar: .68, ventana: 6, canon: .25, canonCebo: .25, dosLados: .2,
-  torpedos: 3, torpedoPk: .6, torpedoDanio: 36, emboscada: 2, quieto: 5, tiroSub: 55, recTorpedo: 9,
-  oyeSub: 78, oyeSubQuieto: 26, crece: 9, fin: 100, satelite: 7, extraPinza: 2, finge: 7, fingeRadar: false, rastro: 25, persigue: 170, cerca: 180, timon: .5, firme: 7, tramo: 170, terco: 1,
+  torpedos: 3, torpedoPk: .6, torpedoDanio: 32, emboscada: 2, quieto: 5, tiroSub: 55, recTorpedo: 9,
+  oyeSub: 78, oyeSubQuieto: 26, crece: 9, caduca: 90, busca: 40, fin: 100, satelite: 4, extraPinza: 2, finge: 7, fingeRadar: false, rastro: 25, persigue: 170, cerca: 180, timon: .5, firme: 7, tramo: 170, terco: 1,
   sumi: 170, canonSumi: .15, sumiTorpedo: 1.5, crecesumi: 1.5, destructor: 100, aa: 8, aDestructor: .35, aDestructorApunta: .8, torpedoDestructor: .35, junto: 95, vuelveCon: .2, repone: .7,
   vel: { grupo: 27, cebo: 31, ala: 33, sum: 26, sub: 23, avion: 125, golpe: 120 }, giro: 1.1,
-  golpeMisiles: 5, guardia: 4, golpeLejos: 350, recGolpe: 17, recAvion: 12,
+  golpeMisiles: 5, guardia: 4, golpeLejos: 350, recGolpe: 17, recAvion: 6,
 };
 // Un plan es solo esta lista de decisiones. "A tu gusto" usa exactamente las mismas.
 export const PLANES = {
@@ -162,17 +162,17 @@ function aviones(st, L, dt) {
 function herido(st, L, n, porQue) {
   const antes = L.cv.hp; L.cv.hp = Math.max(0, L.cv.hp - n); st.L[1 - L.i].hechos.dado += antes - L.cv.hp;
   if (antes >= 225 && L.cv.hp < 225 && L.cv.hp > 0) di(st, L.i, "cubierta", "", L.x, L.y);
-  if (L.cv.hp <= 0 && !st.fin) { di(st, L.i, "hundido", porQue, L.x, L.y); st.fin = { gana: 1 - L.i, por: "hundido" }; }
+  if (L.cv.hp <= 0 && !st.fin) { di(st, L.i, "hundido", "", L.x, L.y, { por: porQue }); st.fin = { gana: 1 - L.i, por: "hundido" }; }
 }
 function toca(st, o, id, n, porQue, nave) { // daño a cualquier parte de la flota
   if (nave) {
     if (nave.hp <= 0) return; nave.hp -= n;
-    if (nave.hp <= 0) { nave.aa = 0; di(st, o.i, "escHundido", "", o.x, o.y, { k: nave.k }); }
+    if (nave.hp <= 0) { nave.aa = 0; di(st, o.i, "escHundido", "", o.x, o.y, { k: nave.k, por: porQue }); }
     return;
   }
   if (id === "grupo") return herido(st, o, n, porQue);
   const p = o[id]; if (!p) return;
-  p.hp -= n; if (p.hp <= 0) { di(st, o.i, id + "Hundido", "", p.x, p.y); o[id] = null; }
+  p.hp -= n; if (p.hp <= 0) { di(st, o.i, id + "Hundido", "", p.x, p.y, { por: porQue }); o[id] = null; }
 }
 
 const TIPO = { grupo: "cv", cebo: "cebo", ala: "ala", sum: "sum" };
@@ -196,7 +196,7 @@ function mira(st, i, dt) { // lo que el bando i sabe del otro
       const f = ve === 1 ? 16 : 0, n = L.con[id] = { id, x: p.x + Math.sin(st.t * .4 + i) * f, y: p.y + Math.cos(st.t * .33 + i) * f, r: ve === 1 ? 32 : 18, t: st.t, vivo: true, ve, tipo: c?.tipo || "?" };
       if (sabe) { if (n.tipo === "?" && id === "cebo") di(st, i, "descubre", "", p.x, p.y); n.tipo = TIPO[id]; }
       if (!c) di(st, i, "contacto", ve === 1 ? "oído" : "visto", n.x, n.y);
-    } else if (c) { c.vivo = false; c.r += (id === "sum" ? R.crecesumi : R.crece) * dt; if (c.r > 150 || (id === "sum" && ojos.some((e) => !e.sub && D(e.p, c) < R.vista - 10))) delete L.con[id]; } // el de suministros apenas se mueve: su sitio se recuerda
+    } else if (c) { c.vivo = false; c.r += (id === "sum" ? R.crecesumi : R.crece) * dt; if (c.r > (id === "sum" ? 150 : R.caduca) || (id === "sum" && ojos.some((e) => !e.sub && D(e.p, c) < R.vista - 10))) delete L.con[id]; } // el de suministros apenas se mueve: su sitio se recuerda
   }
   L.ciego = L.con.grupo || L.con.cebo ? 0 : (L.ciego || 0) + dt; // nadie se esconde para siempre
   if (L.ciego > R.satelite) {
@@ -267,7 +267,7 @@ function vuelan(st) {
         if (m.r === "agua") o.hechos.alAgua++;
         else {
           if (m.id === "cebo") o.hechos.alCebo++;
-          if (m.r === "da") { if (m.nave) s.naves = (s.naves || 0) + 1; else if (s.aire && m.id === "grupo") L.hechos.aire += R.danio; toca(st, o, m.id, R.danio, "misiles", m.nave); } else if (m.id !== "cebo") o.hechos.parados++;
+          if (m.r === "da") { if (m.nave) s.naves = (s.naves || 0) + 1; else if (s.aire && m.id === "grupo") L.hechos.aire += R.danio; toca(st, o, m.id, R.danio, s.aire ? "aviones" : "misiles", m.nave); } else if (m.id !== "cebo") o.hechos.parados++;
         }
       }
     }
@@ -346,6 +346,7 @@ function comandante(st, i) {
   if (L.cebo && !M.cebo && !L.cebo.dest) L.cebo.dest = D(L.cebo, casa) > 230 ? punto(L.cebo, hacia(L, casa) + (L.ruta ? -.5 : .5), 70) : punto(L.cebo, az() * 7, 70);
   if (L.ala && M.ala) { const m = L.con[L.alaVa]; if (m) L.ala.dest = D(L.ala, m) > 210 ? { x: m.x, y: m.y } : null; }
   else if (L.ala) { const m = c || casa, lado = L.lado ||= hacia(L, m) < 1.5 && i === 0 ? 1 : -1; L.ala.dest = punto(m, hacia(m, L) - lado * (1.25 + .25 * Math.sin(st.t * .3)), c ? 210 : 300); }
+  if (c && !c.vivo && c.r > R.busca && (!M.grupo || L.ataca)) mandaAvion(st, i, c.x, c.y); // se está perdiendo: el avión va a mirar donde lo vieron
   if (L.sinContacto > 4 && (!M.grupo || L.ataca)) mandaAvion(st, i, casa.x + (az() - .5) * 200, casa.y + (az() - .5) * 200);
   if (L.ataca) { // con un blanco marcado, solo a ese; los aviones siguen con lo suyo
     const b = L.con[L.ataca]; if (c && c.r < 70 && P.aire === "ataque") mandaGolpe(st, i, c.id); if (b && b.r <= 55) dispara(st, i, b.id); return;
