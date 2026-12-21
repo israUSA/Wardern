@@ -35,10 +35,13 @@
   #ficha .btn:disabled { opacity: .5; cursor: default; } .pie { margin-top: 8px; }
   .duelo { display: grid; grid-template-columns: 1fr 1fr; font-size: 11.5px; color: var(--text-dim); margin: 10px 0; } .duelo b { display: block; font-size: 26px; color: var(--text); }
   .porque { list-style: none; padding: 0; margin: 0 0 14px; font-size: 12.5px; line-height: 1.5; } .porque li { padding: 6px 0; border-top: 1px solid #ffffff12; } .porque i { font-style: normal; font-weight: 700; margin-right: 6px; } .porque .b { color: var(--ok); } .porque .m { color: var(--danger); }
+  #queda { float: right; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; } #queda.poco { color: var(--danger); }
+  @media (max-width: 759px) { #ficha { left: 8px; right: 8px; top: 44%; bottom: 8px; width: auto; max-height: none; } #voz { right: 0; top: 10px; font-size: 15px; padding: 0 12px; } #pausado { right: 0; top: 34px; } }
 </style></head>
 <body>
 <canvas id="mar"></canvas><div id="voz" aria-live="polite"></div><div id="pausado" hidden>En pausa. Puedes dar órdenes con calma</div><div id="ficha"></div>
 <script type="module">
+import { play, unlockAudio, toggleMute, isMuted } from "../js/ui/sound.js";
 import { COUNTRIES } from "../js/data/countries-data.js";
 import { nueva, paso, ponCebo, ordenaSubs, dispara, mandaAvion, mandaGolpe, mejor, tierra, aXY, PROVINCIAS, PASOS, PLANES, SITIOS, puesto, vivas, antiaereos, R } from "./maqueta-emboscada-sim.js";
 const $ = (id) => document.getElementById(id), S = (id) => `../assets/sprites/v-${id}.svg`, imgs = {};
@@ -159,7 +162,7 @@ function casco(g, n) {
   }
 }
 
-const bajo = (L) => Math.max(L.y + 44, ...vivas(L).map((e) => puesto(L, e.k).y + 34));
+const bajo = (L) => Math.max(L.y + 44, ...vivas(L).map((e) => (humos[L.i].esc[e.k].py ?? puesto(L, e.k).y) + 36));
 const calma = matchMedia("(prefers-reduced-motion: reduce)").matches;
 // ---- La partida ----
 const FLOTAS = [["occ-2-portaviones", "occ-2-destructor", "occ-2-submarino", "occ-2-awacs", "harpoon", "occ-2-caza"], ["ori-2-portaviones", "ori-2-destructor", "ori-2-submarino", "ori-2-awacs", "kh31p", "ori-2-caza"]];
@@ -185,6 +188,7 @@ let firma = "", apretado = false;
 addEventListener("pointerdown", (e) => { apretado = !!e.target.closest("#ficha"); }); for (const t of ["pointerup", "pointercancel"]) addEventListener(t, () => { apretado = false; });
 function cargas() { // las barras se llenan solas, sin repintar el panel
   const L = yo(), v = { fuego: L.recarga > 0 ? 1 - L.recarga / L.recT : 1, golpe: L.golpe ? 0 : L.recF > 0 ? 1 - L.recF / L.recFT : 1, avion: L.avion.vuelo ? 0 : 1 - L.avion.rec / R.recAvion };
+  const q = Math.max(0, Math.ceil(R.fin - st.t)), qt = `${Math.floor(q / 60)}:${String(q % 60).padStart(2, "0")}`, e = $("queda"); if (e && e.textContent !== qt) { e.textContent = qt; e.className = q <= 20 ? "poco" : ""; }
   for (const b of document.querySelectorAll(".carga")) { const x = v[b.dataset.c]; b.style.transform = `scaleX(${x})`; b.style.opacity = x < 1 ? 1 : 0; }
 }
 const hace = (c) => c.vivo ? (c.ve === 1 ? "lo oyes ahora" : "lo ves ahora") : `visto hace ${Math.max(1, Math.round(st.t - c.t))} s`;
@@ -210,7 +214,7 @@ function pinta(ya) {
     const [k, txt] = estado(), barra = (c) => `<i class="carga" data-c="${c}"></i>`;
     if (!enMarcha) { pintaPlan(ya); return; }
     const vivos = L.subs.filter((x) => x.vivo), sb = vivos[0] || L.subs[0];
-    h = `<div class="aviso ${k}">${txt}</div><div class="naves">${fila("grupo", FLOTAS[0][0], "Portaviones Nimitz", L.cv.hp < 225 ? "Cubierta rota: sin aviones" : `Radar ${L.radar ? "encendido" : "apagado"}`, L.cv.hp, 450)}${escolta(L)}
+    h = `<div class="aviso ${k}"><span id="queda"></span>${txt}</div><div class="naves">${fila("grupo", FLOTAS[0][0], "Portaviones Nimitz", L.cv.hp < 225 ? "Cubierta rota: sin aviones" : `Radar ${L.radar ? "encendido" : "apagado"}`, L.cv.hp, 450)}${escolta(L)}
       ${L.cebo || L.hubo ? fila("cebo", FLOTAS[0][1], "Señuelo: USS Cole", "Finge ser el portaviones", L.cebo?.hp || 0, 224) : ""}
       ${L.plan.flota === "pinza" ? fila("ala", FLOTAS[0][1], "Segundo grupo", `${L.ala?.aa} antiaéreos`, L.ala?.hp || 0, 224) : ""}
       ${fila("sub", FLOTAS[0][2], vivos.length > 1 ? "Submarinos (2)" : "Submarino", `${ORDENES[sb.orden][0]} · ${sb.recarga > 0 ? "recargando torpedos" : "torpedos listos"}`, vivos.length)}</div>`;
@@ -226,12 +230,13 @@ function pinta(ya) {
         <p class="pista">${c ? `Blanco: <b>${nombre(c)}</b>, ${hace(c)}.` : "Sin blanco."}${L.sum ? "" : " Sin suministros: recargas lento y no repones antiaéreos."}</p>
         <button class="btn tiro" data-golpe ${!rota && !L.golpe && !(L.recF > 0) && c && Math.hypot(c.x - L.x, c.y - L.y) < R.golpeLejos ? "" : "disabled"}>${barra("golpe")}<span>${f18}</span><kbd>2</kbd></button>
         <button class="btn tiro" data-avion ${rota || L.avion.vuelo || L.avion.rec > 0 ? "disabled" : ""}>${barra("avion")}<span>${av}</span><kbd>3</kbd></button>
-        <div class="tres pie"><button data-pausa>${pausa ? "Seguir" : "Pausa"}</button><button data-auto class="${L.auto ? "on" : ""}">${L.auto ? "Va con el plan" : "Volver al plan"}</button></div>`;
+        <div class="tres pie"><button data-pausa>${pausa ? "Seguir" : "Pausa"}</button><button data-auto class="${L.auto ? "on" : ""}">${L.auto ? "Va con el plan" : "Volver al plan"}</button><button data-sonido aria-pressed="${!isMuted()}">${isMuted() ? "Sin sonido" : "Con sonido"}</button></div>`;
     }
   }
   if (h === firma && !ya) return;
   firma = h; const p = $("ficha"), y = p.scrollTop, foco = document.activeElement?.closest?.("#ficha button"), n = foco && [...p.querySelectorAll("button")].indexOf(foco);
   p.innerHTML = h; p.scrollTop = y; if (foco) p.querySelectorAll("button")[n]?.focus({ preventScroll: true });
+  if (!st.fin) cargas();
 }
 function pintaPlan(ya) {
   const L = yo(), P = elegido(), boton = (id, t) => `<button data-plan="${id}" class="${plan === id ? "on" : ""}" aria-pressed="${plan === id}">${t}</button>`;
@@ -290,6 +295,7 @@ $("ficha").addEventListener("click", (e) => {
   if ("golpe" in d) { manda(); mandaGolpe(st, 0, apuntado().id); }
   if ("avion" in d) conAvion = !conAvion;
   if ("pausa" in d) pausa = !pausa;
+  if ("sonido" in d) toggleMute(); else play("orden");
   if ("auto" in d) { L.auto = !L.auto; voz(L.auto ? "Tu flota sigue el plan" : "Mandas tú"); }
   if ("otra" in d) { empieza(); return; }
   if (L.cebo) L.hubo = true;
@@ -300,21 +306,23 @@ $("mar").addEventListener("click", (e) => {
   if (st.fin) return; const L = yo(), x = (e.clientX - ox) / k, y = (e.clientY - oy) / k;
   if (conAvion) { manda(); mandaAvion(st, 0, x, y); conAvion = false; pinta(true); return; }
   for (const c of Object.values(L.con)) if (Math.hypot(c.x - x, c.y - y) < Math.max(26, c.r)) { blanco = c.id; pinta(true); return; }
-  for (const [id, p] of [["cebo", L.cebo], ["ala", L.ala], ...L.subs.map((s) => ["sub", s.vivo && s]), ["grupo", L]]) if (enMarcha && p && Math.hypot(p.x - x, p.y - y) < 24) { sel = id; pinta(true); return; }
+  for (const [id, p] of [["cebo", L.cebo], ["ala", L.ala], ...L.subs.map((s) => ["sub", s.vivo && s]), ["grupo", L]]) if (enMarcha && p && Math.hypot(p.x - x, p.y - y) < Math.max(24, 20 / k)) { sel = id; pinta(true); return; }
   if (tierra(x, y, 6)) { voz("Ahí hay tierra"); return; }
   if (!enMarcha) { if (L.subs[0].orden !== "emboscar") return; ordenaSubs(L, "emboscar", { x, y }); }
   else if (sel === "sub") { manda(); ordenaSubs(L, "emboscar", { x, y }); }
   else if (sel === "ala" && L.ala) { manda(); L.ala.dest = { x, y }; }
   else if (sel === "cebo" && L.cebo) { manda(); L.cebo.dest = { x, y }; }
   else { manda(); L.pide = false; L.dest = { x, y }; }
-  marca = { x, y, t: reloj }; pinta(true);
+  marca = { x, y, t: reloj }; play("orden"); pinta(true);
 });
 addEventListener("keydown", (e) => { if (e.code === "Space" && enMarcha && !st.fin && !e.target.closest("button")) { e.preventDefault(); pausa = !pausa; pinta(true); } const b = { 1: "fuego", 2: "golpe", 3: "avion" }[e.key]; if (b && enMarcha && !st.fin && e.target.tagName !== "INPUT") document.querySelector(`[data-${b}]`)?.click(); });
+for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, unlockAudio);
 let marca = null, tv = 0, sacude = 0;
 function voz(t, col = "#fff") { const v = $("voz"); v.textContent = t; v.style.color = col; v.style.opacity = t ? 1 : 0; tv = reloj + 3.2; }
 const BIEN = "#a8e6b4", MAL = "#ff9a8a", ORO = "#ffd27a";
 function cuenta(s) {
-  const m = s.i === 0;
+  const m = s.i === 0, son = { lanza: "misil", despegan: m && "misil", sueltan: m ? "misil" : "alarma", contacto: m && "sonar", satelite: m && "sonar", descubre: m && "sonar", torpedo: "torpedo", cubierta: "explosion", subHundido: "explosion", sumHundido: "explosion", escHundido: "explosion", alaHundido: "explosion", ceboHundido: "explosion", lleno: m && "lista", seco: m && "alarma" }[s.clase];
+  if (son) play(son); if (s.clase === "lanza" && !m) play("alarma");
   if (s.clase === "lanza") voz(m ? "Misiles fuera. Ahora saben dónde estás" : "¡Disparan! Y su fogonazo los delata", m ? "#fff" : ORO);
   if (s.clase === "contacto" && m) voz(s.txt === "oído" ? "Oyes un radar enemigo" : "Contacto en el radar", ORO);
   if (s.clase === "descubre") voz(m ? "¡Es un señuelo! No dispares ahí" : "Han descubierto tu señuelo", m ? BIEN : MAL);
@@ -345,7 +353,7 @@ function cuenta(s) {
 let fondo, medida = "";
 function encaja() {
   const d = devicePixelRatio || 1, m = [innerWidth, innerHeight, d].join(); if (m === medida) return; medida = m;
-  k = Math.min((innerWidth - 344) / 920, innerHeight / 790); ox = Math.max(0, (innerWidth - 344 - 920 * k) / 2); oy = (innerHeight - 790 * k) / 2;
+  const movil = innerWidth < 760, W = innerWidth - (movil ? 0 : 344), H = innerHeight * (movil ? .44 : 1); k = Math.min(W / 920, H / 790); ox = Math.max(0, (W - 920 * k) / 2); oy = (H - 790 * k) / 2;
   const c = $("mar"); c.width = innerWidth * d; c.height = innerHeight * d;
   const f = document.createElement("canvas"); f.width = c.width; f.height = c.height; const g = f.getContext("2d");
   g.scale(d, d); g.fillStyle = "#2e5f8a"; g.fillRect(0, 0, innerWidth, innerHeight); g.translate(ox, oy); g.scale(k, k); g.lineJoin = "round";
@@ -354,14 +362,14 @@ function encaja() {
   for (const p of PROVINCIAS) { traza(p); g.fillStyle = COUNTRIES[p.country].color; g.fill(); g.strokeStyle = "#10141a88"; g.lineWidth = 1.2; g.stroke(); }
   fondo = aImagen(f); fondo.id = "tierra"; fondo.alt = ""; $("tierra")?.remove(); c.before(fondo);
 }
-const letra = (g, t, x, y, col, n = 12, e = k) => { g.font = `600 ${n / e}px system-ui, sans-serif`; g.textAlign = "center"; g.lineWidth = 3.5 / e; g.strokeStyle = "#0a1420cc"; g.lineJoin = "round"; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); };
+const escribe = (g, t, x, y, col, n = 12, e = k) => { g.font = `600 ${n / e}px system-ui, sans-serif`; g.textAlign = "center"; g.lineWidth = 3.5 / e; g.strokeStyle = "#0a1420cc"; g.lineJoin = "round"; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); };
 const aro = (g, x, y, r, col, trazo = [], w = 1.6) => { g.strokeStyle = col; g.lineWidth = w; g.setLineDash(trazo); g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.setLineDash([]); };
 const ES = .44;
 function flota(g, i, x, y) {
   const L = st.L[i], v = humos[i]; v.cv.hp = L.cv.hp;
   if (L.cv.hp <= 0 && v.cv.hundeT === undefined) v.cv.hundeT = reloj;
   const n = Math.min(4, Math.floor((450 - L.cv.hp) / 70)); while (v.cv.fuegos.length < n) v.cv.fuegos.push([(azar(v.cv.fuegos.length + i) - .5) * 90, (.5 - azar(v.cv.fuegos.length + i)) * 32]);
-  const dt = Math.min(.1, reloj - (v.rt || 0)), nuevo = reloj - (v.rt || 0) > .5; v.rt = reloj;
+  const dt = Math.min(.1, reloj - (v.rt || 0)), nuevo = v.rt === undefined || reloj - v.rt > .5; v.rt = reloj;
   const mios = L.naves.filter((n) => !n.fuera).map((n) => Object.assign(v.esc[n.k], { n }));
   for (const e of mios) { // los destructores siguen al portaviones cada uno a su aire
     if (e.n.hp <= 0 && e.hundeT === undefined) { e.hundeT = reloj; } if (e.hundeT !== undefined && !nuevo) continue; // el que se hunde se queda atrás
@@ -371,10 +379,10 @@ function flota(g, i, x, y) {
   }
   const t = [[v.cv, x, y, L.rb], ...mios.map((e) => [e, e.px, e.py, e.sp > 6 ? undefined : L.rb])].sort((a, b) => a[2] - b[2]);
   for (const [b, bx, by, rb] of t) barcoEn(g, b, bx, by, ES, rb);
-  for (const e of mios) if (e.n.hp > 0 && e.n.hp < e.n.max) vida(g, e.px, e.py + 19, e.n.hp / e.n.max);
-  if (L.cv.hp > 0 && L.cv.hp < 450) vida(g, x, y + 27, L.cv.hp / 450, 46);
+  for (const e of mios) if (e.n.hp > 0 && e.n.hp < e.n.max) vida(g, e.px, e.py + 19, e.n.hp / e.n.max, 28, i);
+  if (L.cv.hp > 0 && L.cv.hp < 450) vida(g, x, y + 27, L.cv.hp / 450, 46, i);
 }
-function vida(g, x, y, q, w = 28) { g.fillStyle = "#0a1420cc"; g.fillRect(x - w / 2 - 1, y - 1, w + 2, 5); g.fillStyle = q > .5 ? "#6fcf86" : "#ff7a66"; g.fillRect(x - w / 2, y, w * q, 3); }
+function vida(g, x, y, q, w = 28, i = 0) { g.fillStyle = "#0a1420cc"; g.fillRect(x - w / 2 - 1, y - 1, w + 2, 5); g.fillStyle = i ? "#ff7a66" : q > .5 ? "#6fcf86" : "#ffd27a"; g.fillRect(x - w / 2, y, w * q, 3); }
 function sumiEn(g, i, p) { barcoEn(g, humos[i].sum, p.x, p.y, ES, p.rb); }
 function alaEn(g, i, p) { const b = humos[i].ala; b.fuegos = p.hp < 150 ? [[0, 0]] : []; barcoEn(g, b, p.x, p.y, ES, p.rb); }
 function ceboEn(g, i, p) { const b = humos[i].cebo; b.fuegos = p.hp < 150 ? [[0, 0], [-20, 8]] : p.hp < 224 ? [[0, 0]] : []; barcoEn(g, b, p.x, p.y, ES, p.rb); }
@@ -382,6 +390,7 @@ function submarinoEn(g, i, s, a) { const b = humos[i].subs[s.n]; b.alfa = a; bar
 const sitioEsc = (L, j, i) => { const v = vivas(L), n = v.length ? v[j % v.length] : L.naves[0], e = humos[i].esc[n.k]; return e.px !== undefined && reloj - humos[i].rt < .3 ? [e.px, e.py - 5] : (({ x, y }) => [x, y - 5])(puesto({ ...L, rb: L.rb ?? 0 }, n.k)); };
 
 function dibuja() {
+  const pend = [], letra = (...a) => pend.push(a); // los rótulos van los últimos, encima de todo y sin pisarse
   encaja(); const c = $("mar"), g = c.getContext("2d"), d = devicePixelRatio || 1, L = yo(), o = el(), todo = !!st.fin; T = st.t;
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); sacude *= .9; const tx = calma ? 0 : Math.sin(reloj * 61) * sacude, ty = calma ? 0 : Math.cos(reloj * 53) * sacude; g.setTransform(d * k, 0, 0, d * k, d * (ox + tx), d * (oy + ty)); g.lineCap = "round";
   for (const p of PASOS) letra(g, p.n, p.x + (p.x > 700 ? 20 : 0), p.y + 34, "#ffffff88", 11);
@@ -416,7 +425,7 @@ function dibuja() {
         const u = q.vivo ? .16 + .08 * Math.sin(reloj * 4) : .1; g.fillStyle = `rgba(224,85,69,${u})`; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.fill();
         aro(g, q.x, q.y, q.r, q.vivo ? "#ff8a78" : "#ff8a7899", q.vivo ? [] : [6, 6], 2); letra(g, q.tipo === "?" ? "?" : q.tipo === "cebo" ? "×" : "!", q.x, q.y + 7, "#ffd9d2", 21);
       }
-      const y = q.y + (claro && q.id === "grupo" ? 88 : claro ? 31 : q.r + 15); letra(g, nombre(q), q.x, y, "#ffb3a6"); letra(g, hace(q), q.x, y + 14 / k, "#ffffffb0", 10.5);
+      const y = (claro && q.id === "grupo" ? bajo(real) : q.y + (claro ? 31 : q.r + 15)); letra(g, nombre(q), q.x, y, "#ffb3a6"); letra(g, hace(q), q.x, y + 14 / k, "#ffffffb0", 10.5);
       if (q === marcado && enMarcha) { const r = Math.max(30, q.r + 7), v = 4; g.strokeStyle = "#ffd27a"; g.lineWidth = 2.4; for (let a = 0; a < 4; a++) { g.beginPath(); g.arc(q.x, q.y, r + v * Math.sin(reloj * 3) * .5, a * Math.PI / 2 + .55, a * Math.PI / 2 + 1.02); g.stroke(); } }
     }
     for (const s of o.subs) if (s.vivo && s.oidoPor) { submarinoEn(g, 1, s, .85); aro(g, s.x, s.y, 28 + 3 * Math.sin(reloj * 5), "#ff8a78"); letra(g, "Submarino enemigo", s.x, s.y + 42, "#ffb3a6", 11); }
@@ -434,6 +443,13 @@ function dibuja() {
     }
   for (const s of st.salvas) if (!s.hecha || T - s.hecha < 2.5) misiles(g, s);
   if (marca && reloj - marca.t < .6) { const e = (reloj - marca.t) / .6; aro(g, marca.x, marca.y, 4 + e * 20, `rgba(255,255,255,${1 - e})`, [], 2); }
+  const cajas = [];
+  for (const [, t, x, y0, col, n = 12] of pend) {
+    if (n > 20) { escribe(g, t, x, y0, col, n); continue; }
+    g.font = `600 ${n / k}px system-ui, sans-serif`; const w = g.measureText(t).width / 2 + 3, h = (n + 1) / k; let y = y0;
+    for (let v = 0, c; v < 6 && (c = cajas.find((c) => Math.abs(c.x - x) < c.w + w && Math.abs(c.y - y) < Math.max(c.h, h))); v++) y = c.y + Math.max(c.h, h);
+    cajas.push({ x, y, w, h }); escribe(g, t, x, y, col, n);
+  }
 }
 function dibujaTorpedo(g, s, z = 1) {
   if (T < s.t || T - s.t > 2.4) return;
@@ -517,7 +533,7 @@ function pintaVideo() {
       a.b ||= [{ t: FLOTAS[a.i][0], i: a.i, cv: true, hp: 1, x: 0, y: 0 }, ...SITIOS.slice(0, a.n).map((_, k) => ({ t: FLOTAS[a.i][1], i: a.i, hp: 1, k, ...puesto({ x: 0, y: 0, rb: a.i ? Math.PI + .1 : -.1 }, k, .56) }))].sort((p, q) => p.y - q.y);
       for (const n of a.b) { if (n.cv) n.fuegos = dan(a.i, x, y) ? [[0, 0], [-34, 14]] : []; barcoEn(g, n, x + n.x, y + n.y, .25); }
     }
-    if (a.q === "uno") { const [x, y] = lleva(a.p, t); a.b ||= { t: FLOTAS[a.i][1], i: a.i, hp: 1 }; a.b.fuegos = dan(a.i, x, y) ? [[0, 0]] : []; barcoEn(g, a.b, x, y, .28); if (a.txt) letra(g, a.txt, x, y - 14, "#ffd27a", 9.5, 1); }
+    if (a.q === "uno") { const [x, y] = lleva(a.p, t); a.b ||= { t: FLOTAS[a.i][1], i: a.i, hp: 1 }; a.b.fuegos = dan(a.i, x, y) ? [[0, 0]] : []; barcoEn(g, a.b, x, y, .28); if (a.txt) escribe(g, a.txt, x, y - 14, "#ffd27a", 9.5, 1); }
     if (a.q === "sub") { const [x, y] = lleva(a.p, t); a.b ||= { t: FLOTAS[a.i][2], i: a.i, hp: 1, z: 128, alfa: .92 }; barcoEn(g, a.b, x, y, .25); }
     if (a.q === "sumi") { const [x, y] = lleva(a.p, t), h = Math.max(0, (t - a.f) / 1.6); a.b ||= { t: "ori-2-suministro", i: 1, hp: 1, z: 144 }; if (h < 1) { a.b.alfa = 1 - h; barcoEn(g, a.b, x, y + h * 6, .25); if (h) pon(g, FUEGO, x, y, 13, 1 - h); } }
     if (a.q === "avion" && t > a.p[0][0] && t < a.p.at(-1)[0]) { const [x, y] = lleva(a.p, t), [x1, y1] = lleva(a.p, t + .05), im = img(FLOTAS[a.i][5]); if (im.complete) { g.save(); g.translate(x, y); g.rotate(Math.atan2(y1 - y, x1 - x) + Math.PI / 2); g.drawImage(im, -10, -10, 20, 20); g.restore(); } }
@@ -567,6 +583,8 @@ function cuadro(ahora) {
   $("pausado").hidden = !(pausa && enMarcha && !st.fin);
   if (enMarcha) cargas();
   if (reloj - acum > .2 && !apretado) { acum = reloj; pinta(); }
+  if (enMarcha) for (const s of st.salvas) for (const m of s.misiles) if (m.hecho && !m.suena) { m.suena = 1; if (m.r === "da") play("explosion"); else if (m.r !== "agua") play("obus"); }
+  if (st.fin && !st.sono && enMarcha) { st.sono = 1; play(st.fin.gana === 0 ? "victoria" : st.fin.gana === 1 ? "derrota" : "paz"); }
   dibuja(); pintaVideo(); requestAnimationFrame(cuadro);
 }
 FLOTAS.flatMap((f) => [0, 1, 2, 3, 5].map((j) => f[j])).concat("occ-2-suministro", "ori-2-suministro").forEach(img); FLOTAS.flatMap((f) => f.slice(0, 3)).concat("occ-2-suministro", "ori-2-suministro").forEach(lamina); ["harpoon", "kh31p", "aim7"].forEach(misil);
