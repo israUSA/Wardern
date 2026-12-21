@@ -15,6 +15,7 @@ Si añades o renombras un documento, actualiza este índice.
 | [`GDD.md`](GDD.md) | Documento de diseño: visión, alcance, economía, victoria, ritmo | Para entender **por qué** el juego es como es |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Stack, estructura de módulos, contratos de datos, modelo de simulación, render, guardado | Antes de tocar código nuevo |
 | [`UNITS.md`](UNITS.md) | Unidades terrestres y aéreas: ids, doctrinas, tiers, balance, counters, costes, **tiro a distancia y escudo de retaguardia** | Para tocar balance o añadir una unidad |
+| [`EUROPA.md`](EUROPA.md) | Propuesta de la rama europea para Brasil y Canadá: unidades, armas y fuentes. **Sin programar** | Antes de dibujar o programar la tercera doctrina |
 | [`NAVAL.md`](NAVAL.md) | Marina: categorías, roles, costes, roster de 36 variantes, mecánicas marítimas | Cualquier cosa de barcos |
 | [`AIR-COMBAT.md`](AIR-COMBAT.md) | Radar, cargas de misiles, disparo guiado, furtividad, aviación embarcada, **espacio aéreo y radio de acción** | Cualquier cosa de aviones |
 | [`MISSILES.md`](MISSILES.md) | Arsenal de misiles, golpe manual, arma en batalla, drones de reconocimiento | Misiles y drones |
