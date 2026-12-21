@@ -37,13 +37,17 @@
   .porque { list-style: none; padding: 0; margin: 0 0 14px; font-size: 12.5px; line-height: 1.5; } .porque li { padding: 6px 0; border-top: 1px solid #ffffff12; } .porque i { font-style: normal; font-weight: 700; margin-right: 6px; } .porque .b { color: var(--ok); } .porque .m { color: var(--danger); }
   #queda { float: right; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; } #queda.poco { color: var(--danger); }
   @media (max-width: 759px) { #ficha { left: 8px; right: 8px; top: 44%; bottom: 8px; width: auto; max-height: none; } #voz { right: 0; top: 10px; font-size: 15px; padding: 0 12px; } #pausado { right: 0; top: 34px; } }
+  .par { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; } .par .nave { grid-template-columns: 1fr; } .par .nave img { display: none; } .nave em { font-style: normal; color: var(--accent); }
+  .titulo { font-size: 11.5px; color: var(--text-dim); margin: 2px 0 5px; } .blancos { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 10px; }
+  .blancos button, .caido { background: #e055451a; border: 1px solid transparent; border-radius: 6px; padding: 6px 9px; text-align: left; color: var(--text); font: 12px/1.35 var(--font); cursor: pointer; } .blancos button:hover { background: #e0554533; } .blancos button.on { border-color: #ff8a78; background: #e0554540; }
+  .blancos b { font-weight: 600; } .blancos small { display: block; font-size: 10.5px; color: var(--text-dim); } .blancos .falta { background: none; border: 1px dashed #ffffff30; } .caido { opacity: .5; cursor: default; } .tres button:disabled { opacity: .5; cursor: default; }
 </style></head>
 <body>
 <canvas id="mar"></canvas><div id="voz" aria-live="polite"></div><div id="pausado" hidden>En pausa. Puedes dar órdenes con calma</div><div id="ficha"></div>
 <script type="module">
 import { play, unlockAudio, toggleMute, isMuted, oleaje } from "./maqueta-sonidos.js";
 import { COUNTRIES } from "../js/data/countries-data.js";
-import { nueva, paso, ponCebo, ordenaSubs, dispara, mandaAvion, mandaGolpe, mejor, tierra, aXY, PROVINCIAS, PASOS, PLANES, SITIOS, puesto, vivas, antiaereos, R } from "./maqueta-emboscada-sim.js";
+import { nueva, paso, ponCebo, ordenaSubs, ordenaMover, ordenaAtacar, ordenaParar, alPlan, dispara, mandaAvion, mandaGolpe, mejor, tierra, aXY, PROVINCIAS, PASOS, PLANES, SITIOS, puesto, vivas, antiaereos, R } from "./maqueta-emboscada-sim.js";
 const $ = (id) => document.getElementById(id), S = (id) => `../assets/sprites/v-${id}.svg`, imgs = {};
 let T = 0; // el reloj de la batalla; `reloj` sigue andando en pausa
 // ---- Dibujo: lo mismo que maqueta-combate.html ----
@@ -167,23 +171,49 @@ const calma = matchMedia("(prefers-reduced-motion: reduce)").matches;
 // ---- La partida ----
 const FLOTAS = [["occ-2-portaviones", "occ-2-destructor", "occ-2-submarino", "occ-2-awacs", "harpoon", "occ-2-caza"], ["ori-2-portaviones", "ori-2-destructor", "ori-2-submarino", "ori-2-awacs", "kh31p", "ori-2-caza"]];
 const DESTR = [["USS Mason", "USS Laboon", "USS Cole"], ["Udaloy", "Levchenko", "Kulakov"]];
-let st, plan = "cebo", sel = "sub", blanco = null, enMarcha = false, pausa = false, conAvion = false, visto = 0, humos, desde = 0;
+let st, plan = "cebo", sel = "sub", enMarcha = false, pausa = false, conAvion = false, visto = 0, humos, desde = 0;
 const yo = () => st.L[0], el = () => st.L[1];
 function empieza() {
   const claves = Object.keys(PLANES); // el rival, siempre uno de los ocho y siempre en secreto
   st = nueva([elegido(), new URLSearchParams(location.search).get("rival") || claves[Math.floor(Math.random() * claves.length)]], [true, true]);
-  Object.assign(window, { __st: st }); enMarcha = pausa = conAvion = false; visto = 0; blanco = null; sel = "grupo";
+  Object.assign(window, { __st: st }); enMarcha = pausa = conAvion = false; visto = 0; sel = "grupo";
   humos = [0, 1].map((i) => {
     const b = (t, mas) => ({ t, i, hp: 1, fuegos: [], ...mas }), F = FLOTAS[i];
     return { cv: b(F[0], { cv: true, hp: 450 }), esc: SITIOS.map((_, k) => b(F[1], { k })), cebo: b(F[1], { hp: 224 }), ala: b(F[1]), sum: b(i ? "ori-2-suministro" : "occ-2-suministro", { z: 136 }), subs: [0, 1].map(() => b(F[2], { z: 118 })) };
   });
-  voz(""); pinta(true);
+  usadas = false; encima = null; voz(""); pinta(true);
 }
-const manda = () => { if (yo().auto && enMarcha) { yo().auto = false; voz("Mandas tú. El plan queda en espera"); } };
+// Cada orden saca del plan solo a quien la recibe. El resto sigue peleando.
+const QUIEN = { grupo: "Tu flota", sub: "Tu submarino", ala: "Tu segundo grupo", cebo: "Tu señuelo", sum: "Tu barco de suministros" };
+const QUE = { cv: "su portaviones", esc: "sus destructores", sum: "sus suministros", ala: "su segundo grupo", cebo: "su señuelo" };
+let usadas = false, encima = null;
+const queEs = (c, mira) => (c.id === "grupo" && c.tipo === "cv" ? QUE[mira || "cv"] : QUE[c.tipo] || "ese contacto");
+function mueveA(id, x, y) { usadas = true; ordenaMover(st, 0, id, x, y); }
+function ataca(id, presa, mira = "cv") {
+  if (id === "cebo" || id === "sum") { voz(`${QUIEN[id]} no lleva misiles`); return; }
+  if (!ordenaAtacar(st, 0, id, presa, mira)) return; usadas = true;
+  const c = yo().con[presa]; voz(`${QUIEN[id]} va a por ${queEs(c, id === "sub" ? "cv" : mira)}`, ORO); marca = { x: c.x, y: c.y, t: reloj, mal: true };
+}
 
 // ---- Panel ----
 const VER = { cv: "Portaviones", cebo: "Señuelo", ala: "Destructor", sum: "Suministros" };
 const ORDENES = { emboscar: ["Emboscar", "Espera quieto donde lo mandes. Si pasan cerca, pega mucho más fuerte."], cazar: ["Cazar", "Va hacia el último contacto. Moviéndose hace ruido."], escoltar: ["Escoltar", "Va con tu flota y busca submarinos enemigos."], bloquear: ["Suministros", "Rodea su flota para hundir el barco que los recarga."] };
+const presaDe = (id) => (id === "sub" ? (yo().subs.find((x) => x.vivo)?.orden === "atacar" ? yo().subs.find((x) => x.vivo).presa : null) : yo().mano[id] ? (id === "ala" ? yo().alaVa : id === "grupo" ? yo().ataca : null) : null);
+function haciendo(id) { // qué está haciendo, en una frase
+  const L = yo(), u = id === "grupo" ? L : L[id], p = presaDe(id), c = p && L.con[p];
+  if (p) return `<em>Va a por ${c ? queEs(c, id === "sub" ? "cv" : L.mira) : "su blanco"}</em>`;
+  if (id === "grupo" && (L.pide || L.repone)) return L.cargando ? "Reponiendo antiaéreos" : "Va a reponer";
+  return L.mano[id] ? `<em>${u?.dest ? "Va donde le dijiste" : "Espera tus órdenes"}</em>` : "Con el plan";
+}
+function blancos(id) { // a quién se puede atacar, con su botón
+  const L = yo(), p = presaDe(id), B = [];
+  for (const c of Object.values(L.con)) {
+    if (c.id === "sum") continue;
+    if (c.id === "grupo" && c.tipo === "cv") { B.push([c.id, "cv", "Portaviones", c]); if (id !== "sub") B.push([c.id, "esc", "Destructores", c]); } else B.push([c.id, "cv", nombre(c), c]);
+  }
+  const s = L.con.sum;
+  return `<div class="titulo">Atacar con ${{ grupo: "tu flota", sub: "el submarino", ala: "el segundo grupo" }[id]}</div><div class="blancos">${B.map(([k, m, t, c]) => `<button data-presa="${k}" data-por="${m}" class="${p === k && (id === "sub" || c.tipo !== "cv" || L.mira === m) ? "on" : ""}"><b>${t}</b><small>${hace(c)}</small></button>`).join("")}${st.L[1].sum || s ? `<button data-presa="sum" data-por="cv" class="${p === "sum" ? "on" : ""} ${s ? "" : "falta"}"><b>Suministros</b><small>${s ? hace(s) : "sin localizar"}</small></button>` : `<div class="caido"><b>Suministros</b><small>hundidos</small></div>`}</div>`;
+}
 let firma = "", apretado = false;
 addEventListener("pointerdown", (e) => { apretado = !!e.target.closest("#ficha"); }); for (const t of ["pointerup", "pointercancel"]) addEventListener(t, () => { apretado = false; });
 function cargas() { // las barras se llenan solas, sin repintar el panel
@@ -193,7 +223,7 @@ function cargas() { // las barras se llenan solas, sin repintar el panel
 }
 const hace = (c) => c.vivo ? (c.ve === 1 ? "lo oyes ahora" : "lo ves ahora") : `visto hace ${Math.max(1, Math.round(st.t - c.t))} s`;
 const nombre = (c) => VER[c.tipo] || "¿Portaviones?";
-const apuntado = () => yo().con[blanco] || mejor(yo());
+const apuntado = () => yo().con[yo().ataca] || mejor(yo());
 function estado() {
   const g = el().con.grupo, c = el().con.cebo;
   if (g?.vivo) return ["mal", "Te tienen localizado"];
@@ -214,23 +244,24 @@ function pinta(ya) {
     const [k, txt] = estado(), barra = (c) => `<i class="carga" data-c="${c}"></i>`;
     if (!enMarcha) { pintaPlan(ya); return; }
     const vivos = L.subs.filter((x) => x.vivo), sb = vivos[0] || L.subs[0];
-    h = `<div class="aviso ${k}"><span id="queda"></span>${txt}</div><div class="naves">${fila("grupo", FLOTAS[0][0], "Portaviones Nimitz", L.cv.hp < 225 ? "Cubierta rota: sin aviones" : `Radar ${L.radar ? "encendido" : "apagado"}`, L.cv.hp, 450)}${escolta(L)}
-      ${L.cebo || L.hubo ? fila("cebo", FLOTAS[0][1], "Señuelo: USS Cole", "Finge ser el portaviones", L.cebo?.hp || 0, 224) : ""}
-      ${L.plan.flota === "pinza" ? fila("ala", FLOTAS[0][1], "Segundo grupo", `${L.ala?.aa} antiaéreos`, L.ala?.hp || 0, 224) : ""}
-      ${fila("sub", FLOTAS[0][2], vivos.length > 1 ? "Submarinos (2)" : "Submarino", `${ORDENES[sb.orden][0]} · ${sb.recarga > 0 ? "recargando torpedos" : "torpedos listos"}`, vivos.length)}</div>`;
-    if (sel === "sub" && vivos.length) h += `<div class="tres">${Object.entries(ORDENES).map(([id, [t]]) => `<button data-orden="${id}" class="${sb.orden === id ? "on" : ""}">${t}</button>`).join("")}</div><p class="pista">${ORDENES[sb.orden][1]}${sb.orden === "emboscar" ? " <b>Toca el mapa</b> para colocarlo." : ""}</p>`;
-    if (sel === "grupo") h += `<div class="tres"><button data-radar class="${L.radar ? "on" : ""}">Radar ${L.radar ? "encendido" : "apagado"}</button>${!L.cebo && L.esc > 1 && !L.hubo ? `<button data-cebo>Enviar señuelo</button>` : ""}${L.sum && L.esc ? `<button data-repone class="${L.cargando || L.pide ? "on" : ""}">${L.cargando ? "Reponiendo…" : "Ir a reponer"}</button>` : ""}</div><p class="pista">${L.radar ? "Ves lejos y tus antiaéreos aciertan más, pero te oyen." : "No te oyen, pero ves poco y tus antiaéreos aciertan menos."}${enMarcha ? " <b>Toca el mapa</b> para moverlo." : ""}</p>`;
+    h = `<div class="aviso ${k}"><span id="queda"></span>${txt}</div><div class="naves">${fila("grupo", FLOTAS[0][0], "Portaviones Nimitz", (L.cv.hp < 225 ? "Sin aviones · " : "") + haciendo("grupo"), L.cv.hp, 450)}${escolta(L)}
+      ${L.cebo || L.hubo ? fila("cebo", FLOTAS[0][1], "Señuelo: USS Cole", haciendo("cebo"), L.cebo?.hp || 0, 224) : ""}
+      ${L.plan.flota === "pinza" ? fila("ala", FLOTAS[0][1], "Segundo grupo", `${haciendo("ala")} · ${L.ala?.aa} antiaéreos`, L.ala?.hp || 0, 224) : ""}
+      <div class="par">${fila("sub", FLOTAS[0][2], vivos.length > 1 ? "Submarinos (2)" : "Submarino", sb.orden === "atacar" ? haciendo("sub") : ORDENES[sb.orden][0] + (sb.recarga > 0 ? " · recarga" : ""), vivos.length)}${fila("sum", "occ-2-suministro", "Suministros", haciendo("sum"), L.sum?.hp || 0, R.sumi)}</div></div>`;
+    if (sel === "sub" && vivos.length) h += `<div class="tres">${Object.entries(ORDENES).map(([id, [t]]) => `<button data-orden="${id}" class="${sb.orden === id ? "on" : ""}">${t}</button>`).join("")}</div><p class="pista">${ORDENES[sb.orden]?.[1] || "Se acerca sin parar y le lanza torpedos."} <b>Toca el mapa</b> para colocarlo.</p>`;
+    if (sel === "grupo") h += `<div class="tres"><button data-radar class="${L.radar ? "on" : ""}">Radar ${L.radar ? "encendido" : "apagado"}</button>${!L.cebo && L.esc > 1 && !L.hubo ? `<button data-cebo>Enviar señuelo</button>` : ""}${L.sum && L.esc ? `<button data-repone class="${L.cargando || L.pide ? "on" : ""}">${L.cargando ? "Reponiendo…" : "Ir a reponer"}</button>` : ""}<button data-solo class="${L.solo ? "on" : ""}" title="Si está puesto, tu flota dispara en cuanto tiene un blanco a tiro">${L.solo ? "Dispara sola" : "Espera tu orden"}</button></div><p class="pista">${L.radar ? "Ves lejos y tus antiaéreos aciertan más, pero te oyen." : "No te oyen, pero ves poco y tus antiaéreos aciertan menos."} <b>Toca el mapa</b> para moverlo, o un enemigo para atacarlo.</p>`;
     if (sel === "ala") h += `<p class="pista">Si queda en otro lado del enemigo, los dos disparos le parten la defensa. <b>Toca el mapa</b> para moverlo.</p>`;
     if (sel === "cebo") h += `<p class="pista">Emite como un portaviones. Cuanto más lejos de ti, mejor engaña. <b>Toca el mapa</b> para moverlo.</p>`;
+    if (sel === "sum" && L.sum) h += `<p class="pista">Repone los antiaéreos de quien se le acerque. No sabe defenderse. <b>Toca el mapa</b> para moverlo.</p>`;
+    if (sel === "grupo" || (sel === "sub" && vivos.length) || (sel === "ala" && L.ala)) h += blancos(sel);
     {
       const no = !c ? "Sin contacto: aún no los ves" : L.recarga > 0 ? "Recargando misiles" : lejos ? "Demasiado lejos: acércate" : "", rota = L.cv.hp < 225;
-      const f18 = rota ? "Cubierta dañada" : L.golpe ? "F/A-18 en vuelo" : L.recF > 0 ? "Rearmando F/A-18" : "Atacar con F/A-18", av = rota ? "Cubierta dañada" : conAvion ? "Toca el mapa: ¿dónde miro?" : L.avion.vuelo ? "Avión radar en vuelo" : L.avion.rec > 0 ? "Repostando avión radar" : "Enviar avión radar";
-      h += `<button class="btn primary grande tiro" data-fuego ${no ? "disabled" : ""}>${barra("fuego")}<span>${no || "Disparar misiles"}</span><kbd>1</kbd></button>
-        ${c && c.id === "grupo" ? `<div class="tres mira"><button data-mira="cv" class="${L.mira === "cv" ? "on" : ""}">Al portaviones</button><button data-mira="esc" class="${L.mira === "esc" ? "on" : ""}">A sus destructores</button></div>` : ""}
-        <p class="pista">${c ? `Blanco: <b>${nombre(c)}</b>, ${hace(c)}.` : "Sin blanco."}${L.sum ? "" : " Sin suministros: recargas lento y no repones antiaéreos."}</p>
+      const f18 = rota ? "Cubierta dañada" : L.golpe ? "F/A-18 en vuelo" : L.recF > 0 ? "Rearmando F/A-18" : `F/A-18 a por ${c ? queEs(c, L.mira) : "un blanco"}`, av = rota ? "Cubierta dañada" : conAvion ? "Toca el mapa: ¿dónde miro?" : L.avion.vuelo ? "Avión radar en vuelo" : L.avion.rec > 0 ? "Repostando avión radar" : "Enviar avión radar";
+      h += `<button class="btn primary grande tiro" data-fuego ${no ? "disabled" : ""}>${barra("fuego")}<span>${no || `Misiles a por ${queEs(c, L.mira)}`}</span><kbd>1</kbd></button>
+        ${L.sum ? "" : `<p class="pista">Sin suministros: recargas lento y no repones antiaéreos.</p>`}
         <button class="btn tiro" data-golpe ${!rota && !L.golpe && !(L.recF > 0) && c && Math.hypot(c.x - L.x, c.y - L.y) < R.golpeLejos ? "" : "disabled"}>${barra("golpe")}<span>${f18}</span><kbd>2</kbd></button>
         <button class="btn tiro" data-avion ${rota || L.avion.vuelo || L.avion.rec > 0 ? "disabled" : ""}>${barra("avion")}<span>${av}</span><kbd>3</kbd></button>
-        <div class="tres pie"><button data-pausa>${pausa ? "Seguir" : "Pausa"}</button><button data-auto class="${L.auto ? "on" : ""}">${L.auto ? "Va con el plan" : "Volver al plan"}</button><button data-sonido aria-pressed="${!isMuted()}">${isMuted() ? "Sin sonido" : "Con sonido"}</button></div>`;
+        <div class="tres pie"><button data-pausa>${pausa ? "Seguir" : "Pausa"}</button><button data-auto ${Object.keys(L.mano).length ? "" : "disabled"}>${Object.keys(L.mano).length ? "Todos al plan" : "Todos con el plan"}</button><button data-sonido aria-pressed="${!isMuted()}">${isMuted() ? "Sin sonido" : "Con sonido"}</button></div>`;
     }
   }
   if (h === firma && !ya) return;
@@ -253,7 +284,7 @@ function pintaPlan(ya) {
 }
 function final() {
   const a = yo(), b = el(), g = st.fin.gana, H = a.hechos, V = b.hechos, por = [];
-  por.push(`Su plan era <b>${b.plan.t}</b>. El tuyo, ${limpio(a.plan.t)}${a.auto ? "" : ", con tus órdenes"}.`);
+  por.push(`Su plan era <b>${b.plan.t}</b>. El tuyo, ${limpio(a.plan.t)}${usadas ? ", con tus órdenes" : ""}.`);
   if (H.alCebo) por.push(`<i class="b">+</i>Tu señuelo se llevó <b>${H.alCebo}</b> golpes que iban al Nimitz.`);
   if (H.alAgua) por.push(`<i class="b">+</i><b>${H.alAgua}</b> de sus misiles cayeron al agua: ya no estabas ahí.`);
   if (H.parados) por.push(`<i class="b">+</i>Tus defensas pararon <b>${H.parados}</b> misiles.`);
@@ -286,35 +317,53 @@ $("ficha").addEventListener("click", (e) => {
   if (d.borra) { guardados.splice(+d.borra, 1); guarda(); if (plan.startsWith("mio")) plan = "gusto"; empieza(); return; }
   if ("go" in d) { enMarcha = true; voz(L.cebo ? "Tu señuelo empieza a emitir" : L.radar ? "Radares encendidos" : "Silencio total. Escuchando"); }
   if (d.sel) { sel = d.sel; conAvion = false; }
-  if (d.orden) { manda(); ordenaSubs(L, d.orden); }
-  if ("radar" in d) { manda(); L.radar = !L.radar; }
-  if ("cebo" in d) { manda(); ponCebo(st, 0); L.hubo = true; sel = "cebo"; }
-  if (d.mira) L.mira = d.mira;
-  if ("repone" in d) { manda(); L.pide = true; L.dest = { x: L.sum.x + 55, y: L.sum.y + 45 }; voz("Vas a por antiaéreos. El de suministros sale a tu encuentro"); }
-  if ("fuego" in d) { manda(); dispara(st, 0, apuntado().id); }
-  if ("golpe" in d) { manda(); mandaGolpe(st, 0, apuntado().id); }
+  if ("solo" in d) { L.solo = !L.solo; voz(L.solo ? "Tu flota dispara en cuanto puede" : "Tu flota espera tu orden para disparar"); }
+  if (d.presa) { if (L.con[d.presa]) ataca(sel, d.presa, d.por); else { conAvion = L.cv.hp >= 225 && !L.avion.vuelo && !(L.avion.rec > 0); voz(conAvion ? "Aún no lo has visto. Toca el mapa: ¿dónde lo busca tu avión radar?" : "Aún no lo has visto. Búscalo con el avión radar o acércate"); } }
+  if ("para" in d) { usadas = true; ordenaParar(st, 0, sel); }
+  if (d.orden) { usadas = L.mano.sub = true; ordenaSubs(L, d.orden); }
+  if ("radar" in d) { usadas = true; L.radar = !L.radar; }
+  if ("cebo" in d) { usadas = true; ponCebo(st, 0); L.hubo = true; sel = "cebo"; }
+  if ("repone" in d) { usadas = L.mano.grupo = true; L.ataca = L.va = L.guarda = null; L.pide = true; L.dest = { x: L.sum.x + 55, y: L.sum.y + 45 }; voz("Vas a por antiaéreos. El de suministros sale a tu encuentro"); }
+  if ("fuego" in d) { usadas = true; dispara(st, 0, apuntado().id); }
+  if ("golpe" in d) { usadas = true; mandaGolpe(st, 0, apuntado().id); }
   if ("avion" in d) conAvion = !conAvion;
   if ("pausa" in d) pausa = !pausa;
   if ("sonido" in d) toggleMute();
-  if ("auto" in d) { L.auto = !L.auto; voz(L.auto ? "Tu flota sigue el plan" : "Mandas tú"); }
+  if ("auto" in d) { alPlan(st, 0); voz("Todos vuelven al plan"); }
   if ("otra" in d) { empieza(); return; }
   if (L.cebo) L.hubo = true;
   pinta(true);
 });
 let k = 1, ox = 0, oy = 0;
-$("mar").addEventListener("click", (e) => {
-  if (st.fin) return; const L = yo(), x = (e.clientX - ox) / k, y = (e.clientY - oy) / k;
-  if (conAvion) { manda(); mandaAvion(st, 0, x, y); conAvion = false; pinta(true); return; }
-  for (const c of Object.values(L.con)) if (Math.hypot(c.x - x, c.y - y) < Math.max(26, c.r)) { blanco = c.id; pinta(true); return; }
-  for (const [id, p] of [["cebo", L.cebo], ["ala", L.ala], ...L.subs.map((s) => ["sub", s.vivo && s]), ["grupo", L]]) if (enMarcha && p && Math.hypot(p.x - x, p.y - y) < Math.max(24, 20 / k)) { sel = id; pinta(true); return; }
+// Lo que hay bajo el dedo: el barco más cercano, tuyo o suyo
+function bajoDedo(x, y) {
+  const L = yo(), o = el(), H = [], m = Math.max(26, 22 / k), pon1 = (d, r, q) => { if (d < r) H.push({ ...q, d: d / r }); }, dist = (p) => Math.hypot(p.x - x, p.y - y);
+  for (const c of Object.values(L.con)) {
+    const claro = c.vivo && c.ve === 2 && c.tipo !== "?"; pon1(dist(c), Math.max(m, Math.min(40, c.r)), { presa: c.id, mira: "cv", c });
+    if (claro && c.id === "grupo") for (const e of vivas(o)) { const v = humos[1].esc[e.k]; if (v.px !== undefined) pon1(Math.hypot(v.px - x, v.py - y), m * .9, { presa: "grupo", mira: "esc", c }); }
+  }
+  for (const s of o.subs) if (s.vivo && s.oidoPor) pon1(dist(s), m, { caza: s });
+  for (const [id, p] of [["cebo", L.cebo], ["ala", L.ala], ["sum", L.sum], ...L.subs.map((s) => ["sub", s.vivo && s]), ["grupo", L]]) if (p) pon1(dist(p), m, { id });
+  for (const e of vivas(L)) { const v = humos[0].esc[e.k]; if (v.px !== undefined) pon1(Math.hypot(v.px - x, v.py - y), m * .8, { id: "grupo" }); }
+  return H.sort((a, b) => a.d - b.d)[0];
+}
+const enMapa = (e) => [(e.clientX - ox) / k, (e.clientY - oy) / k];
+$("mar").addEventListener("pointermove", (e) => { if (e.pointerType === "touch" || !enMarcha || st.fin) { encima = null; return; } const h = encima = bajoDedo(...enMapa(e)); $("mar").style.cursor = conAvion ? "crosshair" : h ? "pointer" : "crosshair"; });
+$("mar").addEventListener("pointerleave", () => { encima = null; });
+$("mar").addEventListener("contextmenu", (e) => { e.preventDefault(); if (enMarcha) toca(...enMapa(e), true); }); // botón derecho: ordena siempre, nunca elige
+$("mar").addEventListener("click", (e) => toca(...enMapa(e)));
+function toca(x, y, orden) {
+  if (st.fin) return; const L = yo();
+  if (conAvion) { usadas = true; mandaAvion(st, 0, x, y); conAvion = false; pinta(true); return; }
+  const h = enMarcha && bajoDedo(x, y);
+  if (h?.presa) { if (sel === "cebo" || sel === "sum") sel = "grupo"; ataca(sel, h.presa, h.mira); pinta(true); return; }
+  if (h?.caza) { mueveA(sel, h.caza.x, h.caza.y); voz(`${QUIEN[sel]} se acerca a ese submarino`, ORO); pinta(true); return; }
+  if (h?.id && !orden) { sel = h.id; pinta(true); return; }
   if (tierra(x, y, 6)) { voz("Ahí hay tierra"); return; }
   if (!enMarcha) { if (L.subs[0].orden !== "emboscar") return; ordenaSubs(L, "emboscar", { x, y }); }
-  else if (sel === "sub") { manda(); ordenaSubs(L, "emboscar", { x, y }); }
-  else if (sel === "ala" && L.ala) { manda(); L.ala.dest = { x, y }; }
-  else if (sel === "cebo" && L.cebo) { manda(); L.cebo.dest = { x, y }; }
-  else { manda(); L.pide = false; L.dest = { x, y }; }
+  else mueveA(sel, x, y);
   marca = { x, y, t: reloj }; pinta(true);
-});
+}
 addEventListener("keydown", (e) => { if (e.code === "Space" && enMarcha && !st.fin && !e.target.closest("button")) { e.preventDefault(); pausa = !pausa; pinta(true); } const b = { 1: "fuego", 2: "golpe", 3: "avion" }[e.key]; if (b && enMarcha && !st.fin && e.target.tagName !== "INPUT") document.querySelector(`[data-${b}]`)?.click(); });
 for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, unlockAudio);
 let marca = null, tv = 0, sacude = 0;
@@ -335,6 +384,7 @@ function cuenta(s) {
   if (s.clase === "sumHundido") voz(m ? "Has perdido tus suministros: ya no repones antiaéreos" : "¡Suministros enemigos hundidos! Ya no reponen antiaéreos", m ? MAL : BIEN);
   if (s.clase === "escHundido") voz(m ? `Han hundido el ${DESTR[0][s.k]}` : "¡Destructor enemigo hundido!", m ? MAL : BIEN);
   if (s.clase === "satelite" && m) voz("Un satélite los ha visto: ahí puede estar", ORO);
+  if (s.clase === "perdido" && m) voz("Ya no están ahí. Tu flota espera órdenes", ORO);
   if (s.clase === "seco") voz(m ? "¡Sin antiaéreos! Ve con el barco de suministros" : "¡Se han quedado sin antiaéreos! Aprovecha", m ? MAL : BIEN);
   if (s.clase === "lleno" && m) voz("Antiaéreos llenos", BIEN);
   if (s.clase === "alaHundido") voz(m ? "Has perdido el segundo grupo" : "¡Destructor enemigo hundido!", m ? MAL : BIEN);
@@ -401,12 +451,18 @@ function dibuja() {
     if (L.cebo) { aro(g, L.cebo.x, L.cebo.y, R.radar, "#ffffff2e"); aro(g, L.cebo.x, L.cebo.y, R.oye, "#ffd27a44", [4, 9]); }
     if (sel === "grupo") aro(g, L.x, L.y, R.alcance, "#d9a44133", [14, 8]);
   }
-  for (const [id, p] of [["grupo", L], ["cebo", L.cebo], ["ala", L.ala], ...L.subs.map((s) => ["sub", s.vivo && s])]) if (p?.dest && !todo && (id === "sub" ? p.orden === "emboscar" || (sel === id && enMarcha) : id === sel)) {
+  for (const [id, p] of [["grupo", L], ["cebo", L.cebo], ["ala", L.ala], ["sum", L.sum], ...L.subs.map((s) => ["sub", s.vivo && s])]) if (p?.dest && !todo && (id === "sub" ? p.orden === "emboscar" || (sel === id && enMarcha) : id === sel && !presaDe(id))) {
     g.strokeStyle = "#ffffff66"; g.lineWidth = 1.4; g.setLineDash([5, 6]); g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.dest.x, p.dest.y); g.stroke(); g.setLineDash([]); aro(g, p.dest.x, p.dest.y, 5, "#ffffffaa");
+  }
+  if (!todo && enMarcha) {
+    const u = sel === "grupo" ? L : sel === "sub" ? L.subs.find((s) => s.vivo) : L[sel];
+    if (u) { g.strokeStyle = "#ffd27a"; g.lineWidth = 1.8; g.setLineDash([9, 7]); g.lineDashOffset = -reloj * 9; g.beginPath(); const w = sel === "grupo" ? 58 : 38; g.ellipse(u.x, u.y, w, w * .7, 0, 0, 7); g.stroke(); g.setLineDash([]); g.lineDashOffset = 0; }
+    for (const [id, p] of [["grupo", L], ["ala", L.ala], ["sub", L.subs.find((s) => s.vivo)]]) { const c = p && L.con[presaDe(id)]; if (!c) continue; g.strokeStyle = "#ff8a78aa"; g.lineWidth = 1.8; g.setLineDash([3, 7]); g.lineDashOffset = -reloj * 22; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(c.x, c.y); g.stroke(); g.setLineDash([]); g.lineDashOffset = 0; }
+    if (encima?.c) aro(g, encima.c.x, encima.c.y, 46, "#ff8a78", [], 2.2);
   }
   // los míos
   for (const s of L.subs) if (s.vivo) { submarinoEn(g, 0, s, .92); if (!s.n || Math.hypot(s.x - L.subs[0].x, s.y - L.subs[0].y) > 60) letra(g, "Submarino", s.x, s.y + 27, sel === "sub" ? "#ffd27a" : "#cfe3ff", 11); }
-  if (L.sum) { if (!todo && enMarcha) aro(g, L.sum.x, L.sum.y, R.junto, L.cargando ? "#a8e6b4aa" : "#a8e6b433", [3, 7]); sumiEn(g, 0, L.sum); letra(g, "Suministros", L.sum.x, L.sum.y - 20, "#cfe3ffbb", 10); }
+  if (L.sum) { if (!todo && enMarcha) aro(g, L.sum.x, L.sum.y, R.junto, L.cargando ? "#a8e6b4aa" : "#a8e6b433", [3, 7]); sumiEn(g, 0, L.sum); letra(g, "Suministros", L.sum.x, L.sum.y - 20, sel === "sum" ? "#ffd27a" : "#cfe3ffbb", 10); if (L.sum.hp < L.sum.max) vida(g, L.sum.x, L.sum.y + 17, L.sum.hp / L.sum.max); }
   if (L.ala) { alaEn(g, 0, L.ala); letra(g, "Segundo grupo", L.ala.x, L.ala.y + 31, sel === "ala" ? "#ffd27a" : "#cfe3ff", 11); }
   if (L.cebo) { ceboEn(g, 0, L.cebo); letra(g, "Señuelo", L.cebo.x, L.cebo.y + 31, sel === "cebo" ? "#ffd27a" : "#cfe3ff", 11); }
   flota(g, 0, L.x, L.y); letra(g, "Tu flota", L.x, bajo(L), sel === "grupo" ? "#ffd27a" : "#cfe3ff");
@@ -443,7 +499,7 @@ function dibuja() {
       if (u < .35) aro(g, s.x, s.y, 14 + u * 60, `rgba(255,232,140,${.8 - u * 2.2})`);
     }
   for (const s of st.salvas) if (!s.hecha || T - s.hecha < 2.5) misiles(g, s);
-  if (marca && reloj - marca.t < .6) { const e = (reloj - marca.t) / .6; aro(g, marca.x, marca.y, 4 + e * 20, `rgba(255,255,255,${1 - e})`, [], 2); }
+  if (marca && reloj - marca.t < .6) { const e = (reloj - marca.t) / .6; aro(g, marca.x, marca.y, marca.mal ? 44 - e * 26 : 4 + e * 20, `rgba(${marca.mal ? "255,138,120" : "255,255,255"},${1 - e})`, [], 2); }
   const cajas = [];
   for (const [, t, x, y0, col, n = 12] of pend) {
     if (n > 20) { escribe(g, t, x, y0, col, n); continue; }
