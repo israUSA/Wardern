@@ -9,7 +9,7 @@ export const R = {
   salva: 8, recarga: 8, sinSum: 4, vuelo: 130, danio: 30, // los misiles no se acaban: se recargan
   antiaereos: 2, sam: .4, samRadar: .62, ventana: 6, canon: .25, canonCebo: .25, dosLados: .2,
   torpedos: 3, torpedoPk: .6, torpedoDanio: 36, emboscada: 2, quieto: 5, tiroSub: 55, recTorpedo: 9,
-  oyeSub: 78, oyeSubQuieto: 26, crece: 9, fin: 100, finge: 7, fingeRadar: false, rastro: 25, persigue: 90,
+  oyeSub: 78, oyeSubQuieto: 26, crece: 9, fin: 100, finge: 7, fingeRadar: false, rastro: 25, persigue: 90, secoSam: 0,
   vel: { grupo: 27, cebo: 31, ala: 33, sub: 23, avion: 125, golpe: 120 }, giro: 1.1,
   golpeMisiles: 5, guardia: 4, golpeLejos: 350, recGolpe: 17, recAvion: 12,
 };

@@ -209,7 +209,7 @@ function pinta(ya) {
       const no = !c ? "Sin contacto: aún no los ves" : L.recarga > 0 ? "Recargando misiles" : lejos ? "Demasiado lejos: acércate" : "", rota = L.cv.hp < 225;
       const f18 = rota ? "Cubierta dañada" : L.golpe ? "F/A-18 en vuelo" : L.recF > 0 ? "Rearmando F/A-18" : "Atacar con F/A-18", av = rota ? "Cubierta dañada" : conAvion ? "Toca el mapa: ¿dónde miro?" : L.avion.vuelo ? "Avión radar en vuelo" : L.avion.rec > 0 ? "Repostando avión radar" : "Enviar avión radar";
       h += `<button class="btn primary grande tiro" data-fuego ${no ? "disabled" : ""}>${barra("fuego")}<span>${no || "Disparar misiles"}</span><kbd>1</kbd></button>
-        <p class="pista">${c ? `Blanco: <b>${nombre(c)}</b>, ${hace(c)}.` : "Sin blanco."}${L.sum ? "" : " Sin suministros recargas mucho más lento."}</p>
+        <p class="pista">${c ? `Blanco: <b>${nombre(c)}</b>, ${hace(c)}.` : "Sin blanco."}${L.sum ? "" : " Sin suministros: recargas muy lento y no tienes antiaéreos."}</p>
         <button class="btn tiro" data-golpe ${!rota && !L.golpe && !(L.recF > 0) && c && Math.hypot(c.x - L.x, c.y - L.y) < R.golpeLejos ? "" : "disabled"}>${barra("golpe")}<span>${f18}</span><kbd>2</kbd></button>
         <button class="btn tiro" data-avion ${rota || L.avion.vuelo || L.avion.rec > 0 ? "disabled" : ""}>${barra("avion")}<span>${av}</span><kbd>3</kbd></button>
         <div class="tres pie"><button data-pausa>${pausa ? "Seguir" : "Pausa"}</button><button data-auto class="${L.auto ? "on" : ""}">${L.auto ? "Va con el plan" : "Volver al plan"}</button></div>`;
@@ -304,7 +304,7 @@ function cuenta(s) {
   if (s.clase === "despegan" && m) voz("Tus F/A-18 despegan");
   if (s.clase === "sueltan" && !m) voz("¡Aviones enemigos atacan!", MAL);
   if (s.clase === "guardia") voz(m ? "Tus cazas frenan parte del ataque" : "Sus cazas frenan parte de tu ataque", m ? BIEN : MAL);
-  if (s.clase === "sumHundido") voz(m ? "Has perdido tus suministros: recargas más lento" : "¡Suministros enemigos hundidos! Recargan más lento", m ? MAL : BIEN);
+  if (s.clase === "sumHundido") voz(m ? "Has perdido tus suministros: recarga lenta y sin antiaéreos" : "¡Suministros enemigos hundidos! Recarga lenta y sin antiaéreos", m ? MAL : BIEN);
   if (s.clase === "alaHundido") voz(m ? "Has perdido el segundo grupo" : "¡Destructor enemigo hundido!", m ? MAL : BIEN);
   if (s.clase === "finge" && m) voz("Finges huir. A ver si te siguen", ORO);
   if (s.clase === "ceboHundido") { if (m) voz("Tu señuelo se hunde, pero cumplió", ORO); }
