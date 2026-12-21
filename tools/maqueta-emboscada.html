@@ -450,7 +450,7 @@ const VIDEOS = {
   cebo: { txt: ["Un destructor finge ser el portaviones", "Atrae los disparos hacia él", "Tu submarino espera donde pasarán"], v: [mio([[0, 44, 40], [9, 48, 40]], 2), uno(CEBO, 0, "Señuelo"), onda(.5, 6.5, CEBO, 95, AMAR), suyo([[0, 244, 50], [4, 236, 54], [9, 196, 62]]), tiro(3.2, [234, 54], [124, 106], 1.8, 5, "da", 1), sub([[0, 178, 104], [9, 178, 104]]), torp(7, [178, 104], [198, 66])] },
   aire: { txt: ["Tu portaviones se queda lejos", "Los F/A-18 vuelan hasta el blanco", "Sueltan sus misiles y vuelven"], v: [mio([[0, 46, 84], [9, 46, 84]]), suyo(), ...[0, 1, 2].map((k) => avion([[1.2 + k * .15, 52, 80], [4.6 + k * .15, 172, 44 + k * 22], [5.2 + k * .15, 176, 30 + k * 22], [8.8, 52, 80]])), tiro(4.7, [176, 62], [228, 76], 1.2, 5)] },
   pinza: { txt: ["La flota se parte en dos", "Cada mitad se coloca a un lado", "Disparan a la vez desde los dos"], v: [mio([[0, 50, 76], [4.5, 92, 34], [9, 92, 34]], 2), uno([[0, 66, 96], [4.5, 110, 116], [9, 110, 116]]), suyo([[0, 236, 78], [9, 230, 78]]), tiro(5, [98, 34], [230, 74], 1.9, 5), tiro(5, [114, 114], [230, 80], 1.9, 5)] },
-  manada: { txt: ["Dejas un destructor por otro submarino", "Los dos cazan en silencio", "Atacan juntos, por dos lados"], v: [mio([[0, 46, 76], [9, 50, 76]], 2), suyo([[0, 236, 76], [9, 232, 76]]), sub([[0, 84, 48], [6, 194, 34], [9, 194, 34]]), sub([[0, 84, 108], [6, 192, 114], [9, 192, 114]]), torp(6.3, [194, 34], [228, 70]), torp(6.5, [192, 114], [228, 82])] },
+  manada: { txt: ["Sales con 2 submarinos", "Los dos cazan en silencio", "Atacan juntos, por dos lados"], v: [mio([[0, 46, 76], [9, 50, 76]], 2), suyo([[0, 236, 76], [9, 232, 76]]), sub([[0, 84, 48], [6, 194, 34], [9, 194, 34]]), sub([[0, 84, 108], [6, 192, 114], [9, 192, 114]]), torp(6.3, [194, 34], [228, 70]), torp(6.5, [192, 114], [228, 82])] },
   retirada: { txt: ["Disparas y te das la vuelta", "Creen que huyes y te persiguen", "Pasan por encima de tu submarino"], v: [mio([[0, 128, 62], [2.4, 134, 62], [6.5, 46, 72], [9, 44, 72]]), tiro(1, [138, 60], [240, 74], 1.5, 4, "agua"), suyo([[0, 250, 76], [3, 246, 76], [7.4, 150, 76], [9, 144, 76]]), sub([[0, 128, 112], [9, 128, 112]]), torp(7.3, [128, 112], [148, 80])] },
   bloqueo: { txt: ["Su barco de suministros va detrás", "Tu submarino da un rodeo y lo hunde", "Sin él, recargan mucho más lento"], v: [mio([[0, 46, 70], [9, 48, 70]]), suyo([[0, 192, 60], [9, 188, 60]], 2), sumi([[0, 260, 88], [9, 258, 88]], 7), sub([[0, 78, 112], [5.6, 216, 114], [9, 210, 114]]), torp(6, [216, 114], [256, 90])] },
 };
@@ -516,7 +516,7 @@ const OPCIONES = [
   ["radar", "Radar", [[false, "Apagado"], [true, "Encendido"]]],
   ["aire", "F/A-18", [["guardia", "Protegen la flota"], ["ataque", "Atacan primero"]]],
   ["sub", "Submarino", [["emboscar", "Embosca"], ["cazar", "Caza"], ["escoltar", "Protege"], ["bloquear", "Suministros"]]],
-  ["manada", "Escolta", [[false, "3 destructores"], [true, "2 y otro submarino"]]],
+  ["manada", "Barcos que llevas", [[false, "3 destructores, 1 submarino"], [true, "2 destructores, 2 submarinos"]]],
 ];
 let guardados = [], gusto = { nombre: "", radar: false, flota: "junta", sub: "cazar", aire: "guardia", mov: "distancia", manada: false };
 const vale = (p) => p && typeof p.nombre === "string" && OPCIONES.every(([k, , v]) => v.some(([x]) => x === p[k]));

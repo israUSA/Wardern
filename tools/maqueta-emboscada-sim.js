@@ -20,7 +20,7 @@ export const PLANES = {
   cebo: { t: "Cebo y emboscada", s: "Un destructor finge ser el portaviones. El submarino espera en un paso.", radar: false, flota: "cebo", sub: "emboscar", aire: "guardia", mov: "distancia" },
   aire: { t: "Golpe aéreo", s: "Tus F/A-18 atacan primero y desde lejos.", radar: false, flota: "junta", sub: "escoltar", aire: "ataque", mov: "distancia" },
   pinza: { t: "Pinza", s: "Partes la flota y disparas desde dos lados a la vez.", radar: false, flota: "pinza", sub: "escoltar", aire: "guardia", mov: "avanza" },
-  manada: { t: "Manada", s: "Cambias un destructor por otro submarino. Cazan juntos.", radar: false, flota: "junta", sub: "cazar", aire: "guardia", mov: "distancia", manada: true },
+  manada: { t: "Manada", s: "Sales con 2 submarinos y 2 destructores. Los submarinos cazan juntos.", radar: false, flota: "junta", sub: "cazar", aire: "guardia", mov: "distancia", manada: true },
   retirada: { t: "Retirada falsa", s: "Disparas, finges huir y los llevas hasta tu submarino.", radar: false, flota: "junta", sub: "emboscar", aire: "guardia", mov: "finge" },
   bloqueo: { t: "Bloqueo", s: "Hundes su barco de suministros y recargan mucho más lento.", radar: false, flota: "junta", sub: "bloquear", aire: "guardia", mov: "distancia" },
 };
