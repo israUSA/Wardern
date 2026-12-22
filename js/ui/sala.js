@@ -79,8 +79,8 @@ const tope = (v, m) => Math.max(-m, Math.min(m, v)), vira = (a, b) => Math.atan2
 // Láminas con cada barco visto desde 48 rumbos (tools/barcos-360.py). El mar se ve a 45°:
 // por eso un rumbo de la pantalla no es el mismo ángulo sobre el agua.
 const LADO = 176, laminas = {};
-// Fragatas y corbetas no tienen modelo propio todavía: usan el del destructor de su bando y nivel, más pequeño
-const DE_LAMINA = (id) => { const [doc, nivel, clase] = id.replace("eur-", "occ-").split("-"); /* los europeos aún no tienen modelo que gire */ return clase === "submarino" || clase === "suministro" ? `${doc}-2-${clase}` : `${doc}-${nivel}-${clase === "portaviones" ? clase : "destructor"}`; };
+// La rama europea tiene los 19 modelos. En las otras dos, fragatas y corbetas aún usan el del destructor de su bando y nivel, más pequeño
+const DE_LAMINA = (id) => { const [doc, nivel, clase] = id.split("-"); return doc === "eur" ? id : clase === "submarino" || clase === "suministro" ? `${doc}-2-${clase}` : `${doc}-${nivel}-${clase === "portaviones" ? clase : "destructor"}`; };
 const lamina = (id) => laminas[id = DE_LAMINA(id)] ||= Object.assign(new Image(), { src: `${RAIZ}assets/giro/${id}.png` });
 const enAgua = (rb) => Math.atan2(Math.sin(rb) / .707, Math.cos(rb));
 // Cada barco recuerda por dónde ha pasado: de ahí salen el viraje y la estela.

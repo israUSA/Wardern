@@ -33,14 +33,13 @@ La flota occidental ya ganaba el 74-78 % a la oriental, y la europea queda entre
 batalla dirigida entera. Dos semanas simuladas con bots: Brasil y Canadá solo reclutan europeas.
 
 Hechos todos los **dibujos** con la skill `redibujar-unidades` (generadores `*_eur.py`); solo el F-35 y
-el RQ-190 siguen siendo los occidentales, a propósito.
+el RQ-190 siguen siendo los occidentales, a propósito. Los 19 barcos giran con su propio modelo en la sala de combate
+(`tools/barcos-360.py`, láminas en `assets/giro/`).
 
 Pendiente, en este orden:
 
-1. Modelos de barco que giran: `tools/barcos-360.py` ya lee los europeos; falta pintar las láminas
-   (pide `numpy`) y quitar el préstamo de `DE_LAMINA` en `sala.js`.
-2. Dibujos de los misiles europeos: hoy todos son prestados.
-3. Poner al día `UNITS.md`, `NAVAL.md`, `AIR-COMBAT.md`, `MISSILES.md`, `GDD.md`, `ARTE.md` y `ROADMAP.md`.
+1. Dibujos de los misiles europeos: hoy todos son prestados.
+2. Poner al día `UNITS.md`, `NAVAL.md`, `AIR-COMBAT.md`, `MISSILES.md`, `GDD.md`, `ARTE.md` y `ROADMAP.md`.
 
 Decisión abierta: el Visby sueco sigue en la rama occidental.
 

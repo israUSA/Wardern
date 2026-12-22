@@ -1068,4 +1068,4 @@ Rescatado de la rama `fase1-portatil`, donde la fase 1 se había hecho por segun
 - [x] Dibujos propios de los barcos, con fotos: corbetas, fragatas, destructores, submarinos,
       portaviones, transportes y buque de suministros (19). Solo el F-35 y el
       RQ-190 comparten dibujo con la rama occidental, porque son el mismo avión
-- [ ] Barcos europeos que giran en la sala de combate: hoy usan los modelos occidentales
+- [x] Barcos europeos que giran en la sala de combate con su propio modelo (19 láminas de 48 rumbos)
