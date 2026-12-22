@@ -1054,7 +1054,7 @@ Rescatado de la rama `fase1-portatil`, donde la fase 1 se había hecho por segun
 - [x] `tools/test-naval.mjs` §15: 234 PASS (10 nuevas); `test-variants.mjs` 178 PASS
 - [ ] De la maqueta, sin pasar: rematar con los F/A-18, previsión del escudo
 
-### v1.40 — Rama europea para Brasil y Canadá (rama `rama-europea`, sin unir a `master`)
+### v1.40 — Rama europea para Brasil y Canadá (unida a `master` el 2026-12-22)
 
 - [x] 52 fichas con sus armas y misiles, y el motor abierto a tres doctrinas (`docs/EUROPA.md`)
 - [x] Equilibrio contra las otras dos en los tres niveles, en tierra y en el mar

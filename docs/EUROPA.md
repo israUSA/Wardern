@@ -39,7 +39,7 @@ el RQ-190 siguen siendo los occidentales, a propósito. Los 19 barcos giran con 
 Documentos al día: `UNITS.md`, `NAVAL.md`, `AIR-COMBAT.md`, `MISSILES.md`, `GDD.md`, `ARTE.md`,
 `ARCHITECTURE.md`, `ASSETS-SPRITES.md` y `ROADMAP.md`.
 
-Pendiente: nada de lo acordado. Falta decidir cuándo se une a `master`.
+Pendiente: nada de lo acordado. Unida a `master` el 2026-12-22.
 
 Decisión abierta: el Visby sueco sigue en la rama occidental.
 
