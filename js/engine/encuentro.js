@@ -2,7 +2,7 @@
 // Aquí se decide qué flotas pueden pelear, se monta cada una con sus barcos de verdad y,
 // al acabar, se escribe lo que le ha pasado a cada uno. Las reglas están en sala-naval.js.
 // Las batallas entre bots, y las que el jugador deja a sus oficiales, siguen en el mapa.
-import { S, unitDef, isNaval, atWar, distKm, log, maxHp, hpFrac, difficulty } from "./state.js";
+import { S, unitDef, isNaval, atWar, distKm, log, maxHp, hpFrac, difficulty, anotarBaja } from "./state.js";
 import * as C from "../data/constants.js";
 import { SALA_KM, SALA_DESCANSO_H, SALA_AVISO_H, SALA_ESCOLTAS, SALA_SUBS, SALA_DESGASTE, BARCO_EN_SALA, SIN_ANTIBUQUE, NOMBRES } from "../data/sala-naval-data.js";
 import { MISSILES } from "../data/missiles-data.js";
@@ -93,9 +93,10 @@ export function preparaSala(state, e) {
 export function aplicaSala(state, sala, st) {
   const { e, flotas } = sala, bajas = [0, 0];
   const hunde = (u, i, como = "HUNDIDO") => {
-    if (!u || u.dead) return; u.dead = true; u.hp = 0; bajas[i]++; state.stats.lost[u.owner] = (state.stats.lost[u.owner] || 0) + 1;
+    if (!u || u.dead) return; u.dead = true; u.hp = 0;
+    bajas[i] += 1 + state.units.filter((a) => a.embarked === u.id && !a.dead).length;
+    anotarBaja(state, u, { por: flotas[1 - i].pais, arma: "Batalla naval" }); // sus aviones se van con él
     if (como) log(state, `${u.barco || unitDef(u.type)?.name} de ${S.countries[u.owner].name} ${como}`, "war");
-    for (const a of state.units) if (a.embarked === u.id) hunde(a, i, ""); // sus aviones se van con él
   };
   for (const i of [0, 1]) {
     const L = st.L[i], F = flotas[i], h = L.hechos;

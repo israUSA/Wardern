@@ -14,24 +14,32 @@ Decidido: IRIS-T SLM en el tier 2, submarino Suffren, tanque Leclerc XLR y Tempe
 Hecho: las 52 fichas, sus armas y cargas, los misiles de barco, el motor abierto a tres ramas
 (`prefijo()` en `doctrines-data.js`), Brasil y Canadá asignados, y las pruebas ampliadas.
 
+**Equilibrio** (2026-12-21). La europea mezcla por arma, no a medias en todas: tanque y artillería a
+la occidental; motorizada, helicóptero y dron con aguante oriental. Un punto intermedio en cada arma
+no funciona, porque el redondeo a enteros se come medio punto de ataque: la artillería se quedaba en
+16 contra infantería (las otras, 17) y el tanque en 14 contra tanque (occidental, 15).
+
+| La europea gana a | T1 | T2 | T3 |
+|---|---|---|---|
+| Occidental, ejército mixto | 55 % | 53 % | 59 % |
+| Oriental, ejército mixto | 56 % | 52 % | 66 % |
+| Occidental, flota | 37 % | 38 % | 36 % |
+| Oriental, flota | 61 % | 72 % | 61 % |
+
+En el mar sobraba el +1 contra submarinos en destructor y corbeta: ahora solo lo lleva la fragata.
+La flota occidental ya ganaba el 74-78 % a la oriental, y la europea queda entre las dos.
+
+**Probada en el navegador** con Brasil: ficha, panel de misiles del Type 45, salva de Exocet y una
+batalla dirigida entera. Dos semanas simuladas con bots: Brasil y Canadá solo reclutan europeas.
+
 Pendiente, en este orden:
 
-1. **Equilibrio (lo primero).** Las pruebas ya enfrentan a la europea con las otras dos, y fallan 13:
-   - Tierra (`test-variants`, 213 bien y 10 mal): el ejército mixto europeo gana entre el 0 y el 7 %
-     contra cualquiera de las dos, en los tres niveles. Hay que subirla en `DOCTRINE_ATK_MULT` y
-     `DOCTRINE_HP_MULT` (`units-data.js`). Ojo: con ataques de 10 a 15, un 2,5 % se pierde casi
-     entero al redondear, así que la pegada que se le puso apenas existe.
-   - Mar (`test-naval`, 3 mal): la flota europea gana 64-66 % a la occidental, bien, pero 83-91 % a
-     la oriental, y el tope es 80. Lo más probable es el +1 contra submarinos de `EUROPA`
-     (`naval-data.js`), sin comprobar.
-2. **Verla en el juego** con Brasil: reclutar, panel de misiles del Type 45 (sin celdas que
-   repartir) y una batalla naval dirigida. Nada de esto se ha abierto aún en el navegador.
-3. **Dibujos**, con la skill `redibujar-unidades`: primero tanques y cazas (con el Tempest), luego el
+1. **Dibujos**, con la skill `redibujar-unidades`: primero tanques y cazas (con el Tempest), luego el
    resto de tierra y aire, y los barcos. Al terminar cada uno se añade su id a `EUR_DIBUJADAS`
    (`js/data/sprites.js`); hasta entonces sale el dibujo occidental del mismo puesto.
-4. Modelos de barco que giran (`tools/barcos-360.py`) y quitar el préstamo de `DE_LAMINA` en `sala.js`.
-5. Dibujos de los misiles europeos: hoy todos son prestados.
-6. Poner al día `UNITS.md`, `NAVAL.md`, `AIR-COMBAT.md`, `MISSILES.md`, `GDD.md`, `ARTE.md` y `ROADMAP.md`.
+2. Modelos de barco que giran (`tools/barcos-360.py`) y quitar el préstamo de `DE_LAMINA` en `sala.js`.
+3. Dibujos de los misiles europeos: hoy todos son prestados.
+4. Poner al día `UNITS.md`, `NAVAL.md`, `AIR-COMBAT.md`, `MISSILES.md`, `GDD.md`, `ARTE.md` y `ROADMAP.md`.
 
 Decisión abierta: el Visby sueco sigue en la rama occidental.
 

@@ -171,7 +171,7 @@ const DOCTRINE_DELTAS = {
     helicoptero: {},
     drone:       {},
   },
-  // Europa va entre las dos: algo de la pegada de una y algo del aguante de la otra.
+  // Europa toma de cada una según el arma (ver DOCTRINE_HP_MULT y DOCTRINE_ATK_MULT).
   // Lo suyo son las ruedas (DOCTRINE_SPEED_MULT) y lo antiaéreo, y lo paga el bombardero.
   europea: {
     infanteria:  { defense: { drone: 1 } },
@@ -243,10 +243,14 @@ const DOCTRINE_HP_MULT = {
     artilleria: 1, antiaereo: 1,
     caza: 1, bombardero: 1, helicoptero: 1, drone: 1,
   },
+  // Europa mezcla por ARMA, no a medias en todas: tanque y artillería a la occidental,
+  // motorizada, helicóptero y dron con aguante oriental. Un punto intermedio en cada arma
+  // no funciona: el redondeo a enteros se come medio punto de ataque, y el ejército
+  // europeo ganaba entre el 0 y el 7 %.
   europea: {
-    infanteria: 1.015, motorizada: 1.015, mbt: 1.015, cazatanques: 1.015,
-    artilleria: 1.015, antiaereo: 1.015,
-    caza: 1.01, bombardero: 1, helicoptero: 1.02, drone: 1.01,
+    infanteria: 1, motorizada: 1.03, mbt: 1, cazatanques: 1.015,
+    artilleria: 1, antiaereo: 1.01,
+    caza: 1.01, bombardero: 1, helicoptero: 1.03, drone: 1.02,
   },
 };
 
@@ -265,10 +269,11 @@ const DOCTRINE_ATK_MULT = {
     artilleria: 1, antiaereo: 1,
     caza: 1, bombardero: 1, helicoptero: 1, drone: 1,
   },
+  // El Abrams lleva el mismo cañón alemán que el Leopard 2, así que pegan igual.
   europea: {
-    infanteria: 1.025, motorizada: 1.025, mbt: 1.03, cazatanques: 1.03,
-    artilleria: 1.025, antiaereo: 1.03,
-    caza: 1.04, bombardero: 1, helicoptero: 1.03, drone: 1.04,
+    infanteria: 1.025, motorizada: 1.025, mbt: 1.045, cazatanques: 1.03,
+    artilleria: 1.045, antiaereo: 1.03,
+    caza: 1.04, bombardero: 1, helicoptero: 1.05, drone: 1.04,
   },
 };
 

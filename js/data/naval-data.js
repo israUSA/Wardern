@@ -327,8 +327,9 @@ export const NAVAL_UNITS = {
 
 // ---- Rama europea (docs/EUROPA.md) ----
 // Sale de la occidental, con las mismas tablas y los mismos costes, y tres cambios:
-// casco intermedio, un nudo menos y mejor contra submarinos, que es para lo que nacieron
-// la FREMM y el NH90. Lo que la separa de verdad son sus misiles (missiles-data.js).
+// casco más cercano al oriental, un nudo menos y una fragata mejor contra submarinos, que es
+// para lo que nació la FREMM. Solo la fragata: con destructor y corbeta también, la flota
+// europea ganaba el 87 % a la oriental. Lo que la separa de verdad son sus misiles (missiles-data.js).
 const EUROPA = {
   corbeta: ["D'Estienne d'Orves (A69)", "Braunschweig (K130)", "Tamandaré"],
   fragata: ["Type 22 Broadsword", "Aquitaine (FREMM)", "Amiral Ronarc'h (FDI)"],
@@ -337,12 +338,12 @@ const EUROPA = {
   portaviones: ["São Paulo (ex Foch)", "Charles de Gaulle", "France Libre"],
   transporte: ["Ouragan", "Bahia (ex Siroco)", "Mistral"],
 };
-const ANTISUB = new Set(["fragata", "destructor", "corbeta"]);
+const CASCO_ORIENTAL = 0.75;
 for (const [cat, nombres] of Object.entries(EUROPA)) {
   nombres.forEach((name, i) => {
     const o = NAVAL_UNITS[`occ-${i + 1}-${cat}`], r = NAVAL_UNITS[`ori-${i + 1}-${cat}`], id = `eur-${i + 1}-${cat}`;
-    NAVAL_UNITS[id] = { ...o, id, doctrine: "europea", name, hp: Math.round((o.hp + r.hp) / 2), speed: o.speed - 1,
-      cost: { ...o.cost }, defense: { ...o.defense }, attack: { ...o.attack, submarino: o.attack.submarino + (ANTISUB.has(cat) ? 1 : 0) } };
+    NAVAL_UNITS[id] = { ...o, id, doctrine: "europea", name, hp: Math.round(o.hp + (r.hp - o.hp) * CASCO_ORIENTAL), speed: o.speed - 1,
+      cost: { ...o.cost }, defense: { ...o.defense }, attack: { ...o.attack, submarino: o.attack.submarino + (cat === "fragata" ? 1 : 0) } };
   });
 }
 

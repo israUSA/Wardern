@@ -520,7 +520,7 @@ function dibuja() {
         g.globalAlpha = q.vivo ? 1 : Math.max(.35, 1 - Math.max(0, q.r - 40) / 75); const u = q.vivo ? .16 + .08 * Math.sin(reloj * 4) : .1; g.fillStyle = `rgba(224,85,69,${u})`; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.fill();
         aro(g, q.x, q.y, q.r, q.vivo ? "#ff8a78" : "#ff8a7899", q.vivo ? [] : [6, 6], 2); g.globalAlpha = 1; letra(g, q.tipo === "?" ? "?" : q.tipo === "cebo" ? "×" : "!", q.x, q.y + 7, "#ffd9d2", 21);
       }
-      const y = (claro && q.id === "grupo" ? bajo(real) : q.y + (claro ? 31 : q.r + 15)); letra(g, nombre(q), q.x, y, "#ffb3a6"); letra(g, hace(q), q.x, y + 14 / k, "#ffffffb0", 10.5);
+      const y = (claro && q.id === "grupo" ? bajo(real) : q.y + (claro ? 31 : q.r + 15)); letra(g, dice(nombre(q)), q.x, y, "#ffb3a6"); letra(g, hace(q), q.x, y + 14 / k, "#ffffffb0", 10.5);
       if (q === marcado && enMarcha) { const r = Math.max(30, q.r + 7), v = 4; g.strokeStyle = "#ffd27a"; g.lineWidth = 2.4; for (let a = 0; a < 4; a++) { g.beginPath(); g.arc(q.x, q.y, r + v * Math.sin(reloj * 3) * .5, a * Math.PI / 2 + .55, a * Math.PI / 2 + 1.02); g.stroke(); } }
     }
     for (const s of o.subs) if (s.vivo && s.oidoPor) { submarinoEn(g, 1, s, .85); aro(g, s.x, s.y, 28 + 3 * Math.sin(reloj * 5), "#ff8a78"); letra(g, "Submarino enemigo", s.x, s.y + 42, "#ffb3a6", 11); }
