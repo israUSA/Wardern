@@ -1030,3 +1030,15 @@ Rescatado de la rama `fase1-portatil`, donde la fase 1 se había hecho por segun
 - [x] Bots: salvas conjuntas y radar apagado con radar volador
 - [x] `tools/bench-batalla-naval.mjs`: con plan, el pequeño gana unas 7 de cada 10 contra un 50 % más
 - [x] `tools/test-naval.mjs` §14: 224 PASS (22 nuevas); `test-variants.mjs` 178 PASS
+
+### v1.38 — Sala de combate e historial de bajas (2026-12-21)
+
+- [x] **Sala de combate**: escena del ataque de misiles en la ficha, con el resultado real misil a misil
+- [x] **Bajas**: pestaña junto a Sucesos, con quién, con qué y dónde, y filtro por tierra, mar y aire
+- [x] La salva se apunta al portaviones o a las escoltas
+- [x] Corregido: al hundirse un portaviones, sus aviones se quedaban a bordo de la nada. Ahora se
+      hunden con él, y los guardados que los tengan se limpian al cargar
+- [x] Corregido: la reparación de vidas inválidas de la v1.35 (`migrateHp`) no se llamaba nunca al
+      cargar. La sustituye `repararGuardado`, que sí se llama
+- [x] `tools/test-naval.mjs` §15: 234 PASS (10 nuevas); `test-variants.mjs` 178 PASS
+- [ ] De la maqueta, sin pasar: rematar con los F/A-18, previsión del escudo y nombre propio por barco

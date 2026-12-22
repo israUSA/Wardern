@@ -107,7 +107,8 @@ a uno un 50 % mayor.
    armas antibuque de los aviones llegaron en la v1.36. Faltan AARGM-ER y Kh-58.
 3. **Radar naval, sonar, Hawkeye y helicópteros, y aviso de quién dispara**. HECHA (v1.35,
    `docs/NAVAL.md` "Ver y ser visto").
-4. Reglas de batalla: salvas, anillos, radar apagado, cubierta dañada (lo siguiente).
+4. **Reglas de batalla**: salvas, radar apagado, formación y cubierta dañada. HECHA (v1.37,
+   `docs/NAVAL.md` "Batalla"). La sala de combate y el historial de bajas, en la v1.38.
 
 En cada fase: los bots lo usan, las partidas guardadas siguen cargando, y pasan
 `tools/test-variants.mjs` y `tools/test-naval.mjs`. El equilibrio naval es delicado (docs/NAVAL.md).

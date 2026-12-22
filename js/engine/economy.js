@@ -1,6 +1,6 @@
 // Economía: producción horaria, mantenimiento, construcción, reclutamiento e investigación.
 import * as C from "../data/constants.js";
-import { S, unitDef, isNaval, availableVariants, log, checkElimination, controller, spawnUnit, TIERS, atWar, difficulty , maxHp } from "./state.js";
+import { S, unitDef, isNaval, availableVariants, log, checkElimination, controller, spawnUnit, TIERS, atWar, difficulty, maxHp, anotarBaja } from "./state.js";
 import { battleSet } from "./combat.js";
 import { enPuerto } from "./ship-missiles.js";
 
@@ -309,7 +309,7 @@ export function attritionTick(state) {
     u.hp -= maxHp(u.type) * (C.ATTRITION_HP / 100);
     u.morale = Math.max(0, u.morale - C.ATTRITION_MORALE / 100);
     if (u.hp <= 0) {
-      state.stats.lost[u.owner] = (state.stats.lost[u.owner] || 0) + 1;
+      anotarBaja(state, u, { arma: "Sin suministros" });
       u.dead = true; // filtrado en sim.js
     }
   }

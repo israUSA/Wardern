@@ -87,7 +87,7 @@ export function shellUnit(state, u, target) {
     weaponId: "obus", owner: u.owner, fromId: u.pos, toId: target.pos,
     // arty: el proyectil NO persigue. Cae donde se apuntó, así que si el blanco
     // se mueve durante el vuelo, el impacto lo reparte quien quede en la celda.
-    arty: true, targetUnitId: target.id,
+    arty: true, targetUnitId: target.id, tipo: u.type,
     // La salva vale lo que quede de batería: media batería, media salva. Mismo
     // criterio que el combate en provincia, que ya escalaba por HP.
     danio: (C.ARTY_DAMAGE[tier] || 9) * hpFrac(u), minutesLeft: minutes, total: minutes,

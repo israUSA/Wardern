@@ -1,6 +1,6 @@
 // Motor de misiles (docs/MISSILES.md): golpes manuales, cooldowns y vuelos.
 // El daño es plano: ni terreno, ni fortaleza, ni defensa lo mitigan.
-import { S, unitDef, controller, atWar, distKm, log, visibleProvinces, unitGeoPos } from "./state.js";
+import { S, unitDef, controller, atWar, distKm, log, anotarBaja, visibleProvinces, unitGeoPos } from "./state.js";
 import { MISSILES } from "../data/missiles-data.js";
 import * as C from "../data/constants.js";
 import { canAfford, pay } from "./economy.js";
@@ -95,7 +95,7 @@ export function launchMissile(state, unitId, weaponId, targetPid, opts = {}) {
   const aviso = avisarDisparo(state, u, targetPid, [...enemyUnits.map((x) => x.owner), ...(ctrl ? [ctrl] : [])], nombre, salva, minutes, opts.callado);
   state.missiles.push({
     id: `msl-${state.time.toFixed(3)}-${Math.random().toString(36).slice(2, 6)}`,
-    weaponId, owner: u.owner, fromId: u.pos, toId: targetPid,
+    weaponId, owner: u.owner, tipo: u.type, fromId: u.pos, toId: targetPid,
     // El nombre viaja CON el proyectil: al impactar, la plataforma que lo lanzó
     // puede estar hundida y ya no se le puede preguntar de qué doctrina era.
     nombre,
@@ -103,7 +103,7 @@ export function launchMissile(state, unitId, weaponId, targetPid, opts = {}) {
     oculto: (aviso && !aviso.visto) || undefined,
     // Una salva incompleta pega en proporción a lo que lleva
     // (el antibuque no: su daño ya es por misil, y pega con los que lleguen)
-    danio: w.contra === "superficie" ? sw.danio : sw.danio * (salva / (w.salva || 1)), n: salva, salva: opts.salva,
+    danio: w.contra === "superficie" ? sw.danio : sw.danio * (salva / (w.salva || 1)), n: salva, salva: opts.salva, escoltas: opts.escoltas,
     // Lleva buscador: si la flota da un paso durante el vuelo, va tras ella
     sigue: w.contra === "superficie" ? enemyUnits[0]?.id : undefined, minutesLeft: minutes, total: minutes,
   });
@@ -173,7 +173,7 @@ function impact(state, m, partes) {
   // Antibuque: misil a misil, cada uno contra un barco
   if (w.contra === "superficie") {
     for (let i = 0; i < (m.n || 1); i++) {
-      anotarGolpe(partes, m, m.toId, golpeNaval(state, { owner: m.owner, pid: m.toId, w, danio: m.danio }));
+      anotarGolpe(partes, m, m.toId, golpeNaval(state, { owner: m.owner, pid: m.toId, w, danio: m.danio, m }));
     }
     return;
   }
@@ -185,7 +185,7 @@ function impact(state, m, partes) {
     hits++;
     if (e.hp <= 0) {
       e.dead = true;
-      state.stats.lost[e.owner] = (state.stats.lost[e.owner] || 0) + 1;
+      anotarBaja(state, e, { por: m.owner, tipo: m.oculto ? null : m.tipo, arma: m.nombre || w.nombre });
     }
   }
   let bld = "";
@@ -235,7 +235,7 @@ function impactArtillery(state, m) {
     if (e.hp <= 0) {
       e.dead = true;
       bajas++;
-      state.stats.lost[e.owner] = (state.stats.lost[e.owner] || 0) + 1;
+      anotarBaja(state, e, { por: m.owner, tipo: m.tipo, arma: "Artillería" });
       log(state, `${unitDef(e.type)?.name} de ${S.countries[e.owner].name} DESTRUIDA por artillería en ${to.isSea ? "alta mar" : to.name}`, "war");
     }
   }

@@ -1,5 +1,5 @@
 // Arranque, bucle principal e interacción (pan/zoom/selección/órdenes).
-import { initStatic, newGame, S, atWar, declareWar, makePeace, gameDay, unitDef, migrateSealift, isNaval, controller } from "./engine/state.js";
+import { initStatic, newGame, S, atWar, declareWar, makePeace, gameDay, unitDef, migrateSealift, repararGuardado, isNaval, controller } from "./engine/state.js";
 import { tick } from "./engine/sim.js";
 import { soundTick, unlockAudio, play } from "./ui/sound.js";
 import { SCENARIOS, newScenarioGame, scenarioOf, seguirTrasEscenario, zonaDelEscenario } from "./engine/scenario.js";
@@ -18,6 +18,7 @@ import {
 import { aiRespondPeace } from "./engine/ai.js";
 import { MapRenderer, hitProvince, inverseMercY } from "./render/renderer.js";
 import * as UI from "./ui/panels.js";
+import { actualizarSala } from "./ui/battle-room.js";
 import * as Save from "./save.js";
 import * as C from "./data/constants.js";
 
@@ -197,7 +198,7 @@ const hooks = {
     clearUnitSel();
     resetClock();
     UI.hideStart();
-    UI.showGame();
+    UI.showGame(state);
     updateUI();
     if (state.scenario) {
       renderer?.frame(zonaDelEscenario(state));
@@ -220,7 +221,7 @@ const hooks = {
       UI.showStart(false);
       return;
     }
-    state = migrateSealift(s);
+    state = repararGuardado(migrateSealift(s));
     pruneFormations(state); // guardados sin numerar: sus grupos reciben número ya
     const offline = await catchUpOffline(state);
     window.__wardern = state; // hook de QA/pruebas automatizadas
@@ -232,7 +233,7 @@ const hooks = {
     clearUnitSel();
     resetClock();
     UI.hideStart();
-    UI.showGame();
+    UI.showGame(state);
     updateUI();
     reportOffline(offline);
   },
@@ -249,7 +250,7 @@ const hooks = {
   async onImport(file) {
     try {
       const s = await Save.importGame(file);
-      state = migrateSealift(s);
+      state = repararGuardado(migrateSealift(s));
       pruneFormations(state);
       const offline = await catchUpOffline(state);
       endShown = false;
@@ -259,7 +260,7 @@ const hooks = {
       clearUnitSel();
       resetClock();
       UI.hideStart();
-      UI.showGame();
+      UI.showGame(state);
       updateUI();
       UI.toast("Partida importada");
       reportOffline(offline);
@@ -562,12 +563,12 @@ const hooks = {
     UI.toast(`${weaponName(sw.weapon, u.type)}: clic en la provincia/celda objetivo (clic derecho cancela) · ${sw.rangoKm} km de alcance`);
   },
   // Órdenes de batalla del grupo (docs/NAVAL.md §Batalla)
-  onSalva(unitId) {
+  onSalva(unitId, escoltas) {
     const u = state.units.find((x) => x.id === unitId && !x.dead);
     const L = u && listosSalva(state, u);
     if (!L?.n) return;
-    ui.strike = { unitId, salva: true, rangoKm: L.alcance };
-    UI.toast(`Salva conjunta de hasta ${L.n} misiles: clic en la flota enemiga (clic derecho cancela) · ${L.alcance} km de alcance`);
+    ui.strike = { unitId, salva: true, escoltas, rangoKm: L.alcance };
+    UI.toast(`Salva conjunta de hasta ${L.n} misiles${escoltas ? " contra las escoltas" : ""}: clic en la flota enemiga (clic derecho cancela) · ${L.alcance} km de alcance`);
   },
   onRadarBarco(unitId) {
     const u = state.units.find((x) => x.id === unitId && !x.dead);
@@ -784,6 +785,8 @@ function updateUI() {
   UI.updateUnitPanel(state, ui);
   UI.updateRadarPanel(state, ui);
   UI.updateLog(state);
+  UI.updateBajas(state);
+  actualizarSala(state);
   soundTick(state);
 }
 
@@ -1184,7 +1187,7 @@ function bindInput() {
       const st = ui.strike;
       ui.strike = null;
       if (pid) {
-        const res = st.salva ? salvaConjunta(state, st.unitId, pid) : launchMissile(state, st.unitId, st.weaponId, pid);
+        const res = st.salva ? salvaConjunta(state, st.unitId, pid, { escoltas: st.escoltas }) : launchMissile(state, st.unitId, st.weaponId, pid);
         UI.toast(res.msg);
       }
       updateUI();

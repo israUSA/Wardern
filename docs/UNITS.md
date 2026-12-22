@@ -216,7 +216,7 @@ los doce counters. Es un proyecto aparte, no un ajuste de tabla.
   un caza con 5 HP disparaba igual que uno intacto.
 - Las unidades recién construidas nacen **a vida completa**. Antes nacían con 50 y
   tardaban 200 horas de juego en curarse.
-- Los guardados anteriores se migran conservando el porcentaje (`migrateHp`).
+- Al cargar, `repararGuardado` (`state.js`) arregla vidas inválidas y aviones a bordo de un barco hundido.
 
 ## Tiro a distancia: alcance al borde y escudo de retaguardia (v1.9)
 

@@ -1,6 +1,7 @@
 // UI DOM: pantallas, barra superior, panel de provincia, registro y modales.
 import { ICONS } from "./icons.js";
 import { isMuted, toggleMute } from "./sound.js";
+import { reiniciarSala } from "./battle-room.js";
 import { SCENARIOS, scenarioProgress, convoyesEnMarcha } from "../engine/scenario.js";
 import { flagCss } from "../data/flags-data.js";
 import * as C from "../data/constants.js";
@@ -120,6 +121,7 @@ export function initUI(h) {
   $("btn-research").addEventListener("click", () => hooks.openResearch());
   $("btn-market").addEventListener("click", () => hooks.openMarket());
   $("btn-sound").addEventListener("click", switchSound);
+  document.querySelectorAll("[data-log]").forEach((b) => b.addEventListener("click", () => verLog(b.dataset.log)));
   for (const [id, ico] of [["btn-save", "save"], ["btn-export", "export"], ["btn-import", "load"]]) $(id).innerHTML = ICONS[ico];
   paintSound();
   $("cc-play").addEventListener("click", () => {
@@ -285,10 +287,12 @@ export function hideStart() {
   $("start-screen").classList.add("hidden");
 }
 
-export function showGame() {
+export function showGame(state) {
   $("game-ui").classList.remove("hidden");
   lastLogId = 0;
-  $("event-log").innerHTML = "";
+  $("log-list").innerHTML = "";
+  bajasVistas = null;
+  reiniciarSala(state);
 }
 
 // ---------- Barra superior ----------
@@ -1363,7 +1367,12 @@ export function updateUnitPanel(state, ui) {
   panel.querySelectorAll("[data-strike]").forEach((b) =>
     b.addEventListener("click", () => hooks.onStrike(parseInt(b.dataset.strike, 10), b.dataset.strikeArma))
   );
-  panel.querySelector("[data-salva]")?.addEventListener("click", () => hooks.onSalva(u.id));
+  panel.querySelector("[data-salva]")?.addEventListener("click", () => hooks.onSalva(u.id, apunta === "escoltas"));
+  panel.querySelectorAll("[data-apunta]").forEach((b) => b.addEventListener("click", () => {
+    apunta = b.dataset.apunta;
+    panel.__key = null; // que se rehaga aunque el puntero siga sobre el botón
+    updateUnitPanel(state, ui);
+  }));
   panel.querySelector("[data-radar-off]")?.addEventListener("click", () => hooks.onRadarBarco(u.id));
   panel.querySelector("[data-anillo]")?.addEventListener("click", (e) => hooks.onAnillo(e.currentTarget.dataset.anillo));
   panel.querySelectorAll("[data-up-pick]").forEach((b) =>
@@ -1663,6 +1672,13 @@ function suministroSection(state, u, mine) {
       Llena un barco en ${RECARGA_H.parado} h parados juntos, o en ${RECARGA_H.navegando} h navegando en la misma formación. En puerto son ${RECARGA_H.puerto} h y no hace falta. No se defiende: protégelo.</div></div>`;
 }
 
+// A qué va la salva conjunta. Es una preferencia del jugador, no del barco.
+let apunta = "valioso";
+const APUNTA = {
+  valioso: { t: "Al portaviones", s: "Lo deja sin aviones", ayuda: "Todos los misiles buscan al barco más valioso. Las escoltas se cruzan y se comen buena parte" },
+  escoltas: { t: "A las escoltas", s: "Hunde más barcos", ayuda: "Todos los misiles van a la escolta más dañada, y luego a la siguiente. Al portaviones no le das mientras quede una" },
+};
+
 // Órdenes de batalla del grupo (docs/NAVAL.md §Batalla): disparar todos a la vez,
 // callar el radar y navegar juntos o separados. Valen para todo el grupo.
 function batallaSection(state, u) {
@@ -1682,7 +1698,8 @@ function batallaSection(state, u) {
   if (antibuque) {
     const quien = [L.barcos && `${L.barcos} ${L.barcos === 1 ? "barco" : "barcos"}`,
       L.escuadrones && `${L.escuadrones} ${L.escuadrones === 1 ? "escuadrón" : "escuadrones"} de a bordo`].filter(Boolean).join(" y ");
-    html += `<button class="btn primary btn-salva" data-salva="${u.id}" ${L.n ? "" : "disabled"}
+    html += `<div class="apunta">${Object.entries(APUNTA).map(([k, v]) => `<button data-apunta="${k}" class="${apunta === k ? "on" : ""}" title="${v.ayuda}"><b>${v.t}</b>${v.s}</button>`).join("")}</div>
+      <button class="btn primary btn-salva" data-salva="${u.id}" ${L.n ? "" : "disabled"}
         title="Todos disparan para que los misiles lleguen a la vez: el escudo enemigo no da abasto. De uno en uno, los derriba casi todos">🚀 Salva conjunta${L.n ? ` · ${L.n} misiles` : ""}</button>
       <div class="garrison-note">${L.n ? `Listos: ${quien}. Llega a ${L.alcance.toLocaleString("es-ES")} km.`
         : grupo.some((x) => x.edgeLeft) ? "Navegando no se dispara: detén el grupo."
@@ -2103,7 +2120,7 @@ function drawRadarScope(panel, state, ui, u, contactos, sel, radarKm) {
 // ---------- Registro de eventos ----------
 
 export function updateLog(state) {
-  const el = $("event-log");
+  const el = $("log-list");
   // Guardados anteriores a los ids: se les pone uno ahora, en orden
   state.logSeq = state.logSeq || 0;
   for (const e of state.log) if (e.id == null) e.id = ++state.logSeq;
@@ -2126,6 +2143,56 @@ export function updateLog(state) {
   // El DOM no crece sin fin: el motor guarda 200 entradas, el panel 300
   while (el.childElementCount > 300) el.removeChild(el.firstChild);
   if (pegadoAbajo) el.scrollTop = el.scrollHeight;
+}
+
+// ---------- Historial de bajas ----------
+// La otra vista del registro: lo que has destruido y lo que has perdido, con qué y dónde.
+// Lo apunta el motor (anotarBaja, state.js).
+
+let bajasVistas = null; // lo último pintado, para no rehacer la lista en cada refresco
+let filtroBajas = "todo";
+
+function verLog(cual) {
+  document.querySelectorAll("[data-log]").forEach((b) => {
+    b.classList.toggle("on", b.dataset.log === cual);
+    b.setAttribute("aria-selected", b.dataset.log === cual);
+  });
+  $("log-list").classList.toggle("hidden", cual !== "sucesos");
+  $("bajas-list").classList.toggle("hidden", cual !== "bajas");
+}
+
+const VERBO = { mar: "hundió a", aire: "derribó a", tierra: "destruyó a" };
+
+function filaBaja(b) {
+  const dib = (type, iso, clase = "") => {
+    const T = unitDef(type);
+    return T ? `<canvas class="${clase}" width="34" height="34" data-symbol="${T.icon}" data-variant="${type}" data-color="${S.countries[iso]?.color || "#888"}"></canvas>` : `<span class="bj-nadie">?</span>`;
+  };
+  const p = S.provinces.get(b.pid);
+  const victima = unitDef(b.v)?.name || "Unidad";
+  const quien = b.tipo ? unitDef(b.tipo)?.name : b.por ? S.countries[b.por]?.name : null;
+  const frase = b.nave ? `${victima} se hunde con el ${unitDef(b.nave)?.name}`
+    : !quien ? `Pierdes ${victima}`
+    : b.arma === "Rendición" ? `${victima} se rinde ante <span class="${b.mia ? "mia" : "suya"}">${quien}</span>`
+      : `<span class="${b.mia ? "mia" : "suya"}">${quien}</span> ${VERBO[b.c]} ${victima}`;
+  const pie = [b.arma !== "Rendición" && b.arma, p && (p.isSea ? "alta mar" : p.name), C.fmtGameDate(b.t).split("·")[0].trim().replace(/ \d{4}$/, "")].filter(Boolean).join(" · ");
+  return `<button class="baja" data-pid="${b.pid}" title="Ver el sitio en el mapa">${dib(b.tipo, b.por)}<i>›</i>${dib(b.v, b.de, "caido")}<div class="bj-q">${frase}<small>${pie}</small></div></button>`;
+}
+
+export function updateBajas(state) {
+  const h = state.bajas || { hechas: 0, perdidas: 0, lista: [] };
+  const el = $("bajas-list");
+  const clave = `${h.hechas}|${h.perdidas}|${filtroBajas}`;
+  if (clave === bajasVistas) { redrawPendingIcons(el); return; }
+  bajasVistas = clave;
+  $("log-marcador").textContent = h.hechas || h.perdidas ? `${h.hechas}–${h.perdidas}` : "";
+  const lista = h.lista.filter((b) => filtroBajas === "todo" || b.c === filtroBajas).reverse();
+  el.innerHTML = `<div class="bj-marcador"><div><b class="mia">${h.hechas}</b>has destruido</div><div><b class="suya">${h.perdidas}</b>has perdido</div></div>
+    <div class="bj-filtros">${["todo", "tierra", "mar", "aire"].map((c) => `<button data-bj="${c}" class="${filtroBajas === c ? "on" : ""}">${c[0].toUpperCase() + c.slice(1)}</button>`).join("")}</div>
+    ${lista.map(filaBaja).join("") || `<div class="garrison-note">${h.lista.length ? "Ninguna baja de este tipo." : "Aún no hay bajas."}</div>`}`;
+  drawPanelIcons(el);
+  el.querySelectorAll("[data-bj]").forEach((b) => b.addEventListener("click", () => { filtroBajas = b.dataset.bj; updateBajas(state); }));
+  el.querySelectorAll(".baja").forEach((b) => b.addEventListener("click", () => hooks.onCenterProvince(b.dataset.pid)));
 }
 
 // Panel de investigación y doctrina (estilo CoN: tiers ordenados)
