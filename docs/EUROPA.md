@@ -1,7 +1,7 @@
 # Rama europea (en marcha)
 
 Tercera doctrina, `europea`, ids `eur-{tier}-{categoría}`, para **Brasil y Canadá**. Investigado el
-2026-12-21. Lista acordada con el usuario. Datos y motor escritos; dibujos propios, tierra y aire (33 de 52).
+2026-12-21. Lista acordada con el usuario. Datos y motor escritos; todos los dibujos hechos.
 
 Criterio: europeo de verdad, y si Brasil o Canadá lo tienen o lo han elegido, ese gana.
 **B** = lo usa, lo usó o lo ha elegido Brasil. **C** = lo mismo, Canadá. **\*** = proyecto que aún
@@ -32,14 +32,15 @@ La flota occidental ya ganaba el 74-78 % a la oriental, y la europea queda entre
 **Probada en el navegador** con Brasil: ficha, panel de misiles del Type 45, salva de Exocet y una
 batalla dirigida entera. Dos semanas simuladas con bots: Brasil y Canadá solo reclutan europeas.
 
+Hechos todos los **dibujos** con la skill `redibujar-unidades` (generadores `*_eur.py`); solo el F-35 y
+el RQ-190 siguen siendo los occidentales, a propósito.
+
 Pendiente, en este orden:
 
-1. **Dibujos**, con la skill `redibujar-unidades`: hechos tierra y aire (generadores `*_eur.py`);
-   faltan los barcos y el buque de suministros. Al terminar cada uno se añade su id a `EUR_DIBUJADAS`
-   (`js/data/sprites.js`); hasta entonces sale el dibujo occidental del mismo puesto.
-2. Modelos de barco que giran (`tools/barcos-360.py`) y quitar el préstamo de `DE_LAMINA` en `sala.js`.
-3. Dibujos de los misiles europeos: hoy todos son prestados.
-4. Poner al día `UNITS.md`, `NAVAL.md`, `AIR-COMBAT.md`, `MISSILES.md`, `GDD.md`, `ARTE.md` y `ROADMAP.md`.
+1. Modelos de barco que giran: `tools/barcos-360.py` ya lee los europeos; falta pintar las láminas
+   (pide `numpy`) y quitar el préstamo de `DE_LAMINA` en `sala.js`.
+2. Dibujos de los misiles europeos: hoy todos son prestados.
+3. Poner al día `UNITS.md`, `NAVAL.md`, `AIR-COMBAT.md`, `MISSILES.md`, `GDD.md`, `ARTE.md` y `ROADMAP.md`.
 
 Decisión abierta: el Visby sueco sigue en la rama occidental.
 

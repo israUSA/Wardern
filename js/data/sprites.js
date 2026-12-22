@@ -247,7 +247,13 @@ const EUR_DIBUJADAS = new Set([ // cada una con su archivo v-<id>.svg ya hecho
   "eur-1-bombardero", "eur-2-bombardero", "eur-3-bombardero",
   "eur-1-helicoptero", "eur-2-helicoptero", "eur-3-helicoptero",
   "eur-1-drone", "eur-2-drone", "eur-3-drone",
-  "eur-2-helicoptero-asw", "eur-2-awacs",
+  "eur-1-corbeta", "eur-2-corbeta", "eur-3-corbeta",
+  "eur-1-fragata", "eur-2-fragata", "eur-3-fragata",
+  "eur-1-destructor", "eur-2-destructor", "eur-3-destructor",
+  "eur-1-submarino", "eur-2-submarino", "eur-3-submarino",
+  "eur-1-portaviones", "eur-2-portaviones", "eur-3-portaviones",
+  "eur-1-transporte", "eur-2-transporte", "eur-3-transporte",
+  "eur-2-helicoptero-asw", "eur-2-awacs", "eur-2-suministro",
 ]);
 for (const [id, ruta] of Object.entries(SPRITES.variantes)) {
   if (!id.startsWith("occ-")) continue;

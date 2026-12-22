@@ -134,6 +134,10 @@ Los 96 `v-*.svg` están completos y ya **no** siguen la convención de arriba. R
   Bombarderos: Vulcan 7,35, Tornado 13,9 y dron del Rafale F5 17,6 (aproximado, sobre fotos del nEUROn).
   Helicópteros: Bo 105 23,3, los dos Tigre 15,6, NH90 12,5 y Merlin 11,3. Drones: CL-289 60,
   Sperwer 51 y Eurodrone 8,1.
+  Barcos, con la cámara naval de la habilidad (manga ×1,15 y alto ×1,2), en px/m: A69 2,72, K130 2,5,
+  Tamandaré 2,17, Type 22 1,86, FREMM 1,72, FDI 1,95, Type 42 1,93, Type 45 y River 1,62, Rubis 2,95,
+  Riachuelo 3, Suffren 2,25, São Paulo 0,985, Charles de Gaulle 0,98, France Libre 0,83, Ouragan 1,66,
+  Bahia 1,46, Mistral 1,24 y Berlin 1,42.
 
 - **Paleta por doctrina** (sustituye al tinte por país en estos 96):
 

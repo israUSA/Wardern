@@ -1065,4 +1065,7 @@ Rescatado de la rama `fase1-portatil`, donde la fase 1 se había hecho por segun
       Rafale M, Gripen E, Tempest), con fotos y planos de tres vistas
 - [x] Dibujos propios del resto de tierra y aire, con fotos: infantería, motorizados, cazatanques,
       artillería, antiaéreos, bombarderos, helicópteros, drones y radar volador (26 unidades)
-- [ ] Dibujos de los barcos y del buque de suministros: hoy usan los occidentales
+- [x] Dibujos propios de los barcos, con fotos: corbetas, fragatas, destructores, submarinos,
+      portaviones, transportes y buque de suministros (19). Solo el F-35 y el
+      RQ-190 comparten dibujo con la rama occidental, porque son el mismo avión
+- [ ] Barcos europeos que giran en la sala de combate: hoy usan los modelos occidentales

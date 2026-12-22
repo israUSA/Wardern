@@ -77,6 +77,10 @@ def modelos():
         if g == "portaviones": ns["ojos"] = suyos   # la isla va a un lado: ahí no se reflejan
         exec(compile(src, g, "exec"), ns)
         if g == "destructores": suyos = ns["ojos"]
+    ns["cubierta"] = cubierta
+    for g in ("escoltas", "submarinos", "portaviones", "transportes"):   # la rama europea: sus piezas propias empiezan en #--piezas--
+        ns["ojos"] = suyos if g == "portaviones" else ns["_ojos"]
+        exec(compile(open(f"{K}/generadores/{g}_eur.py", encoding="utf8").read().split("#--piezas--")[1], g, "exec"), ns)
     return hechos, ns
 
 AUX = r'''
