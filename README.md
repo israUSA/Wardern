@@ -135,8 +135,8 @@ start.bat           arranque de un clic en Windows
 
 ```bash
 node tools/test-variants.mjs   # 229 aserciones de balance terrestre y aéreo
-node tools/soak.mjs USA 40      # partida larga sin jugador que vigila que nada se rompa
-node tools/test-naval.mjs      # 32 aserciones de balance naval
+node tools/soak.mjs USA 40     # partida larga sin jugador que vigila que nada se rompa
+node tools/test-naval.mjs      # 240 aserciones de balance naval
 ```
 
 ## Documentación
