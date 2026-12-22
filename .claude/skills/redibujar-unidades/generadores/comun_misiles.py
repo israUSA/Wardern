@@ -4,6 +4,9 @@ def mezcla(c,q,o):
     a=[int(c[i:i+2],16) for i in (1,3,5)]; return "#"+"".join(f"{round(v+(o-v)*q):02x}" for v in a)
 cl=lambda c,q:mezcla(c,q,255); os_=lambda c,q:mezcla(c,q,0)
 GLIFOS={"0":"0020240400","1":"011014","2":"002022020424","3":"00202404 0222","4":"000222 2024","5":"200002222404","6":"200004242202","7":"002014","8":"0020240400 0222","9":"220200202404","H":"0004 2024 0222","T":"0020 1014","N":"04002420","P":"0400202202","R":"0400202202 1224","O":"0020240400","J":"20240403","D":"00102123140400","M":"0400122024","A":"0401102124 0323","E":"20000424 0212","F":"200004 0212","-":"0222"}   # rejilla de 2 x 4: pares x,y
+# letras de trazo curvo para rótulos grandes: (ancho, trazo) sobre 10 de alto
+LETRAS={"A":(6,"M0 10L3 0L6 10M1.2 6.6H4.8"),"C":(6,"M6 2.6A3 3 0 0 0 0 3V7A3 3 0 0 0 6 7.4"),"E":(5.4,"M5.4 0H0V10H5.4M0 5H4.6"),"F":(5.4,"M5.4 0H0V10M0 5H4.6"),"I":(0,"M0 0V10"),"N":(6,"M0 10V0L6 10V0"),"O":(6,"M0 3A3 3 0 0 1 6 3V7A3 3 0 0 1 0 7Z"),"R":(6,"M0 10V0H3.2A2.6 2.6 0 0 1 3.2 5.2H0M3 5.2L6 10"),"S":(6,"M5.8 2A2.9 2.5 0 1 0 3 5A2.9 2.5 0 1 1 .2 8"),"U":(6,"M0 0V7A3 3 0 0 0 6 7V0"),"V":(6,"M0 0L3 10L6 0"),".":(.1,"M0 8.9V10.6")," ":(1.5,""),
+"a":(5,"M5 3V10M5 6.5A2.5 3.4 0 1 0 5 6.6"),"y":(5.2,"M0 3L2.7 10M5.2 3L2.1 12.6H.4"),"t":(3.4,"M1.4 .8V8.4Q1.4 10 3.4 10M0 3H3.4"),"h":(4.8,"M0 0V10M0 5.9A2.4 2.8 0 0 1 4.8 5.9V10"),"e":(5,"M0 6.5H5A2.5 3.4 0 1 0 4.4 8.8"),"o":(5,"M0 6.5A2.5 3.4 0 1 0 5 6.5A2.5 3.4 0 1 0 0 6.5"),"n":(4.8,"M0 3V10M0 5.9A2.4 2.8 0 0 1 4.8 5.9V10")}
 class M:
     def __init__(s,id,nota,ink="#262c30"): s.id=id; s.nota=nota; s.ink=ink; s.g={}; s.h=[]; s.sil=[]; s.al=[]; s.perf=[]
     Y=staticmethod(lambda t:round(2+t*60,2))
@@ -42,6 +45,10 @@ class M:
         for n,l in enumerate(q):
             for tr in GLIFOS.get(l,"").split(): d+="M"+"L".join(f"{x0+n*paso+int(tr[a])*k:.2f} {y0+int(tr[a+1])*k:.2f}" for a in range(0,len(tr),2))
         s.h.append(f'<path fill="none" stroke="{c}" stroke-width="{tam*.13:.2f}" stroke-linejoin="round" d="{d}"/>')
+    def rotulo(s,t,q,alto,c,giro=90,x=0,peso=1.9):   # a lo largo del cuerpo; giro -90: se lee hacia la punta
+        X=0; d=[]
+        for l in q: d.append((X,LETRAS[l][1])); X+=LETRAS[l][0]+peso+1.1
+        X-=peso+1.1; s.h.append(f'<g fill="none" stroke="{c}" stroke-width="{peso}" stroke-linejoin="round" transform="translate({16+x} {s.Y(t)}) rotate({giro}) scale({alto/10:.3f}) translate({-X/2:.2f} -5)">'+"".join(f'<path transform="translate({x0:.2f} 0)" d="{p}"/>' for x0,p in d if p)+"</g>")
     def morro(s,P,c): s.h.append(f'<path fill="{s.tubo(c,max(r for _,r in P))}" d="{s.d([(r,t) for t,r in P]+[(-r,t) for t,r in P[::-1]])}"/>')
     def largo(s,x,a,b,c,w=.5,o=.8): s.h.append(f'<path stroke="{c}" stroke-width="{w}" stroke-opacity="{o}" d="M{16+x} {s.Y(a)}V{s.Y(b)}"/>')
     def pieza(s,P,c,q=1): s.h.append(f'<path fill="{c}" stroke="{s.ink}" stroke-width=".3" stroke-linejoin="round" d="{s.d(P,q)}"/>')

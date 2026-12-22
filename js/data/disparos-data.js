@@ -85,6 +85,7 @@ const EXTRA = { // los que no son un arma del arsenal: [nombre, clase]
   m735: ["Flecha M735 de 105 mm", "flecha"], m833: ["Flecha M833 de 105 mm", "flecha"], m829a4: ["Flecha M829A4 de 120 mm", "flecha"],
   "3bm6": ["Flecha 3BM6 de 115 mm", "flecha"], "3bm42": ["Flecha 3BM42 de 125 mm", "flecha"], "3bm60": ["Flecha 3BM60 de 125 mm", "flecha"],
   dm23: ["Flecha DM23 de 105 mm", "flecha"], dm53: ["Flecha DM53 de 120 mm", "flecha"], shard: ["Flecha SHARD de 120 mm", "flecha"],
+  tomahawk: ["BGM-109 Tomahawk", "crucero"], jassm: ["AGM-158 JASSM", "crucero"], mlrs: ["GMLRS M31 (HIMARS)", "obus"],
   konkurs: ["9M113 Konkurs", "anticarro"], kornet: ["9M133 Kornet", "anticarro"],
   mk48: ["Torpedo Mk 48", "torpedo"], t5365: ["Torpedo 53-65K", "torpedo"], ugst: ["Torpedo UGST", "torpedo"], f17: ["Torpedo F17", "torpedo"], f21: ["Torpedo F21", "torpedo"], paket: ["Torpedo Paket-NK", "torpedo"],
 };

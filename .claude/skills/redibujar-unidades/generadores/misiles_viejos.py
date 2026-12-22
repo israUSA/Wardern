@@ -36,17 +36,33 @@ m=M("ap2","APR-2 (aviones y barcos rusos). Sin foto libre: a ojo, sobre la famil
 r=4.7; nz=[(0,r*.55)]+[(.05*i/6,r*(.55+.45*math.sin(math.pi/2*i/6))) for i in range(1,7)]
 m.aletas([(3,.76),(8.8,.87),(8.8,.965),(3,.985)],"#5d6b52"); m.cuerpo(nz+[(.78,r),(.985,r*.7)],"#74826a",r); m.morro(nz+[(.10,r)],NG); m.banda(.22,.245,r,"#e0b92f"); m.banda(.62,.64,r,"#b7372e"); m.raya(.14,.38,.52,.78,r=r); m.largo(0,.42,.5,"#e9ecdf",.9); m.tobera(2.7); m.fin("m-apr2.svg")
 
-m=M("tom","BGM-109 Tomahawk Block IV. Con fotos. Identidad: tubo GRIS claro y liso de nariz redonda, dos alas RECTAS y finas abiertas a media panza, toma de aire debajo y cola pequeña.")
-m.aletas([(3,.475),(14.4,.50),(14.4,.54),(3,.555)],"#a3adb0",canto=False); m.aletas([(2.4,.885),(8,.915),(8,.955),(2.2,.965)],"#a3adb0")
-m.cuerpo([(0,.3),(.012,1.5),(.03,2.3),(.06,2.95),(.10,3.35),(.14,3.5),(.80,3.5),(.90,2.9),(.985,2.3)],"#bcc6ca",3.5); m.banda(.155,.17,3.5,"#59636a"); m.banda(.36,.37,3.5,"#59636a"); m.raya(.10,.27,.45,.60,.72,.82,r=3.5); m.pieza([(1.5,.60),(1.2,.69),(-1.2,.69),(-1.5,.60)],"#8f999d"); m.largo(1.2,.20,.33,"#2b3134",.8); m.vidrio(.13,.6); m.tobera(1.7); m.fin("m-tomahawk.svg")
+m=M("tom","BGM-109 Tomahawk Block IV de PRUEBAS, visto de costado: el diseño que pidió el usuario, con mejor acabado. Identidad: tubo BLANCO, cola y puntas de ala NARANJA vivo, banda negra, NAVAIR gris con arco azul y Raytheon en rojo.","#66727c")
+NA="#ff5410"; g=lambda a,b,c0,c1,i:m.al.append(lg(i,((0,c0),(1,c1)),16+a,0,16+b,0,' gradientUnits="userSpaceOnUse"'))
+g(-14,-2,"#ff7a2c","#e23f00","tom-o1"); g(2,14,"#ff5c14","#b52c00","tom-o2")
+def ala(P,Q,c):   # P = ala entera, Q = punta naranja
+    m.pieza(P,c); m.pieza(Q,NA)
+ala([(-2.6,.47),(-10.5,.60),(-10.5,.655),(-2.6,.56)],[(-7.6,.552),(-10.5,.60),(-10.5,.655),(-7.6,.62)],"#cfd7dc")   # la del otro lado, asoma detrás
+for q,i in ((-1,"tom-o1"),(1,"tom-o2")): m.h.append(f'<path fill="url(#{i})" stroke="#9c2600" stroke-width=".35" stroke-linejoin="round" d="{m.d([(1.8,.845),(13,.862),(13.6,.925),(1.8,.915)],q)}"/><path stroke="#ffb184" stroke-width=".4" d="M{16+q*3.4} {m.Y(.851)}L{16+q*12.8} {m.Y(.865)}"/>')
+m.cuerpo([(0,1.0),(.006,1.6),(.02,2.15),(.045,2.55),(.08,2.8),(.12,2.9),(.82,2.9),(.88,2.7),(.93,2.15),(.965,1.9)],"#e9edf0",2.9); m.morro([(0,.95),(.006,1.5),(.02,2.05),(.03,2.25)],"#ffffff")
+m.banda(.125,.155,2.9,"#1b2025"); m.raya(.095,.37,.60,.83,r=2.9); m.pieza([(1.8,.965),(1.6,1.005),(-1.6,1.005),(-1.8,.965)],"#24282c")
+for a,b in ((.50,.56),(.60,.645)): m.pieza([(-2.9,a),(-2.2,a+.004),(-2.2,b-.004),(-2.9,b)],"#7d8994")
+m.rotulo(.265,"NAVAIR",1.8,"#46525e",-90,.35); m.h.append(f'<path fill="none" stroke="#0a6fd8" stroke-width=".55" stroke-linecap="round" d="M15 {m.Y(.285)}Q13.3 {m.Y(.23)} 14.6 {m.Y(.168)}"/>')
+m.rotulo(.71,"Raytheon",1.85,"#dc1c24",-90,.1,2.2)
+ala([(.2,.415),(12.5,.60),(12.5,.665),(.2,.50)],[(8.6,.541),(12.5,.60),(12.5,.665),(8.6,.613)],"#f7f9fa"); m.h.append(f'<path stroke="#fff" stroke-width=".4" d="M16.8 {m.Y(.43)}L24.3 {m.Y(.542)}"/><path stroke="#ffb184" stroke-width=".4" d="M24.9 {m.Y(.552)}L28.2 {m.Y(.602)}"/>')
+m.pieza([(.45,.85),(.65,.94),(-.65,.94),(-.45,.85)],NA)   # la aleta que mira hacia nosotros
+m.fin("m-tomahawk.svg")
 
 m=M("har","Harpoon (RGM/AGM-84). Con fotos y perfil. Identidad: BLANCO con nariz color HUESO, tramo gris y raya azul, cuatro alas de TRAPECIO a media panza y cola en cruz.")
 m.aletas([(3.4,.50),(9.4,.565),(9.4,.665),(8,.69),(3.4,.695)],"#d3d8d7"); m.aletas([(3,.885),(8.4,.915),(8.4,.965),(3,.985)],"#d3d8d7"); m.cuerpo(ojiva(.10,3.4,8)+[(.93,3.4),(.985,2.8)],"#eceeed",3.4); m.morro(ojiva(.10,3.35,8),"#c9bda0"); m.banda(.32,.385,3.4,"#7d868a"); m.banda(.435,.45,3.4,"#2f62a8"); m.raya(.10,.21,.46,.72,.86,r=3.4); m.largo(1,.14,.19,"#2b3134",.8); m.largo(1,.76,.83,"#2b3134",.8); m.tobera(2.2); m.fin("m-harpoon.svg")
 
-m=M("jas","AGM-158 JASSM. Con fotos. Identidad: caja FACETADA gris claro con nariz de cincel, lomo plano, anillos azul y negro, alas finas en flecha y una sola deriva.")
-m.aletas([(3.6,.40),(14.6,.63),(14.6,.665),(3.6,.52)],"#9aa4a8",canto=False); m.aletas([(3,.86),(7,.93),(7,.955),(3,.94)],"#9aa4a8",canto=False)
-P=[(0,1.4),(.10,3.5),(.22,4.7),(.84,4.7),(.985,3.4)]; m.cuerpo(P,"#a9b3b7",4.7)
-m.pieza([(.7,.03),(1.9,.13),(2.7,.23),(2.7,.84),(2,.965),(-2,.965),(-2.7,.84),(-2.7,.23),(-1.9,.13),(-.7,.03)],"#d7dcdd"); m.banda(.25,.265,4.7,"#2f62a8"); m.banda(.285,.30,4.7,"#2b3134"); m.raya(.22,.42,.60,.84,r=4.7); m.pieza([(.9,.36),(.9,.40),(-.9,.40),(-.9,.36)],"#8f999d"); m.pieza([(.9,.56),(.9,.60),(-.9,.60),(-.9,.56)],"#8f999d"); m.largo(0,.64,.74,"#3b4246",.8); m.pieza([(.45,.80),(.7,.98),(-.7,.98),(-.45,.80)],"#7d868a"); m.vidrio(.02,.7); m.fin("m-jassm.svg")
+m=M("jas","AGM-158 JASSM. Con fotos; BLANCO, con el U.S. AIR FORCE y la bandera, por gusto del usuario. Identidad: caja FACETADA con nariz de cincel, lomo plano, alas finas en flecha y una sola deriva.","#5f6c74")
+m.aletas([(3.6,.40),(14.6,.63),(14.6,.665),(3.6,.52)],"#eef1f1",canto=False); m.aletas([(3,.86),(7,.93),(7,.955),(3,.94)],"#eef1f1",canto=False)
+m.cuerpo([(0,1.4),(.10,3.5),(.22,4.7),(.84,4.7),(.985,3.4)],"#e3e8ea",4.7)
+m.pieza([(.7,.03),(1.9,.13),(2.7,.23),(2.7,.84),(2,.965),(-2,.965),(-2.7,.84),(-2.7,.23),(-1.9,.13),(-.7,.03)],"#ffffff"); m.banda(.235,.248,4.7,"#2f62a8"); m.banda(.262,.272,4.7,"#2b3134"); m.raya(.21,.82,r=4.7); m.pieza([(.45,.83),(.7,.98),(-.7,.98),(-.45,.83)],"#b4bdc1")
+m.pieza([(0,.012),(1.5,.075),(0,.105),(-1.5,.075)],"#1b2226"); m.pieza([(-.15,.022),(-1.1,.074),(-.15,.09)],"#4b5d66"); m.rotulo(.478,"U.S. AIR FORCE",2.3,"#16222c")
+E=.36   # bandera: 13 franjas y su cuadro azul, tumbada como el rótulo
+m.h.append(f'<g transform="translate({16+E*6.5:.2f} {m.Y(.695):.2f}) rotate(90)"><rect width="6.2" height="{E*13:.2f}" fill="#fff" stroke="{m.ink}" stroke-width=".25"/>'+"".join(f'<rect y="{E*k:.2f}" width="6.2" height="{E}" fill="#bf2626"/>' for k in range(0,13,2))+f'<rect width="2.7" height="{E*7:.2f}" fill="#143666"/>'+"".join(f'<circle cx="{.45+.6*a}" cy="{.45+.8*b:.2f}" r=".16" fill="#fff"/>' for a in range(4) for b in range(3))+'</g>')
+m.fin("m-jassm.svg")
 
 m=M("shu","9M114 Shturm (Mi-24). Las fotos enseñan el tubo; el misil desnudo, a ojo. Identidad: CORTO y verde oliva, dos timones junto a la nariz y cuatro alas de chapa curva en la cola.")
 m.aletas([(3.4,.79),(8,.81),(10,.88),(9,.955),(3.4,.965)],"#8f999d"); m.aletas([(2.6,.13),(7.2,.165),(7.2,.20),(3,.21)],"#8f999d",canto=False); m.cuerpo([(0,.7),(.03,1.8),(.08,2.7),(.14,3.3),(.19,3.6),(.985,3.6)],"#717c52",3.6); m.morro([(0,.65),(.03,1.75),(.08,2.65),(.11,2.95)],"#c3cacc"); m.banda(.30,.32,3.6,"#e0b92f"); m.banda(.66,.70,3.6,"#3b4246"); m.raya(.19,.44,.58,.80,r=3.6); m.largo(.9,.36,.43,"#e9ecdf",.7); m.tobera(2.7); m.fin("m-shturm.svg")

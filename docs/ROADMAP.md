@@ -1080,6 +1080,8 @@ Rescatado de la rama `fase1-portatil`, donde la fase 1 se había hecho por segun
 - [x] **43 proyectiles rehechos con fotos**: flechas de tanque con su casquillo, obuses con rotulos y banda de
       cobre, torpedos con helices o tubo, y AIM-120, R-77, JDAM, KAB, TOW, Tomahawk, Harpoon y JASSM nuevos
 - [x] **49 retocados**: misma forma, mejor metal, sombras y bordes. El Tomahawk ya no va tumbado
+- [x] **Tomahawk y JASSM con el diseño del usuario**: naranja de pruebas con Raytheon y NAVAIR; blanco con
+      U.S. AIR FORCE y bandera. Sus nombres ya no mezclan armas de los dos bandos (Kalibr, Kh-101, Smerch)
 
 ### v1.42 — Cada arma con su dibujo, y sale de quien la dispara (2026-12-22)
 

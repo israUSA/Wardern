@@ -1,36 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 64" width="100%" height="100%">
-<!-- BGM-109 Tomahawk Block IV. Con fotos. Identidad: tubo GRIS claro y liso de nariz redonda, dos alas RECTAS y finas abiertas a media panza, toma de aire debajo y cola pequeña. -->
-<defs><linearGradient id="tom-0" gradientUnits="userSpaceOnUse" x1="12.5" y1="0" x2="19.5" y2="0"><stop offset="0" stop-color="#848b8d"/><stop offset="0.12" stop-color="#b4bec2"/><stop offset="0.27" stop-color="#e6e9eb"/><stop offset="0.36" stop-color="#d5dcde"/><stop offset="0.6" stop-color="#bcc6ca"/><stop offset="0.86" stop-color="#6d7375"/><stop offset="1" stop-color="#8b9395"/></linearGradient><linearGradient id="tom-1" gradientUnits="userSpaceOnUse" x1="12.5" y1="0" x2="19.5" y2="0"><stop offset="0" stop-color="#3e454a"/><stop offset="0.12" stop-color="#555f66"/><stop offset="0.27" stop-color="#c0c4c6"/><stop offset="0.36" stop-color="#989ea3"/><stop offset="0.6" stop-color="#59636a"/><stop offset="0.86" stop-color="#34393d"/><stop offset="1" stop-color="#42494e"/></linearGradient><linearGradient id="tom-a0" gradientUnits="userSpaceOnUse" x1="13" y1="0" x2="1.5999999999999996" y2="0"><stop offset="0" stop-color="#8d9396"/><stop offset="0.35" stop-color="#b5bdc0"/><stop offset="1" stop-color="#c1c8ca"/></linearGradient><linearGradient id="tom-a1" gradientUnits="userSpaceOnUse" x1="19" y1="0" x2="30.4" y2="0"><stop offset="0" stop-color="#4b5051"/><stop offset="0.35" stop-color="#899194"/><stop offset="1" stop-color="#9ca3a5"/></linearGradient><linearGradient id="tom-a2" gradientUnits="userSpaceOnUse" x1="13.8" y1="0" x2="8" y2="0"><stop offset="0" stop-color="#8d9396"/><stop offset="0.35" stop-color="#b5bdc0"/><stop offset="1" stop-color="#c1c8ca"/></linearGradient><linearGradient id="tom-a3" gradientUnits="userSpaceOnUse" x1="18.2" y1="0" x2="24" y2="0"><stop offset="0" stop-color="#4b5051"/><stop offset="0.35" stop-color="#899194"/><stop offset="1" stop-color="#9ca3a5"/></linearGradient></defs>
-<path fill="url(#tom-a0)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M13 30.5 L1.6 32.0 L1.6 34.4 L13 35.3 Z"/>
-<path stroke="#e8eaeb" stroke-width=".32" stroke-opacity=".8" d="M13.00 30.85L1.75 32.35"/>
-<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M12.50 34.24H3.88"/>
-<path fill="url(#tom-a1)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M19 30.5 L30.4 32.0 L30.4 34.4 L19 35.3 Z"/>
-<path stroke="#e8eaeb" stroke-width=".32" stroke-opacity=".8" d="M19.00 30.85L30.25 32.35"/>
-<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M19.50 34.24H28.12"/>
-<path fill="url(#tom-a2)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M13.6 55.1 L8 56.9 L8 59.3 L13.8 59.9 Z"/>
-<path stroke="#e8eaeb" stroke-width=".32" stroke-opacity=".8" d="M13.60 55.45L8.15 57.25"/>
-<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M13.30 58.84H9.16"/>
-<path fill="url(#tom-a3)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M18.4 55.1 L24 56.9 L24 59.3 L18.2 59.9 Z"/>
-<path stroke="#e8eaeb" stroke-width=".32" stroke-opacity=".8" d="M18.40 55.45L23.85 57.25"/>
-<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M18.70 58.84H22.84"/>
-<path fill="url(#tom-0)" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M16.3 2 L17.5 2.72 L18.3 3.8 L18.95 5.6 L19.35 8.0 L19.5 10.4 L19.5 50.0 L18.9 56.0 L18.3 61.1 L13.7 61.1 L13.1 56.0 L12.5 50.0 L12.5 10.4 L12.65 8.0 L13.05 5.6 L13.7 3.8 L14.5 2.72 L15.7 2 Z"/>
-<path fill="url(#tom-1)" d="M19.5 11.3 L19.5 12.2 L12.5 12.2 L12.5 11.3 Z"/>
-<path fill="url(#tom-1)" d="M19.5 23.6 L19.5 24.2 L12.5 24.2 L12.5 23.6 Z"/>
-<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M12.65 8.0H19.35"/>
-<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.05 8.32H17.68"/>
-<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M12.5 18.2H19.5"/>
-<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M12.90 18.52H17.75"/>
-<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M12.5 29.0H19.5"/>
-<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M12.90 29.32H17.75"/>
-<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M12.5 38.0H19.5"/>
-<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M12.90 38.32H17.75"/>
-<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M12.5 45.2H19.5"/>
-<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M12.90 45.52H17.75"/>
-<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M12.62 51.2H19.38"/>
-<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.02 51.52H17.69"/>
-<path fill="#8f999d" stroke="#262c30" stroke-width=".3" stroke-linejoin="round" d="M17.5 38.0 L17.2 43.4 L14.8 43.4 L14.5 38.0 Z"/>
-<path stroke="#2b3134" stroke-width="0.8" stroke-opacity="0.8" d="M17.2 14.0V21.8"/>
-<ellipse cx="16" cy="9.8" rx="0.6" ry="0.48" fill="#22323c"/><ellipse cx="15.79" cy="9.65" rx="0.21" ry="0.15" fill="#a9cfe0"/>
-<path fill="#1b1e20" stroke="#262c30" stroke-width=".3" d="M17.7 61.1 L17.36 63.2 L14.64 63.2 L14.3 61.1 Z"/>
-<path fill="#c3cacc" stroke="#262c30" stroke-width=".3" d="M16.1 55.1 L16.5 56.54 L16.5 59.9 L15.5 59.9 L15.5 56.54 L15.9 55.1 Z"/>
+<!-- BGM-109 Tomahawk Block IV de PRUEBAS, visto de costado: el diseño que pidió el usuario, con mejor acabado. Identidad: tubo BLANCO, cola y puntas de ala NARANJA vivo, banda negra, NAVAIR gris con arco azul y Raytheon en rojo. -->
+<defs><linearGradient id="tom-0" gradientUnits="userSpaceOnUse" x1="13.1" y1="0" x2="18.9" y2="0"><stop offset="0" stop-color="#a3a6a8"/><stop offset="0.12" stop-color="#e0e4e6"/><stop offset="0.27" stop-color="#f7f8f9"/><stop offset="0.36" stop-color="#f1f4f6"/><stop offset="0.6" stop-color="#e9edf0"/><stop offset="0.86" stop-color="#87898b"/><stop offset="1" stop-color="#acafb2"/></linearGradient><linearGradient id="tom-1" gradientUnits="userSpaceOnUse" x1="13.75" y1="0" x2="18.25" y2="0"><stop offset="0" stop-color="#b2b2b2"/><stop offset="0.12" stop-color="#f5f5f5"/><stop offset="0.27" stop-color="#ffffff"/><stop offset="0.36" stop-color="#ffffff"/><stop offset="0.6" stop-color="#ffffff"/><stop offset="0.86" stop-color="#949494"/><stop offset="1" stop-color="#bdbdbd"/></linearGradient><linearGradient id="tom-2" gradientUnits="userSpaceOnUse" x1="13.1" y1="0" x2="18.9" y2="0"><stop offset="0" stop-color="#13161a"/><stop offset="0.12" stop-color="#1a1f24"/><stop offset="0.27" stop-color="#a8aaac"/><stop offset="0.36" stop-color="#727578"/><stop offset="0.6" stop-color="#1b2025"/><stop offset="0.86" stop-color="#101315"/><stop offset="1" stop-color="#14181b"/></linearGradient><linearGradient id="tom-o1" gradientUnits="userSpaceOnUse" x1="2" y1="0" x2="14" y2="0"><stop offset="0" stop-color="#ff7a2c"/><stop offset="1" stop-color="#e23f00"/></linearGradient><linearGradient id="tom-o2" gradientUnits="userSpaceOnUse" x1="18" y1="0" x2="30" y2="0"><stop offset="0" stop-color="#ff5c14"/><stop offset="1" stop-color="#b52c00"/></linearGradient></defs>
+<path fill="#cfd7dc" stroke="#66727c" stroke-width=".3" stroke-linejoin="round" d="M13.4 30.2 L5.5 38.0 L5.5 41.3 L13.4 35.6 Z"/>
+<path fill="#ff5410" stroke="#66727c" stroke-width=".3" stroke-linejoin="round" d="M8.4 35.12 L5.5 38.0 L5.5 41.3 L8.4 39.2 Z"/>
+<path fill="url(#tom-o1)" stroke="#9c2600" stroke-width=".35" stroke-linejoin="round" d="M14.2 52.7 L3 53.72 L2.4 57.5 L14.2 56.9 Z"/><path stroke="#ffb184" stroke-width=".4" d="M12.6 53.06L3.1999999999999993 53.9"/>
+<path fill="url(#tom-o2)" stroke="#9c2600" stroke-width=".35" stroke-linejoin="round" d="M17.8 52.7 L29 53.72 L29.6 57.5 L17.8 56.9 Z"/><path stroke="#ffb184" stroke-width=".4" d="M19.4 53.06L28.8 53.9"/>
+<path fill="url(#tom-0)" stroke="#66727c" stroke-width=".55" stroke-linejoin="round" d="M17.0 2 L17.6 2.36 L18.15 3.2 L18.55 4.7 L18.8 6.8 L18.9 9.2 L18.9 51.2 L18.7 54.8 L18.15 57.8 L17.9 59.9 L14.1 59.9 L13.85 57.8 L13.3 54.8 L13.1 51.2 L13.1 9.2 L13.2 6.8 L13.45 4.7 L13.85 3.2 L14.4 2.36 L15.0 2 Z"/>
+<path fill="url(#tom-1)" d="M16.95 2 L17.5 2.36 L18.05 3.2 L18.25 3.8 L13.75 3.8 L13.95 3.2 L14.5 2.36 L15.05 2 Z"/>
+<path fill="url(#tom-2)" d="M18.9 9.5 L18.9 11.3 L13.1 11.3 L13.1 9.5 Z"/>
+<path fill="none" stroke="#66727c" stroke-width="0.35" stroke-opacity="0.7" d="M13.1625 7.7H18.8375"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.56 8.02H17.42"/>
+<path fill="none" stroke="#66727c" stroke-width="0.35" stroke-opacity="0.7" d="M13.1 24.2H18.9"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.50 24.52H17.45"/>
+<path fill="none" stroke="#66727c" stroke-width="0.35" stroke-opacity="0.7" d="M13.1 38.0H18.9"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.50 38.32H17.45"/>
+<path fill="none" stroke="#66727c" stroke-width="0.35" stroke-opacity="0.7" d="M13.133333333333333 51.8H18.866666666666667"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.53 52.12H17.43"/>
+<path fill="#24282c" stroke="#66727c" stroke-width=".3" stroke-linejoin="round" d="M17.8 59.9 L17.6 62.3 L14.4 62.3 L14.2 59.9 Z"/>
+<path fill="#7d8994" stroke="#66727c" stroke-width=".3" stroke-linejoin="round" d="M13.1 32.0 L13.8 32.24 L13.8 35.36 L13.1 35.6 Z"/>
+<path fill="#7d8994" stroke="#66727c" stroke-width=".3" stroke-linejoin="round" d="M13.1 38.0 L13.8 38.24 L13.8 40.46 L13.1 40.7 Z"/>
+<g fill="none" stroke="#46525e" stroke-width="1.9" stroke-linejoin="round" transform="translate(16.35 17.9) rotate(-90) scale(0.180) translate(-22.50 -5)"><path transform="translate(0.00 0)" d="M0 10V0L6 10V0"/><path transform="translate(9.00 0)" d="M0 10L3 0L6 10M1.2 6.6H4.8"/><path transform="translate(18.00 0)" d="M0 0L3 10L6 0"/><path transform="translate(27.00 0)" d="M0 10L3 0L6 10M1.2 6.6H4.8"/><path transform="translate(36.00 0)" d="M0 0V10"/><path transform="translate(39.00 0)" d="M0 10V0H3.2A2.6 2.6 0 0 1 3.2 5.2H0M3 5.2L6 10"/></g>
+<path fill="none" stroke="#0a6fd8" stroke-width=".55" stroke-linecap="round" d="M15 19.1Q13.3 15.8 14.6 12.08"/>
+<g fill="none" stroke="#dc1c24" stroke-width="2.2" stroke-linejoin="round" transform="translate(16.1 44.6) rotate(-90) scale(0.185) translate(-31.15 -5)"><path transform="translate(0.00 0)" d="M0 10V0H3.2A2.6 2.6 0 0 1 3.2 5.2H0M3 5.2L6 10"/><path transform="translate(9.30 0)" d="M5 3V10M5 6.5A2.5 3.4 0 1 0 5 6.6"/><path transform="translate(17.60 0)" d="M0 3L2.7 10M5.2 3L2.1 12.6H.4"/><path transform="translate(26.10 0)" d="M1.4 .8V8.4Q1.4 10 3.4 10M0 3H3.4"/><path transform="translate(32.80 0)" d="M0 0V10M0 5.9A2.4 2.8 0 0 1 4.8 5.9V10"/><path transform="translate(40.90 0)" d="M0 6.5H5A2.5 3.4 0 1 0 4.4 8.8"/><path transform="translate(49.20 0)" d="M0 6.5A2.5 3.4 0 1 0 5 6.5A2.5 3.4 0 1 0 0 6.5"/><path transform="translate(57.50 0)" d="M0 3V10M0 5.9A2.4 2.8 0 0 1 4.8 5.9V10"/></g>
+<path fill="#f7f9fa" stroke="#66727c" stroke-width=".3" stroke-linejoin="round" d="M16.2 26.9 L28.5 38.0 L28.5 41.9 L16.2 32.0 Z"/>
+<path fill="#ff5410" stroke="#66727c" stroke-width=".3" stroke-linejoin="round" d="M24.6 34.46 L28.5 38.0 L28.5 41.9 L24.6 38.78 Z"/>
+<path stroke="#fff" stroke-width=".4" d="M16.8 27.8L24.3 34.52"/><path stroke="#ffb184" stroke-width=".4" d="M24.9 35.12L28.2 38.12"/>
+<path fill="#ff5410" stroke="#66727c" stroke-width=".3" stroke-linejoin="round" d="M16.45 53.0 L16.65 58.4 L15.35 58.4 L15.55 53.0 Z"/>
 </svg>
