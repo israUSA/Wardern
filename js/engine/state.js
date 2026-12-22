@@ -413,6 +413,30 @@ export function log(state, msg, kind = "info") {
   if (state.log.length > 200) state.log.shift();
 }
 
+// Una unidad cae. Lleva la cuenta de siempre (stats.lost) y, si el jugador está de un
+// lado o del otro, la apunta en su historial: quién, con qué y dónde. `tipo` es el
+// modelo que la destruyó; falta si no se sabe (un misil que el radar no vio salir).
+const MAX_BAJAS = 100;
+export function anotarBaja(state, v, { por = null, tipo = null, arma = "", nave = null } = {}) {
+  state.stats.lost[v.owner] = (state.stats.lost[v.owner] || 0) + 1;
+  // Con el portaviones se hunde lo que llevaba dentro. Antes esos escuadrones se quedaban
+  // a bordo de un barco que ya no existía: ni volaban, ni morían, ni se podían licenciar.
+  if (isNaval(v.type)) for (const x of state.units) {
+    if (x.dead || x.embarked !== v.id) continue;
+    x.dead = true;
+    anotarBaja(state, x, { por, tipo, arma, nave: v.type });
+  }
+  const mia = por === state.player && v.owner !== state.player;
+  if (!mia && v.owner !== state.player) return;
+  const h = (state.bajas = state.bajas || { hechas: 0, perdidas: 0, lista: [] });
+  h[mia ? "hechas" : "perdidas"]++;
+  h.lista.push({
+    t: state.time, mia: mia || undefined, por: por || undefined, tipo: tipo || undefined, arma, v: v.type, de: v.owner, pid: v.pos, nave: nave || undefined,
+    c: nave ? "mar" : unitDef(v.type)?.air ? "aire" : isNaval(v.type) || aBordo(v) ? "mar" : "tierra",
+  });
+  if (h.lista.length > MAX_BAJAS) h.lista.shift();
+}
+
 export function checkElimination(state, iso) {
   const c = state.countries[iso];
   if (!c || c.eliminated) return;
@@ -542,31 +566,20 @@ export function cubiertaRota(u) {
   return unitDef(u?.type)?.category === "portaviones" && hpFrac(u) * 100 < C.DECK_MIN_HP;
 }
 
-// Migración de guardados anteriores al HP por unidad.
-//
-// Hasta esta versión TODA unidad tenía 100 HP máximos, así que el `hp` guardado
-// es directamente un porcentaje. Se reescala al máximo nuevo del tipo para que
-// una partida en curso no cambie de estado: un carro al 60 % sigue al 60 %, con
-// 96 HP de 160 en vez de 60 de 100.
-//
-// El marcador `hpScaled` evita repetir la conversión si el guardado se vuelve a
-// cargar; sin él, cada carga volvería a multiplicar y las unidades se curarían
-// solas. Se aplica a la partida entera, no unidad por unidad, porque el estado
-// viejo es coherente: o todo estaba en la escala vieja o nada lo estaba.
-export function migrateHp(state) {
+// Fallos de versiones anteriores que se quedaron dentro de los guardados. Se llama al
+// cargar cualquier partida; a una sana no le cambia nada.
+export function repararGuardado(state) {
+  if (!state?.units) return state;
   // Hasta la v1.35 un avión y un barco en la misma celda acababan con la vida en NaN,
   // que en el guardado es `null`: se les devuelve media para que vuelvan a contar.
-  for (const u of state?.units || []) {
-    if (state.hpScaled && !Number.isFinite(u.hp)) u.hp = Math.round(maxHp(u.type) / 2);
-    if (u.morale != null && !Number.isFinite(u.morale) || u.morale === null) u.morale = 0.5;
-    if (u.exp === null || Number.isNaN(u.exp)) u.exp = 0;
+  for (const u of state.units) {
+    if (!Number.isFinite(u.hp)) u.hp = Math.round(maxHp(u.type) / 2);
+    if (!Number.isFinite(u.morale)) u.morale = 0.5;
+    if (!Number.isFinite(u.exp)) u.exp = 0;
   }
-  if (!state || state.hpScaled) return state;
-  for (const u of state.units || []) {
-    const frac = Math.max(0, Math.min(1, (u.hp ?? 100) / 100));
-    u.hp = Math.max(1, Math.round(maxHp(u.type) * frac));
-  }
-  state.hpScaled = true;
+  // Hasta la v1.39, los aviones de un portaviones hundido seguían a bordo de la nada
+  const ids = new Set(state.units.map((u) => u.id));
+  state.units = state.units.filter((u) => !u.embarked || ids.has(u.embarked));
   return state;
 }
 

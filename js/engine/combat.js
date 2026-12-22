@@ -1,6 +1,6 @@
 // Combate: batallas por provincia, daño, moral, veteranía, retiradas, captura y eliminación.
 import * as C from "../data/constants.js";
-import { S, unitDef, controller, atWar, log, checkElimination, hpFrac, maxHp, combatDef, aBordo, soloMira } from "./state.js";
+import { S, unitDef, controller, atWar, log, anotarBaja, checkElimination, hpFrac, maxHp, combatDef, aBordo, soloMira } from "./state.js";
 import { edgeMinutes } from "./movement.js";
 import { MISSILES } from "../data/missiles-data.js";
 import { EMBOSCADA, EMBOSCADA_MIN } from "../data/batalla-naval-data.js";
@@ -82,6 +82,7 @@ export function tickCombat(state, dt) {
         : 1;
 
     const dmgMap = new Map();  // daño RECIBIDO por unidad en este paso
+    const peor = new Map();    // quién le ha hecho más daño a cada una en este paso
     const outMap = new Map();  // daño INFLIGIDO por unidad en este paso
     for (const u of fighting) {
       if (dead.has(u.id)) continue;
@@ -188,6 +189,7 @@ export function tickCombat(state, dt) {
       if (u.hp > 0) u.exp = Math.min(C.VET_EXP_MAX, (u.exp || 0) + dmg * C.VET_EXP_PER_DAMAGE);
 
       dmgMap.set(target, (dmgMap.get(target) || 0) + dmg);
+      if (!(peor.get(target)?.dmg >= dmg)) peor.set(target, { u, dmg });
       outMap.set(u, (outMap.get(u) || 0) + dmg);
     }
 
@@ -212,7 +214,8 @@ export function tickCombat(state, dt) {
       u.morale = Math.max(0, u.morale - (dmg / maxHp(u.type)) * 100 * C.MORALE_HIT);
       if (u.hp <= 0 && !dead.has(u.id)) {
         dead.add(u.id);
-        state.stats.lost[u.owner] = (state.stats.lost[u.owner] || 0) + 1;
+        const q = peor.get(u)?.u;
+        anotarBaja(state, u, { por: q?.owner, tipo: q?.type, arma: "Combate" });
         // Sin esto, perder una unidad en combate no dejaba NINGUNA marca: se
         // avisaba de la retirada y de la rendición, pero no de la destrucción,
         // que es justo el desenlace que hay que ver.
@@ -243,7 +246,8 @@ export function tickCombat(state, dt) {
           log(state, `${unitDef(u.type)?.name} de ${S.countries[u.owner].name} se retira de ${prov.isSea ? "alta mar" : prov.name}`, "war");
         } else {
           dead.add(u.id); // sin retirada: se rinde
-          state.stats.lost[u.owner] = (state.stats.lost[u.owner] || 0) + 1;
+          const q = peor.get(u)?.u || fighting.find((e) => e.owner !== u.owner && atWar(state, u.owner, e.owner) && !dead.has(e.id));
+          anotarBaja(state, u, { por: q?.owner, tipo: q?.type, arma: "Rendición" });
           log(state, `${unitDef(u.type)?.name} de ${S.countries[u.owner].name} se rinde en ${prov.isSea ? "alta mar" : prov.name}`, "war");
         }
       }

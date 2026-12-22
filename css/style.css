@@ -130,7 +130,28 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 /* Ancho fijo salvo en ventanas estrechas (el juego dentro de un panel lateral),
    donde el panel se ceñía a 316 px y se salía de la pantalla. */
 #province-panel { left: 12px; top: 58px; width: min(344px, calc(100vw - 24px)); max-height: calc(100% - 70px); display: flex; flex-direction: column; overflow: hidden; padding: 0; }
-#event-log { right: 12px; top: 58px; width: 280px; max-height: 260px; overflow-y: auto; padding: 10px 12px; font-size: 12px; }
+#event-log { right: 12px; top: 58px; width: 320px; max-height: 260px; display: flex; flex-direction: column; overflow: hidden; font-size: 12px; }
+.log-tabs { display: flex; flex-shrink: 0; border-bottom: 1px solid var(--panel-border); }
+.log-tabs button { flex: 1; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-dim); padding: 8px 0 6px; font: 600 12px var(--font); cursor: pointer; }
+.log-tabs button:hover, .log-tabs button.on { color: var(--text); }
+.log-tabs button.on { border-bottom-color: var(--accent); }
+.log-tabs b { color: var(--accent); font-variant-numeric: tabular-nums; }
+.log-list { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 12px 8px; }
+.mia { color: var(--ok); } .suya { color: var(--danger); }
+.bj-marcador { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+.bj-marcador div { font-size: 11px; color: var(--text-dim); }
+.bj-marcador b { display: block; font-size: 21px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.bj-filtros { display: flex; gap: 14px; margin: 2px 0 4px; }
+.bj-filtros button { background: none; border: 0; color: var(--text-dim); font: 11px var(--font); padding: 4px 0; cursor: pointer; }
+.bj-filtros button:hover { color: var(--text); }
+.bj-filtros button.on { color: var(--accent); font-weight: 700; }
+.baja { display: grid; grid-template-columns: 34px 12px 34px 1fr; align-items: center; gap: 4px; width: 100%; padding: 6px 0; background: none; border: 0; border-top: 1px solid #ffffff0d; color: var(--text); font: 12px/1.35 var(--font); text-align: left; cursor: pointer; }
+.baja:hover { background: #ffffff0a; }
+.baja canvas { width: 34px; height: 34px; }
+.baja canvas.caido { opacity: .5; filter: grayscale(1); }
+.baja i, .bj-nadie { font-style: normal; text-align: center; color: var(--text-dim); }
+.bj-q { padding-left: 6px; min-width: 0; }
+.bj-q small { display: block; color: var(--text-dim); font-size: 10.5px; }
 .log-entry { padding: 3px 0; border-bottom: 1px solid #ffffff08; color: var(--text-dim); line-height: 1.4; }
 .log-entry .t { color: #6b6e73; font-size: 10px; margin-right: 6px; }
 .log-entry.war { color: var(--danger); }
@@ -246,6 +267,11 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 .deck-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), #e8c477); }
 .deck-rota { margin: 6px 0; padding: 7px 9px; border-left: 3px solid var(--danger); background: #c0504d22; font-size: 12px; line-height: 1.4; }
 .btn-salva { width: 100%; margin-bottom: 4px; }
+.apunta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+.apunta button { background: #ffffff0a; border: 1px solid transparent; border-radius: 6px; color: var(--text-dim); font: 12px/1.35 var(--font); padding: 7px 9px; text-align: left; cursor: pointer; }
+.apunta button b { display: block; color: var(--text); }
+.apunta button:hover { background: #ffffff14; }
+.apunta button.on { border-color: var(--accent); background: #d9a4411c; }
 .deck-call { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 2px; }
 
 /* ---- Carga de combate (qué armas lleva un escuadrón) ----
@@ -337,6 +363,38 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 .up-rearm.warn { color: var(--danger); }
 
 /* ---- Panel de radar ---- */
+/* Sala de combate: en el sitio de la ficha, y por encima (js/ui/battle-room.js) */
+#battle-room { right: 12px; top: 330px; width: 320px; max-height: calc(100% - 344px); overflow-y: auto; padding: 12px 14px; background: #17181a; border-color: var(--danger); z-index: 6; }
+#game-ui.sala-abierta #unit-panel { visibility: hidden; }
+.br-t { display: flex; align-items: baseline; gap: 8px; }
+.br-t strong { flex: 1; font-size: 15px; }
+.br-t span { font-size: 20px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); }
+.br-t button { align-self: center; background: none; border: 0; color: var(--text-dim); font-size: 13px; padding: 4px 2px 4px 6px; cursor: pointer; }
+.br-t button:hover { color: var(--text); }
+.br-sub { font-size: 11px; color: var(--text-dim); margin: 1px 0 7px; }
+.br-sala { position: relative; }
+#br-mar { display: block; width: 100%; aspect-ratio: 584 / 476; border-radius: 6px; background: #2e5f8a; }
+#br-voz { position: absolute; left: 8px; right: 8px; bottom: 8px; text-align: center; font-size: 13px; font-weight: 700; line-height: 1.3; text-shadow: 0 1px 4px #000, 0 0 10px #000; transition: opacity .25s; pointer-events: none; }
+.br-escudo { display: flex; align-items: center; gap: 3px; margin-top: 8px; font-size: 11px; color: var(--text-dim); }
+.br-escudo:empty { display: none; }
+.br-escudo span { margin-right: 5px; white-space: nowrap; }
+.br-escudo i { flex: 1; height: 8px; border-radius: 2px; background: #8fd6ff; }
+.br-escudo i.no { background: #ffffff14; }
+.br-cuenta { display: grid; grid-template-columns: repeat(3, 1fr); margin: 8px 0 4px; text-align: center; font-size: 10.5px; color: var(--text-dim); }
+.br-cuenta b { display: block; font-size: 20px; line-height: 1.2; color: var(--text); font-variant-numeric: tabular-nums; }
+.br-parte { font-size: 12.5px; line-height: 1.5; margin-bottom: 4px; }
+.br-fila { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 6px; }
+.br-barco { min-width: 0; padding: 3px 2px; border-radius: 5px; text-align: center; }
+.br-barco canvas { width: 46px; height: 34px; }
+.br-n { font-size: 10.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.br-vida { height: 4px; margin-top: 3px; background: #ffffff14; border-radius: 2px; overflow: hidden; }
+.br-vida i { display: block; height: 100%; transition: width .3s; }
+.br-barco em { display: block; min-height: 12px; font-style: normal; font-size: 10px; line-height: 1.2; color: var(--danger); }
+.br-barco.hundido canvas, .br-barco.hundido .br-n { opacity: .45; }
+.br-barco.tocado { animation: br-golpe .45s; }
+@keyframes br-golpe { 0% { background: #e0554566; } 100% { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .br-barco.tocado { animation: none; } }
+
 #radar-panel { left: 12px; bottom: 12px; width: 300px; max-height: calc(58% - 24px); overflow-y: auto; padding: 12px 14px; }
 
 /* Ventana estrecha (el juego dentro de un panel lateral, o media pantalla): los
@@ -344,8 +402,9 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
    provincia— porque cada uno reservaba 300 px de una ventana de 280. Con poco
    ancho, el registro se va abajo y lo demás se ciñe a lo que hay. */
 @media (max-width: 760px) {
-  #event-log { top: auto; bottom: 12px; left: 12px; right: 12px; width: auto; max-height: 116px; }
-  #unit-panel { top: 58px; right: 12px; width: min(300px, calc(100vw - 24px)); max-height: calc(100% - 200px); }
+  #event-log { top: auto; bottom: 12px; left: 12px; right: 12px; width: auto; max-height: 150px; }
+  .bj-marcador { display: none; }
+  #unit-panel, #battle-room { top: 58px; right: 12px; width: min(300px, calc(100vw - 24px)); max-height: calc(100% - 200px); }
   #radar-panel { bottom: 136px; width: min(300px, calc(100vw - 24px)); }
   #province-panel { max-height: calc(100% - 200px); }
 }

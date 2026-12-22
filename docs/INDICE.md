@@ -147,6 +147,8 @@ Si añades o renombras un documento, actualiza este índice.
 | Formaciones | `js/engine/formations.js` | `FORMACIONES.md` |
 | Economía y colas | `js/engine/economy.js` | `GDD.md` §4 |
 | Tiro a distancia (artillería) | `js/engine/artillery.js` | `FORMACIONES.md` §4 |
+| Sala de combate (escena del ataque de misiles) | `js/ui/battle-room.js` | `NAVAL.md` §Sala de combate |
+| Historial de bajas | `anotarBaja` en `js/engine/state.js`, `updateBajas` en `js/ui/panels.js` | `NAVAL.md` §Historial de bajas |
 | Radar de barcos, sonar, aviso de disparo | `js/engine/sensors.js` | `NAVAL.md` |
 | Batalla naval: salva conjunta, escoltas, cubierta | `js/engine/naval-battle.js` (cifras en `js/data/batalla-naval-data.js`) | `NAVAL.md` §Batalla |
 | Estado, inteligencia, reconocimiento | `js/engine/state.js` | `RECONOCIMIENTO.md` |

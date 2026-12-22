@@ -1041,3 +1041,24 @@ Rescatado de la rama `fase1-portatil`, donde la fase 1 se había hecho por segun
       fogonazo al salir y una explosión por misil
 - [x] `tools/test-sala.mjs` nuevo; `test-naval.mjs` 224 PASS y `test-variants.mjs` 178 PASS
 - [ ] Modelos giratorios propios para fragatas, corbetas y submarinos de nivel 1 y 3
+
+### v1.39 — Sala de combate e historial de bajas (2026-12-21)
+
+- [x] **Sala de combate**: escena del ataque de misiles en la ficha, con el resultado real misil a misil
+- [x] **Bajas**: pestaña junto a Sucesos, con quién, con qué y dónde, y filtro por tierra, mar y aire
+- [x] La salva se apunta al portaviones o a las escoltas
+- [x] Corregido: al hundirse un portaviones, sus aviones se quedaban a bordo de la nada. Ahora se
+      hunden con él, y los guardados que los tengan se limpian al cargar
+- [x] Corregido: la reparación de vidas inválidas de la v1.35 (`migrateHp`) no se llamaba nunca al
+      cargar. La sustituye `repararGuardado`, que sí se llama
+- [x] `tools/test-naval.mjs` §15: 234 PASS (10 nuevas); `test-variants.mjs` 178 PASS
+- [ ] De la maqueta, sin pasar: rematar con los F/A-18, previsión del escudo
+
+### v1.40 — Rama europea para Brasil y Canadá (en marcha, rama `rama-europea`)
+
+- [x] 52 fichas con sus armas y misiles, y el motor abierto a tres doctrinas (`docs/EUROPA.md`)
+- [x] Equilibrio contra las otras dos en los tres niveles, en tierra y en el mar
+- [x] La batalla que diriges tú apunta sus hundidos en Bajas
+- [x] En la batalla dirigida, un barco principal que no es portaviones ya no se llama "Portaviones"
+- [x] `test-naval.mjs` 240 PASS, `test-variants.mjs` 223 PASS y `test-sala.mjs` bien
+- [ ] Dibujos propios: hoy usa los occidentales

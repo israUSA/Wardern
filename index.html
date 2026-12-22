@@ -71,11 +71,21 @@
       <!-- Objetivo del escenario: arriba al centro, siempre a la vista -->
       <div id="objective" class="objective hidden"></div>
 
-      <div id="event-log" class="panel"></div>
+      <!-- Sucesos y bajas: dos vistas del mismo panel -->
+      <div id="event-log" class="panel">
+        <div class="log-tabs" role="tablist">
+          <button role="tab" data-log="sucesos" class="on">Sucesos</button>
+          <button role="tab" data-log="bajas">Bajas <b id="log-marcador"></b></button>
+        </div>
+        <div id="log-list" class="log-list"></div>
+        <div id="bajas-list" class="log-list hidden"></div>
+      </div>
 
       <!-- Hoja de datos de la unidad seleccionada en el mapa -->
       <div id="unit-panel" class="panel hidden"></div>
 
+      <!-- Sala de combate: tapa la ficha mientras vuela una salva contra barcos -->
+      <div id="battle-room" class="panel hidden"></div>
       <!-- Radar y armamento del avión seleccionado -->
       <div id="radar-panel" class="panel hidden"></div>
 

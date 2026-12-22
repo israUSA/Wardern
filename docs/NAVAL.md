@@ -244,7 +244,32 @@ cualquier barco propio, bloque **Órdenes de batalla**.
 - **Emboscada:** el submarino quieto que ya estaba cuando entras en su celda, las dos primeras horas.
 - Un guardado viejo carga con el radar encendido y la formación cerrada.
 
+- **Blanco de la salva:** "Al portaviones" (de serie) o "A las escoltas", que va a la más dañada y
+  luego a la siguiente. Los bots tiran siempre al más valioso.
+- **Un portaviones hundido se lleva sus aviones**, y cada escuadrón cuenta como baja.
+
+### Sala de combate (v1.39)
+
+Cuando 4 misiles antibuque o más van contra ti o salen de ti, la ficha deja sitio a una escena del
+ataque (`js/ui/battle-room.js`): vuelo, llegada y resultado, con el escudo, los misiles en el aire,
+los derribados y la vida de cada barco. La × cierra ese ataque.
+
+El motor resuelve la salva entera al llegar, y la sala repite después lo que pasó de verdad, misil a
+misil: `naval-battle.js` guarda en `state.partes` los cuatro últimos partes del jugador (vida de
+antes y destino de cada misil). La sala no calcula nada. Si no viste quién disparó, no lo dice.
+
+### Historial de bajas (v1.39)
+
+Pestaña **Bajas** junto a Sucesos: qué destruiste y qué perdiste, quién lo hizo, con qué arma y
+dónde. Se filtra por tierra, mar y aire, y un clic lleva el mapa allí. Todo lo que quite una unidad
+del mapa por combate o falta de suministros pasa por `anotarBaja` (`state.js`): suma la cuenta del
+país y, si va contigo, la apunta en `state.bajas` (las 100 últimas; los totales no se recortan).
+
 ### Medido
+
+Apuntar a las escoltas hunde más barcos (casi uno por salva, frente a uno cada cinco o seis), pero no
+es el camino al portaviones: con tres salvas de 6 Burke contra un Nimitz y 4 Burke, la cubierta acaba
+rota el 45 % de las veces tirando siempre al portaviones, y el 13 % si la primera va a las escoltas.
 
 `node tools/bench-batalla-naval.mjs` enfrenta dos grupos con el motor de verdad: un Nimitz con
 4 Burke y 3 escuadrones, contra otro igual o un 50 % mayor (6 Burke y 4 escuadrones). El

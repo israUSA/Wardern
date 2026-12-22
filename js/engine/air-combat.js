@@ -5,7 +5,7 @@
 // PROVINCIA con munición infinita y cooldown; este gasta misiles de una carga
 // finita y apunta a una unidad. Los vuelos se meten en el MISMO `state.missiles`
 // (marcados con `air: true`) para que el render y el tick de vuelo sean únicos.
-import { S, unitDef, controller, atWar, distKm, log, visibleProvinces, hpFrac, maxHp, intelFor, combatDef, unitGeoPos, isNaval, soloMira, cubiertaRota } from "./state.js";
+import { S, unitDef, controller, atWar, distKm, log, anotarBaja, visibleProvinces, hpFrac, maxHp, intelFor, combatDef, unitGeoPos, isNaval, soloMira, cubiertaRota } from "./state.js";
 import { vetLevel } from "./combat.js";
 import { canAfford, pay } from "./economy.js";
 import { misilesDef, misilesDe, quedan } from "./ship-missiles.js";
@@ -416,7 +416,7 @@ export function fireAirWeapon(state, unitId, weaponId, targetUnitId, opts = {}) 
   if (!state.missiles) state.missiles = [];
   state.missiles.push({
     id: `air-${state.time.toFixed(3)}-${Math.random().toString(36).slice(2, 6)}`,
-    air: true, weaponId, owner: u.owner, shooterId: u.id, targetUnitId: t.id,
+    air: true, weaponId, owner: u.owner, tipo: u.type, shooterId: u.id, targetUnitId: t.id, escoltas: opts.escoltas,
     fromId: u.pos, toId: t.pos, pk, minutesLeft: minutes, total: minutes, salva: opts.salva,
   });
 
@@ -462,7 +462,7 @@ function cortarElPaso(state, u, t) {
     const quien = `${unitDef(d.type)?.name} de ${S.countries[d.owner].name}`;
     if (u.hp <= 0) {
       u.dead = true;
-      state.stats.lost[u.owner] = (state.stats.lost[u.owner] || 0) + 1;
+      anotarBaja(state, u, { por: d.owner, tipo: d.type, arma: w.nombre });
       log(state, `${unitDef(u.type)?.name} DERRIBADO al atacar la flota por ${quien}`, "war");
     } else log(state, `${quien} cortan el paso a ${unitDef(u.type)?.name} (−${w.danio} HP)`, "war");
     return d;
@@ -550,7 +550,7 @@ function samReaction(state, shooter) {
   const sn = unitDef(shooter.type)?.name || shooter.type;
   if (shooter.hp <= 0) {
     shooter.dead = true;
-    state.stats.lost[shooter.owner] = (state.stats.lost[shooter.owner] || 0) + 1;
+    anotarBaja(state, shooter, { por: mejor.unidad.owner, tipo: mejor.unidad.type, arma: "Misil antiaéreo" });
     log(state, `${sn} DERRIBADO por ${quien}`, "war");
     return `¡tu avión fue derribado por ${mejor.naval ? "la defensa del buque" : "el antiaéreo"}!`;
   }
@@ -567,7 +567,7 @@ export function resolveAirImpact(state, m, partes = null) {
   if (!w) return;
   if (!t) { // el blanco murió antes: el misil se pierde sin ruido, salvo el antibuque, que busca otro barco
     if (w.antibuque && partes) {
-      anotarGolpe(partes, m, m.toId, golpeNaval(state, { owner: m.owner, pid: m.toId, w, danio: w.danio, pk: m.pk }));
+      anotarGolpe(partes, m, m.toId, golpeNaval(state, { owner: m.owner, pid: m.toId, w, danio: w.danio, pk: m.pk, m }));
     }
     return;
   }
@@ -587,7 +587,7 @@ export function resolveAirImpact(state, m, partes = null) {
 
   // Antibuque: escudo del grupo, escoltas que se cruzan y cañones (golpeNaval)
   if (w.antibuque) {
-    const golpe = golpeNaval(state, { owner: m.owner, pid: t.pos, w, danio: w.danio, pk: m.pk, blanco: t });
+    const golpe = golpeNaval(state, { owner: m.owner, pid: t.pos, w, danio: w.danio, pk: m.pk, blanco: t, m });
     if (partes) anotarGolpe(partes, m, t.pos, golpe);
     return;
   }
@@ -611,7 +611,7 @@ export function resolveAirImpact(state, m, partes = null) {
   t.morale = Math.max(0, t.morale - (w.danio / maxHp(t.type)) * 100 * C.MORALE_HIT);
   if (t.hp <= 0) {
     t.dead = true;
-    state.stats.lost[t.owner] = (state.stats.lost[t.owner] || 0) + 1;
+    anotarBaja(state, t, { por: m.owner, tipo: m.oculto ? null : m.tipo, arma: w.nombre });
     const verbo = AIR_LOADOUTS[t.type] ? "DERRIBADO" : "destruido";
     log(state, `${w.nombre} impacta: ${tn} de ${S.countries[t.owner].name} ${verbo}`, "war");
   } else {

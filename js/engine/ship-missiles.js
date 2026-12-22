@@ -210,19 +210,24 @@ export function blancoNaval(w, x) {
 
 // Tiros que le quedan a ese barco en la ventana actual, que empieza con el primer misil.
 function ventana(state, x) {
+  const v = ventanaAhora(state, x);
+  if (v !== x.escudo) x.escudo = v;
+  return v;
+}
+
+// La misma cuenta sin abrir la ventana, para quien solo quiere mirar.
+function ventanaAhora(state, x) {
   const t = state.time || 0;
-  if (!x.escudo || t < x.escudo.t || t - x.escudo.t >= VENTANA_MIN) {
-    let max = SAM_CANALES - (anilloAbierto(state, x) ? 1 : 0);
-    x.escudo = { t, max, n: 0 };
-  }
-  return x.escudo;
+  if (x.escudo && t >= x.escudo.t && t - x.escudo.t < VENTANA_MIN) return x.escudo;
+  return { t, max: SAM_CANALES - (anilloAbierto(state, x) ? 1 : 0), n: 0 };
 }
 
 // El escudo antiaéreo de los barcos que están en esa celda frente a una salva de
 // `n` misiles antibuque. Cada barco dispara como mucho a SAM_CANALES misiles por
 // ventana, sumando todo lo que le llegue —por eso una salva junta satura y las tandas
-// sueltas no—, y cada disparo gasta un misil acierte o no. Devuelve cuántos derriba.
-export function escudoNaval(state, pid, atacante, w, n) {
+// sueltas no—, y cada disparo gasta un misil acierte o no. Devuelve cuántos derriba,
+// y en `quien`, si se pasa, deja el id del barco que hizo cada disparo.
+export function escudoNaval(state, pid, atacante, w, n, quien = null) {
   let vivos = n;
   let tiros = n * SAM_POR_MISIL;
   for (const x of state.units) {
@@ -232,10 +237,22 @@ export function escudoNaval(state, pid, atacante, w, n) {
     if (!(hay.sam > 0)) continue;
     for (const v = ventana(state, x); v.n < v.max && vivos > 0 && tiros > 0 && hay.sam > 0; v.n++, tiros--) {
       hay.sam--;
+      quien?.push(x.id);
       if (Math.random() < SAM_PK_MISIL * (1 - (w.evasion || 0))) vivos--;
     }
   }
   return n - vivos;
+}
+
+// Disparos que le quedan ahora mismo a ese escudo, sin gastar ninguno.
+export function escudoListo(state, pid, atacante) {
+  let n = 0;
+  for (const x of state.units) {
+    if (x.dead || x.embarked || x.pos !== pid || !misilesDef(x.type) || !atWar(state, atacante, x.owner)) continue;
+    const v = ventanaAhora(state, x);
+    n += Math.max(0, Math.min(v.max - v.n, misilesDe(x).sam || 0));
+  }
+  return n;
 }
 
 // Cómo va de misiles, de 0 a 1: el arma que peor va. Un barco lleno de antibuque y

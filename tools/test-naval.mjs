@@ -1250,7 +1250,7 @@ section("[11] Misiles de los barcos y buque de suministros (js/engine/ship-missi
 // =====================================================================
 section("[12] Ver y ser visto: radar, sonar y aviso de quién dispara (js/engine/sensors.js)");
 {
-  const { newGame, spawnUnit, declareWar, S, unitDef, distKm, intelFor, migrateHp, availableVariants } = await import("../js/engine/state.js");
+  const { newGame, spawnUnit, declareWar, S, unitDef, distKm, intelFor, repararGuardado, availableVariants } = await import("../js/engine/state.js");
   const Z = await import("../js/engine/sensors.js");
   const { RUIDO_QUIETO } = await import("../js/data/sensors-data.js");
   const { launchMissile, tickMissiles } = await import("../js/engine/missiles.js");
@@ -1400,8 +1400,8 @@ section("[12] Ver y ser visto: radar, sonar y aviso de quién dispara (js/engine
     const a = spawnUnit(st, "USA", "occ-2-caza", mar);
     for (let i = 0; i < 10; i++) tickCombat(st, 6);
     check("avión contra barco da números, no NaN", [h, d, a].every((u) => Number.isFinite(u.hp)), [h, d, a].map((u) => Math.round(u.hp)).join(" · "));
-    d.hp = null; h.morale = null; st.hpScaled = true;
-    const viejo = migrateHp(JSON.parse(JSON.stringify(st)));
+    d.hp = null; h.morale = null;
+    const viejo = repararGuardado(JSON.parse(JSON.stringify(st)));
     check("y un guardado con ese fallo se arregla al cargar", viejo.units.every((u) => Number.isFinite(u.hp) && u.hp > 0 && u.morale !== null));
   }
 
@@ -1750,6 +1750,88 @@ section("[14] Reglas de batalla: salva conjunta, escoltas, radar y cubierta (js/
     viejo.missiles = [{ id: "v", weaponId: "harpoon", owner: "BRA", fromId: mar, toId: cerca, danio: 25, n: 4, minutesLeft: 1, total: 30 }];
     tick(viejo, 6);
     check("un guardado con misiles ya en vuelo sigue", !viejo.missiles.some((m) => m.id === "v") && viejo.units.every((u) => Number.isFinite(u.hp)));
+  }
+}
+
+// =====================================================================
+console.log("\n§15 — Historial de bajas y parte de la salva");
+{
+  const B = await import("../js/engine/naval-battle.js");
+  const M = await import("../js/engine/ship-missiles.js");
+  const { setCarga } = await import("../js/engine/air-combat.js");
+  const { S, newGame, spawnUnit, declareWar, distKm, maxHp, anotarBaja, repararGuardado } = await import("../js/engine/state.js");
+  const { tick } = await import("../js/engine/sim.js");
+  const { tickCombat } = await import("../js/engine/combat.js");
+  const km = (a, b) => distKm([S.provinces.get(a).cx, S.provinces.get(a).cy], [S.provinces.get(b).cx, S.provinces.get(b).cy]);
+  const mares = S.provinceList.filter((p) => p.isSea && S.edges.get(p.id).every((e) => S.provinces.get(e.to)?.isSea)).map((p) => p.id);
+  const a = mares[Math.floor(mares.length / 2)], b = mares.find((id) => km(a, id) > 200 && km(a, id) < 260);
+  const nuevo = () => { const st = newGame("USA"); st.units = []; st.missiles = []; declareWar(st, "USA", "BRA"); return st; };
+  const volar = (st) => { for (let i = 0; i < 60 && st.missiles.length; i++) tick(st, 2); };
+  const batalla = (escoltas) => {
+    const st = nuevo();
+    const yo = [0, 1, 2, 3].map(() => spawnUnit(st, "USA", "occ-2-destructor", a));
+    spawnUnit(st, "USA", "occ-2-awacs", a);
+    const cv = spawnUnit(st, "BRA", "ori-2-portaviones", b), e1 = spawnUnit(st, "BRA", "ori-2-destructor", b), e2 = spawnUnit(st, "BRA", "ori-2-destructor", b);
+    for (const x of [cv, e1, e2]) M.misilesDe(x).sam = 0;
+    e2.hp = 30;
+    const r = B.salvaConjunta(st, yo[0].id, b, { escoltas });
+    return { st, r, cv, e1, e2 };
+  };
+  {
+    const { st, r, cv, e1, e2 } = batalla(false);
+    const antes = { [cv.id]: cv.hp, [e1.id]: e1.hp, [e2.id]: e2.hp };
+    volar(st);
+    const p = st.partes?.at(-1);
+    check("la salva deja un parte con todos sus misiles", r.ok && p?.tiros.length === r.n, `${p?.tiros.length} de ${r.n}`);
+    const cuadra = p.barcos.every((x) => {
+      const u = { [cv.id]: cv, [e1.id]: e1, [e2.id]: e2 }[x.id];
+      const d = p.tiros.reduce((s, t) => s + (t.a === x.id ? t.danio || 0 : 0), 0);
+      return Math.abs(x.hp - antes[x.id]) < 0.01 && Math.abs(x.hp - d - u.hp) < 0.01;
+    });
+    check("vida de antes menos golpes da la de después, barco a barco", cuadra);
+  }
+  {
+    let alCv = 0, muertas = 0;
+    for (let i = 0; i < 25; i++) {
+      const { st, cv, e2 } = batalla(true);
+      volar(st);
+      if (cv.hp < maxHp(cv.type) && st.partes.at(-1).barcos.filter((x) => !x.v).some((x) => x.hp - st.partes.at(-1).tiros.reduce((s, t) => s + (t.a === x.id ? t.danio || 0 : 0), 0) > 0)) alCv++;
+      if (e2.dead) muertas++;
+    }
+    check("a por las escoltas: el portaviones no recibe mientras quede una", alCv === 0);
+    check("y cae primero la más tocada", muertas >= 20, `${muertas} de 25`);
+  }
+  {
+    const st = nuevo();
+    const x = spawnUnit(st, "BRA", "ori-2-destructor", b);
+    const n = M.escudoListo(st, b, "USA");
+    check("mirar el escudo no lo gasta ni le abre la ventana", n > 0 && !x.escudo && M.escudoListo(st, b, "USA") === n);
+  }
+  {
+    const st = nuevo();
+    const cv = spawnUnit(st, "USA", "occ-2-portaviones", a), f = spawnUnit(st, "USA", "occ-2-caza", a), g = spawnUnit(st, "USA", "occ-2-awacs", a);
+    f.embarked = g.embarked = cv.id;
+    cv.hp = 1; cv.dead = true;
+    anotarBaja(st, cv, { por: "BRA", tipo: "ori-2-destructor", arma: "Harpoon" });
+    tick(st, 1);
+    check("con el portaviones se hunden sus aviones", !st.units.some((u) => u.owner === "USA") && st.bajas.perdidas === 3 && st.stats.lost.USA === 3);
+    const viejo = JSON.parse(JSON.stringify(nuevo()));
+    viejo.units = [{ ...f, dead: undefined, embarked: 999999 }];
+    check("un guardado con aviones de un barco hundido se limpia", repararGuardado(viejo).units.length === 0);
+  }
+  {
+    const st = nuevo();
+    const tierra = S.land.find((p) => st.provinces[p.id].owner === "USA").id;
+    spawnUnit(st, "USA", "occ-2-mbt", tierra);
+    const i = spawnUnit(st, "BRA", "ori-1-infanteria", tierra); i.hp = 0.01;
+    for (let k = 0; k < 10 && st.units.includes(i); k++) tickCombat(st, 5);
+    const x = st.bajas?.lista[0];
+    check("en tierra se apunta quién la destruyó", st.bajas?.hechas === 1 && x.mia && x.tipo === "occ-2-mbt" && x.c === "tierra" && x.pid === tierra);
+    const otra = nuevo();
+    anotarBaja(otra, spawnUnit(otra, "BRA", "ori-2-caza", a), { por: "COL", tipo: "occ-2-caza", arma: "AIM-9" });
+    check("las guerras de otros no salen en tu historial, pero cuentan", !otra.bajas && otra.stats.lost.BRA === 1);
+    for (let k = 0; k < 130; k++) anotarBaja(otra, i, { por: "USA" });
+    check("la lista no crece sin fin y la cuenta sí", otra.bajas.lista.length === 100 && otra.bajas.hechas === 130);
   }
 }
 
