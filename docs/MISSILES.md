@@ -9,10 +9,10 @@
 | Arma | Plataformas | Rango | Daño | Cooldown | Coste/disparo |
 |---|---|---|---|---|---|
 | Hellfire (batalla, pasivo) | helicóptero t2/t3 | — | +6/+10 atk vs blindados | — | 0 |
-| **Tomahawk / Kalibr** | barcos con celdas (§8) | 1.200 km | 15 HP/unidad | 18 h | 4 misiles; reponerlos, 12k$ + 1.5k fuel |
+| **Tomahawk / Kalibr / MdCN** | barcos con celdas (§8) | 1.200 km | 15 HP/unidad | 18 h | 4 misiles; reponerlos, 12k$ + 1.5k fuel |
 | **Harpoon / Kh-35** | Burke y Udaloy (§8) | 450 km | 25 HP/barco | 12 h | 4 misiles; reponerlos, 8k$ + 1k fuel |
 | **Salva MLRS** (NUEVO) | artillería t2/t3 | 350 km | 8 HP/unidad | 8 h | 4k$ + 600 fuel |
-| **Misil de crucero (bombardero)** (NUEVO) | bombardero t3 | 1.000 km | 12 HP/unidad | 14 h | 9k$ + 1.2k fuel |
+| **Misil de crucero (bombardero)** (NUEVO) | bombardero t3, y el Tornado europeo ya en t2 | 1.000 km | 12 HP/unidad | 14 h | 9k$ + 1.2k fuel |
 
 Los dos añadidos siguen a CoN: la artillería de cohetes (HIMARS/Smerch) golpea
 provincias cercanas con salva barata (presión de desgaste, prob. de dañar edificio
@@ -102,13 +102,17 @@ El motor modela UNA entrada por arma de golpe, pero cada doctrina tiene la suya
 de verdad. Un Tu-160M anunciando un misil norteamericano es falso, y el nombre
 doble entre paréntesis tampoco sirve: en la partida solo dispara uno de los dos.
 
-| Entrada | Occidental | Oriental |
-|---|---|---|
-| `tomahawk` | BGM-109 Tomahawk | 3M-14 Kalibr |
-| `jassm` | AGM-158 JASSM | Kh-101 |
-| `harpoon` | RGM-84 Harpoon | Kh-35 Uran |
-| `mlrs` | Salva de HIMARS | Salva de Smerch |
-| `hellfire` | AGM-114 Hellfire | 9M120 Ataka |
+| Entrada | Occidental | Oriental | Europea |
+|---|---|---|---|
+| `tomahawk` | BGM-109 Tomahawk | 3M-14 Kalibr | MdCN |
+| `jassm` | AGM-158 JASSM | Kh-101 | Storm Shadow |
+| `harpoon` | RGM-84 Harpoon | Kh-35 Uran | — (lleva `exocet`) |
+| `mlrs` | Salva de HIMARS | Salva de Smerch | Salva de ASTROS II |
+| `hellfire` | AGM-114 Hellfire | 9M120 Ataka | Spike ER |
+
+Un barco puede llevar el arma de otra rama: el River canadiense es europeo y dispara Tomahawk de
+verdad (`nombres` en `SHIP_MISSILES`). El dibujo sigue la misma regla, con `proyectilDe()`
+(`js/data/sprites.js`).
 
 Los números son idénticos: cambia solo el rótulo. `weaponName(w, tipo)` en
 `js/engine/missiles.js` resuelve el nombre por la doctrina de quien dispara, y el
@@ -210,21 +214,28 @@ los bombarderos.**
 | Lider | 64 Kalibr | 128 S-300F |
 | Almirante Gorshkov | 16 Kalibr | 32 Redut |
 | Proyecto 22350M | 48 Kalibr | 64 Redut |
+| Type 45 Daring | — | 48 Aster 30, 8 Exocet |
+| Aquitaine (FREMM) | 32: Aster 15, MdCN | 8 Exocet |
+| River (Canadá) | 48: SM-2, Tomahawk | 8 NSM |
+| Amiral Ronarc'h (FDI) | — | 32 Aster 30, 8 Exocet |
 
 Occidente reparte entre protegerse y atacar; Oriente lleva la defensa fija y elige cómo
-atacar. El resto de barcos no cuenta misiles y su antiaéreo funciona como antes.
+atacar. Europa (v1.40) va especializada: el Type 45 y la FDI solo defienden y hunden barcos, y contra
+tierra tiran la FREMM y el River. El resto de barcos no cuenta misiles y su antiaéreo funciona como antes.
 **Sin confirmar en fuentes:** los NSM de la Constellation, las celdas del Zumwalt, los
-Kh-35 del Udaloy modernizado y las 48 del 22350M, que nunca se ha terminado.
+Kh-35 del Udaloy modernizado y las 48 del 22350M, que nunca se ha terminado,
+y el Tomahawk del River. La FREMM real lleva 16 Aster y 16 MdCN fijos; aquí se reparten.
 
 | Misil | Alcance | Salva | Daño | Espera | Reponer uno | Contra |
 |---|---|---|---|---|---|---|
-| Tomahawk / 3M-14 | 1.200 km (t3 1.500) | 4 | 15 (t3 19) | 18 h | 3.000 $ | tierra |
+| Tomahawk / 3M-14 / MdCN | 1.200 km (t3 1.500) | 4 | 15 (t3 19) | 18 h | 3.000 $ | tierra |
 | Harpoon / Kh-35 | 450 km | 4 | 35 por misil | 12 h | 2.000 $ | barcos |
 | NSM | 350 km | 4 | 35 por misil | 12 h | 2.200 $ | barcos; evasión 25 % |
 | 3M-54 Kalibr | 450 km | 4 | 35 por misil | 12 h | 2.500 $ | barcos; evasión 25 % |
 | ASROC | 150 km | 2 | 40 | 6 h | 1.200 $ | submarinos |
 | 91R Kalibr | 300 km | 2 | 40 | 8 h | 1.800 $ | submarinos |
-| SM-2, Kinzhal, S-300F, Redut | — | — | — | — | 600 $ | aviones y misiles |
+| MM40 Exocet | 320 km | 4 | 35 por misil | 12 h | 2.000 $ | barcos; evasión 20 % |
+| SM-2, Kinzhal, S-300F, Redut, Aster | — | — | — | — | 600 $ | aviones y misiles |
 
 - **Se dispara por salvas.** Una incompleta pega en proporción. Cada antibuque va contra **un**
   barco y sigue a la flota si se mueve ([NAVAL.md §Batalla](NAVAL.md)).

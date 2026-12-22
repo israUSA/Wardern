@@ -2,7 +2,7 @@
 // Reglas en js/engine/sala-naval.js. `abreSala` la pone encima del mapa y avisa al terminar.
 import { play, unlockAudio, toggleMute, isMuted, ajusta, oleaje } from "./sonidos-navales.js";
 import { COUNTRIES } from "../data/countries-data.js";
-import { SPRITES } from "../data/sprites.js";
+import { SPRITES, antiaereoDe } from "../data/sprites.js";
 import { nueva, paso, ponMapa, cabe, DE_SERIE, ponCebo, ordenaSubs, ordenaMover, ordenaAtacar, alPlan, dispara, guarda as aguanta, mandaAvion, mandaGolpe, mejor, tierra, costa, aXY, PROVINCIAS, PASOS, PLANES, SITIOS, puesto, vivas, antiaereos, antiaereosMax, defensas, rota, R } from "../engine/sala-naval.js";
 
 const RAIZ = new URL("../../", import.meta.url).href; // sirve igual desde el juego y desde tools/
@@ -570,7 +570,7 @@ function misiles(g, s) {
     const q = (t) => curva(m.o, ctl, b, Math.max(0, Math.min(1, (t - m.sale) / (m.llega - m.sale)))), fin = m.hecho || m.llega, p = q(Math.min(T, fin));
     if (s.i && !st.fin && !m.v) { const d = Math.min(Math.hypot(p[0] - L.x, p[1] - L.y), L.cebo ? Math.hypot(p[0] - L.cebo.x, p[1] - L.cebo.y) : 1e9); if (d > 235 && T - m.sale > .9) continue; if (T - m.sale > .9) m.v = T; }
     cinta(g, q, Math.max(m.sale, m.v || 0), fin, 2, 5.5, .85, 14);
-    if (m.sam) { const t0 = m.llega - 1.1, tc = m.r === "sam" ? m.hecho || m.llega - .45 : m.llega - .5, h = q(tc), u = m.id === "ala" && a.ala ? [a.ala.x, a.ala.y - 5] : sitioEsc(a, m.k, 1 - s.i), z = (t) => { const e = Math.max(0, Math.min(1, (t - t0) / (tc - t0))); return curva(u, [u[0], Math.min(u[1], h[1]) - 30], h, e); }; cinta(g, z, t0, tc, .8, 3.4, .8, 9); if (T > t0 && T < tc) proyectil(g, { oriental: "r27", europea: "aster" }[bando(1 - s.i)] || "aim7", z, T, 11); }
+    if (m.sam) { const t0 = m.llega - 1.1, tc = m.r === "sam" ? m.hecho || m.llega - .45 : m.llega - .5, h = q(tc), u = m.id === "ala" && a.ala ? [a.ala.x, a.ala.y - 5] : sitioEsc(a, m.k, 1 - s.i), z = (t) => { const e = Math.max(0, Math.min(1, (t - t0) / (tc - t0))); return curva(u, [u[0], Math.min(u[1], h[1]) - 30], h, e); }; cinta(g, z, t0, tc, .8, 3.4, .8, 9); if (T > t0 && T < tc) proyectil(g, antiaereoDe((vivas(a)[m.k % (vivas(a).length || 1)] || a.F.cv).tipo), z, T, 11); }
     if (T < fin) { proyectil(g, s.aire ? de.F.misilAire : de.F.misil, q, T, 25); if (m.r === "canon" && T > m.llega - .7) { g.strokeStyle = "#ffe88c"; g.lineWidth = 1.3; for (let j = 0; j < 3; j++) { const e = (reloj * 5 + j / 3) % 1; g.beginPath(); g.moveTo(b[0] + (p[0] - b[0]) * e, b[1] + (p[1] - b[1]) * e); g.lineTo(b[0] + (p[0] - b[0]) * Math.min(1, e + .15), b[1] + (p[1] - b[1]) * Math.min(1, e + .15)); g.stroke(); } } }
     else estalla(g, m.r, ...q(fin), T - fin);
   }

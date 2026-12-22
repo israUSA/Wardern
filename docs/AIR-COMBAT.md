@@ -70,6 +70,10 @@ la mecánica central: ves al enemigo acercarse mucho antes de poder hacer nada.
 | MiG-23 (Sapfir-23) | 220 km | R-23, 140 km | 80 km |
 | Su-27 (N001) | 440 km | R-27, 280 km | 160 km |
 | Su-57 (N036) | 960 km | R-77, 440 km | 520 km |
+| Mirage 2000C (RDI) | 320 km | Super 530D, 160 km | 160 km |
+| Rafale M (RBE2) | 580 km | MICA, 240 km | 340 km |
+| Gripen E (Raven) | 920 km | **Meteor, 560 km** | 360 km |
+| Tempest | 920 km | Meteor, 560 km | 360 km |
 
 Los helicópteros llevan radares de 32-64 km: no hacen BVR, ven lo que tienen
 encima. Los drones conservan además su círculo de reconocimiento terrestre de
@@ -118,6 +122,20 @@ Ejemplos (la tabla completa está en `AIR_LOADOUTS`):
 | AH-64E Guardian | 16× Hellfire + 2× Stinger |
 | MQ-9 Reaper / Orion | 4× Hellfire / 4× Ataka |
 | RQ-190 | sin armas (sensor puro, `rcs 0.96`) |
+| Mirage 2000C | 2× Super 530D + 2× Magic 2 + 2× Paveway |
+| Rafale M | 6× MICA + 4× AASM Hammer |
+| Gripen E | 5× Meteor + 2× IRIS-T + 2× AASM Hammer |
+| GCAP Tempest | 4× Meteor + 2× IRIS-T + 2× AASM Hammer (bodega interna) |
+| Avro Vulcan B.2 | 18× bombas de 1.000 libras |
+| Tornado GR4 | 6× Paveway + 4× Brimstone + 2× ALARM |
+| Dron del Rafale F5 | 12× AASM Hammer (bodega interna) |
+| Bo 105 PAH-1 | 6× HOT |
+| Tiger HAD / Mk III | 8× Spike ER + 2 o 4× Mistral |
+| Eurodrone | 4× Brimstone |
+
+**La rama europea (v1.40)** tiene el aire-aire de más alcance del juego, el Meteor, y dos huecos a
+propósito: ningún caza suyo hace SEAD (los antirradar ALARM son solo del Tornado) y no tiene bombardero
+pesado moderno. A cambio, el Tornado lanza Storm Shadow desde el tier 2 (`MISSILES.md` §4b).
 
 El F-35 y el F-22 conviven en el tier 3 occidental (`EXTRA_VARIANTS`, ver
 `docs/UNITS.md`) y no son intercambiables: el Raptor lleva 10 misiles y domina el
@@ -163,7 +181,7 @@ el tiempo de rearme ya separan un Hellfire de una JDAM, y una tabla de pilones p
 modelo sería mucho dato para la misma decisión. `plazas` sale de la dotación de
 fábrica, así que nunca sobra sitio sin querer.
 
-**Antibuque de avión.** Los cuatro cazas de cubierta. Solo dan a lo que flota: ni tierra
+**Antibuque de avión.** Los cinco cazas de cubierta y el Gripen E, que sale de base en tierra. Solo dan a lo que flota: ni tierra
 ni submarinos. `tope` limita cuántos admite cada uno aunque sobren huecos.
 
 | Arma | Avión (tope) | Alcance × 4 | Daño | Reponer uno |
@@ -173,11 +191,13 @@ ni submarinos. `tope` limita cuántos admite cada uno aunque sobren huecos.
 | AGM-158C LRASM | F-35 (2), **por fuera** | 800 km | 130 | 12.000 $ · 40 min |
 | Kh-31A | Su-27 (4) | 280 km | 75 | 8.000 $ · 30 min |
 | Kh-35 | Su-57 (2) | 480 km | 80 | 8.000 $ · 30 min |
+| AM39 Exocet | Rafale M (2) | 280 km | 80 | 7.500 $ · 28 min |
+| RBS 15 | Gripen E (2) | 480 km | 80 | 8.000 $ · 30 min |
 
 Los alcances van recortados respecto a los publicados: con la escala ×4 cruzarían medio
 continente. JSM, LRASM, Kh-31A y Kh-35 usan por ahora el dibujo de un misil parecido.
 
-**Los furtivos no tienen ni un hueco por fuera, salvo el que se paga.** F-22, F-35, Su-57, B-2 y B-21
+**Los furtivos no tienen ni un hueco por fuera, salvo el que se paga.** F-22, F-35, Su-57, B-2, B-21 y Tempest
 tienen exactamente las plazas de su bahía interna y en `compatibles` solo lo que
 les cabe dentro. La excepción es el LRASM del F-35 (`porFuera`): con uno montado su
 firma baja a 0,15 y pierde el sobrevuelo libre. Por eso la firma se pregunta por FICHA
@@ -284,9 +304,13 @@ dos problemas distintos y un avión puede ser bueno en uno y malo en el otro:
 | B-2 Spirit | 0,82 | 180 km | 0,62 |
 | F-22 Raptor | 0,80 | 200 km | 0,65 |
 | F-35A | 0,78 | 220 km | 0,60 |
+| Dron del Rafale F5 | 0,84 | 160 km | 0,60 |
+| GCAP Tempest | 0,74 | 260 km | 0,55 |
 | Su-57 | 0,62 | 380 km | 0,42 |
+| Gripen E | 0,30 | 700 km | 0,45 |
 | MQ-9 / Orion | 0,25 | 750 km | 0,35 |
 | F/A-18E | 0,15 | 850 km | 0,20 |
+| Rafale M | 0,15 | 850 km | 0,25 |
 | B-52G, MiG-23, Su-27… | 0 | 1.000 km | 0,05–0,15 |
 
 Los furtivos occidentales están deliberadamente por encima del Su-57 en ambos
@@ -306,6 +330,12 @@ terrestre grande en banda métrica ve lo que ningún radar de caza puede.
 | Buk (t2) | 640 km | 0,05 | 154 km | 56 km |
 | PAC-3 (t3) | 1.000 km | 0,14 | 312 km | 174 km |
 | **S-400 (t3)** | 1.400 km | 0,15 | **448 km** | **258 km** |
+| Gepard (t1) | 160 km | 0 | 32 km | 6 km |
+| IRIS-T SLM (t2) | 560 km | 0,05 | 134 km | 49 km |
+| SAMP/T NG (t3) | 1.200 km | 0,14 | 374 km | 209 km |
+
+Al disparar, el IRIS-T SLM y el SAMP/T NG aciertan más que el resto (45 y 38 % frente a 35 %,
+`SAM_PK_POR_TIPO`) y llegan a 40 y 150 km; el IRIS-T es el que menos alcanza de su nivel.
 
 En el radar del avión, esos contactos aparecen marcados **ENLACE**: los ve tu
 batería, no tu aparato. Puedes dispararles igual si están dentro del alcance de
@@ -332,6 +362,8 @@ soviéticos nunca tuvieron un ala comparable a la estadounidense.
 | USS Kitty Hawk (t1) | 40 | Kiev, Proy. 1143 (t1) | 20 |
 | USS Nimitz (t2) | 50 | Kuznetsov (t2) | 30 |
 | USS Gerald R. Ford (t3) | 60 | Shtorm, Proy. 23000 (t3) | 50 |
+
+Los europeos van en medio: São Paulo 30, Charles de Gaulle 40 y France Libre 50.
 
 ### Una ficha es un escuadrón (v1.32)
 
@@ -372,10 +404,11 @@ antes que de drones.
 
 **Solo operan desde cubierta** los aparatos con gancho y alas plegables
 (`CARRIER_CAPABLE`): F/A-18E, F-35 y RQ-190 en occidente; Su-27 (→ Su-33),
-Su-57 y Orion en oriente. Un F-22 o un F-16 lo rechazan explicando por qué.
+Su-57 y Orion en oriente; Rafale M y el dron del Rafale F5 en Europa. Aparte, los radares voladores
+y los helicópteros antisubmarinos de las tres. Un F-22 o un F-16 lo rechazan explicando por qué.
 *Concesión de juego*: el Su-57 no tiene variante naval real —el caza embarcado
 ruso es el MiG-29K— pero se admite para que el bando oriental tenga un furtivo
-embarcado.
+embarcado. También lo es el dron del Rafale F5: Francia no ha decidido aún una versión naval.
 
 Flujo, sin teletransportes:
 
@@ -436,6 +469,8 @@ Lo decide `canOverfly()` en `movement.js`:
 | B-2 Spirit | 0.82 | sí |
 | F-22 Raptor | 0.80 | sí |
 | F-35A | 0.78 | sí |
+| Dron del Rafale F5 | 0.84 | sí |
+| GCAP Tempest | 0.74 | sí |
 | Su-57 | — | sí |
 | Drones (todos) | — | sí |
 | Tu-160M | 0.15 | **no** |
@@ -791,11 +826,11 @@ buque se defiende solo.
 
 | Arma | Alcanza |
 |---|---|
-| GBU-31 JDAM · KAB-500S | todos los buques, menos el submarino |
+| GBU-31 JDAM · KAB-500S · bomba de 1.000 libras · Paveway · AASM Hammer | todos los buques, menos el submarino |
 | AGM-65 Maverick · Kh-25ML | todos los buques, menos el submarino |
-| Torpedos Mk 54 · APR-2 (v1.35) | solo el submarino |
-| Hellfire · 9M120 Ataka | corbeta y transporte |
-| BGM-71 TOW · 9M114 Shturm | solo corbeta |
+| Torpedos Mk 54 · APR-2 · MU90 (v1.35) | solo el submarino |
+| Hellfire · 9M120 Ataka · Brimstone · Spike ER | corbeta y transporte |
+| BGM-71 TOW · 9M114 Shturm · HOT | solo corbeta |
 
 El anticarro ligero de helicóptero no hunde un destructor, que es lo razonable.
 
@@ -815,8 +850,8 @@ Valores t2 occidentales:
 | Destructor | 126 km | 52 % | 66 % |
 | Fragata | 50 km | 37 % | 48 % |
 | Portaviones | 23 km | 23 % | 60 % |
-| Corbeta | 6 km | 18 % | 25 % |
-| Transporte | 7 km | 11 % | 14 % |
+| Corbeta | 16 km | 25 % | 42 % |
+| Transporte | 7 km | 12 % | 14 % |
 | **Submarino** | **0** | **0** | **0** |
 
 **El portaviones se defiende poco solo** (23 km) y **el submarino nada en
@@ -845,7 +880,8 @@ que derribaría a cualquier otra cosa.
 ### Doctrina
 
 Occidente acierta más (Aegis y enlace de datos entre buques: `pk` ×1,15,
-`ciws` ×1,2); Oriente llega más lejos (S-300F: `km` ×1,25). Distinto carácter, no
+`ciws` ×1,2); Oriente llega más lejos (S-300F: `km` ×1,25). Europa, con el Aster, queda en medio
+(`km` ×1,05, `pk` ×1,08): un destructor t2 llega a 147 km y acierta el 49 %. Distinto carácter, no
 "uno mejor".
 
 ### Interceptar el misil

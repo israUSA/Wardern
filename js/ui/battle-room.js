@@ -11,7 +11,7 @@ import { escudoListo } from "../engine/ship-missiles.js";
 import { valor } from "../engine/naval-battle.js";
 import { MISSILES } from "../data/missiles-data.js";
 import { AIR_WEAPONS } from "../data/air-combat-data.js";
-import { SPRITES } from "../data/sprites.js";
+import { SPRITES, antiaereoDe } from "../data/sprites.js";
 import { spriteReady, flatReady } from "../render/sprite-cache.js";
 
 const MIN_MISILES = 4;  // con menos no se abre sola: sería un sobresalto por cada caza
@@ -512,7 +512,7 @@ function enVuelo(g) {
       const s = (v) => curva(a, [a[0] + (z[0] - a[0]) * 0.12, Math.min(a[1], z[1]) - 85], z, v * v * 0.5 + v * 0.5);
       cinta(g, s, Math.min(1, q), 0.8, 11, 0.85, Math.max(0, q - 1), 16);
       if (q < 0.18) pon(g, FUEGO, a[0], a[1], 22, 1 - q / 0.18);
-      if (q < 1) proyectil(g, b.type?.startsWith("eur-") ? "aster" : "aim7", s, Math.max(0.01, q), 21);
+      if (q < 1) proyectil(g, antiaereoDe(b.type), s, Math.max(0.01, q), 21);
       else if (!da && !m.pasado?.[k]) { (m.pasado ||= [])[k] = true; sala.chispas.push({ x: z[0], y: z[1], t: sala.t, n: m.id, clase: "aire" }); }
     });
     if (!ve || m.hecho || m.u <= 0) return;

@@ -6,7 +6,7 @@
 v-occ-3-caza.svg
 │  │   │  └── categoría (una de las 16)
 │  │   └───── tier: 1 = años 80 · 2 = años 2000 · 3 = ultra-moderno
-│  └───────── doctrina: occ = Occidental (OTAN) · ori = Oriental (soviético/ruso)
+│  └───────── doctrina: occ = Occidental (OTAN) · ori = Oriental (soviético/ruso) · eur = Europea
 └──────────── prefijo
 ```
 
@@ -50,6 +50,9 @@ especiales fuera de la rejilla llevan un sufijo extra (`v-occ-3-caza-f35`), ver
 - Para ver todos los dibujos y marcar cuáles cambiar: `http://localhost:8099/tools/catalogo.html`.
 
 ## Unidades — 96 sprites por variante
+**Los 52 de la rama europea (v1.40) también existen**, con el mismo formato y camuflaje OTAN en tierra;
+qué vehículo es cada uno, en `EUROPA.md`.
+
 **Estado: los 96 existen.** Archivo = `assets/sprites/v-{id}.svg`. Si faltara alguno, el juego
 usa el sprite de la categoría (fallback automático, reintento cada 5 s).
 

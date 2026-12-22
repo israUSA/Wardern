@@ -138,6 +138,8 @@ Los 96 `v-*.svg` están completos y ya **no** siguen la convención de arriba. R
   Tamandaré 2,17, Type 22 1,86, FREMM 1,72, FDI 1,95, Type 42 1,93, Type 45 y River 1,62, Rubis 2,95,
   Riachuelo 3, Suffren 2,25, São Paulo 0,985, Charles de Gaulle 0,98, France Libre 0,83, Ouragan 1,66,
   Bahia 1,46, Mistral 1,24 y Berlin 1,42.
+  Los 19 barcos tienen además su lámina giratoria en `assets/giro/`, y los misiles, su dibujo
+  (`SPRITES-MISILES.md`, sección 3).
 
 - **Paleta por doctrina** (sustituye al tinte por país en estos 96):
 

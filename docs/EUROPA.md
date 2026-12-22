@@ -1,4 +1,4 @@
-# Rama europea (en marcha)
+# Rama europea
 
 Tercera doctrina, `europea`, ids `eur-{tier}-{categoría}`, para **Brasil y Canadá**. Investigado el
 2026-12-21. Lista acordada con el usuario. Datos y motor escritos; todos los dibujos hechos.
@@ -36,9 +36,10 @@ Hechos todos los **dibujos** con la skill `redibujar-unidades` (generadores `*_e
 el RQ-190 siguen siendo los occidentales, a propósito. Los 19 barcos giran con su propio modelo en la sala de combate
 (`tools/barcos-360.py`, láminas en `assets/giro/`). Los misiles también tienen dibujo propio (`docs/SPRITES-MISILES.md`, sección 3).
 
-Pendiente, en este orden:
+Documentos al día: `UNITS.md`, `NAVAL.md`, `AIR-COMBAT.md`, `MISSILES.md`, `GDD.md`, `ARTE.md`,
+`ARCHITECTURE.md`, `ASSETS-SPRITES.md` y `ROADMAP.md`.
 
-1. Poner al día `UNITS.md`, `NAVAL.md`, `AIR-COMBAT.md`, `MISSILES.md`, `GDD.md`, `ARTE.md` y `ROADMAP.md`.
+Pendiente: nada de lo acordado. Falta decidir cuándo se une a `master`.
 
 Decisión abierta: el Visby sueco sigue en la rama occidental.
 
@@ -87,7 +88,7 @@ canadiense sale de ella).
 Celdas publicadas: Type 45, 48 (solo Aster); FREMM, 16 Aster y 16 MdCN; FDI, 16 en su versión de
 serie; Type 26, 24 Mk 41 además de las de Sea Ceptor.
 
-## Carácter (a medir con los bancos antes de fijarlo)
+## Carácter
 
 - **A favor**: el mejor aire-aire de largo alcance (Meteor), buen antiaéreo y tropa más rápida.
 - **En contra**: ningún bombardero pesado desde el Vulcan, portaviones con menos aviones y menos
@@ -96,13 +97,13 @@ serie; Type 26, 24 Mk 41 además de las de Sea Ceptor.
 - Paleta: camuflaje OTAN de tres tonos (verde, marrón y negro), para no confundirla con la arena
   occidental ni el verde ruso.
 
-## Qué cambia al programarla
+## Qué cambió al programarla
 
-- El código da por hecho que hay dos ramas ("si no es oriental, es occidental") en `state.js`,
+- El código daba por hecho que había dos ramas ("si no es oriental, es occidental") en `state.js`,
   `ai-naval.js`, `ai-landing.js`, `ship-missiles.js`, `encuentro.js`, `ui/sala.js`,
-  `air-combat-data.js` y `missiles-data.js`. Es lo primero que hay que abrir a tres.
+  `air-combat-data.js` y `missiles-data.js`. Todo eso está ya abierto a tres.
 - Una partida guardada conserva la rama con la que empezó cada país.
-- Los bancos hay que pasarlos a tres enfrentamientos: europea contra cada una de las otras.
+- Los bancos miden también la europea contra cada una de las otras.
 
 ## Dudas y fuentes
 

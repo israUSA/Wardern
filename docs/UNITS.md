@@ -1,17 +1,17 @@
 # Wardern — Unidades y balance militar
 
-> Fuente de verdad: `js/data/units-data.js` — **60 variantes de doctrina × tier**
-> (10 categorías × occidental/oriental × 3 tiers) **+ 1 variante especial
+> Fuente de verdad: `js/data/units-data.js` — **90 variantes de doctrina × tier**
+> (10 categorías × occidental/oriental/europea × 3 tiers) **+ 9 variantes especiales
 > (`EXTRA_VARIANTS`) + 10 alias legacy**, leído por el
 > motor tal cual (`ALL_UNITS` en `js/engine/state.js`). Números verificados con
 > `node tools/test-variants.mjs`, una réplica EXACTA de la fórmula de
-> `js/engine/combat.js` (97 aserciones: R1–R12 en las 6 combinaciones doctrina×tier,
+> `js/engine/combat.js` (223 aserciones: R1–R12 en las 9 combinaciones doctrina×tier,
 > escalado monótono, competitividad entre doctrinas y smoke E2E del mapa real).
 
 ## Variantes: ids, doctrinas y tiers (decisión de diseño)
 
-- **Id de variante**: `occ-{tier}-{categoría}` / `ori-{tier}-{categoría}` (ej.
-  `occ-2-mbt` = M1 Abrams, `ori-3-mbt` = T-90M), mismo patrón que el roster naval.
+- **Id de variante**: `occ-{tier}-{categoría}` / `ori-{tier}-{categoría}` / `eur-{tier}-{categoría}` (ej.
+  `occ-2-mbt` = M1 Abrams, `ori-3-mbt` = T-90M, `eur-2-mbt` = Leopard 2A6), mismo patrón que el roster naval.
 - **Tiers**: 1 = Años 80 · 2 = Años 2000 (ANCLA de balance) · 3 = Ultra-moderno.
 - **Escalado como el naval** (`naval-data.js`): t1 ≈ 0.9× stats (redondeo hacia abajo,
   para que ninguna clave IgUALE al ancla) / 0.7× coste · t2 = ancla · t3 ≈ 1.25× stats /
@@ -57,8 +57,11 @@ variantes extra aparecen junto a la de la rejilla en el reclutamiento.
 
 | `occ-2-awacs` E-2D Hawkeye · `ori-2-awacs` Ka-31 | categoría propia, `awacs` | Radar volador (v1.35). Desarmado, no combate ni sobrevuela neutrales gratis. Ve barcos y aviones muy lejos (`NAVAL.md`, "Ver y ser visto") |
 | `occ-2-helicoptero-asw` MH-60R · `ori-2-helicoptero-asw` Ka-27PL | conviven con el Apache y el Mi-28N | Oyen y torpedean submarinos (v1.35). Contra tropa pegan un 30 % |
+| `eur-3-caza-tempest` — GCAP Tempest | convive con `eur-3-caza` (Gripen E) | El furtivo europeo (v1.40). Cuesta lo mismo que el F-35A; algo mejor contra el aire y algo peor contra el suelo. Es un proyecto: cifras de juego, no publicadas |
+| `eur-2-awacs` Merlin Crowsnest | categoría `awacs` | Radar volador europeo (v1.40) |
+| `eur-2-helicoptero-asw` NH90 NFH | convive con el Tiger HAD | Antisubmarino europeo, con torpedos MU90 (v1.40) |
 
-Las cuatro de la v1.35 llevan `aMano`: `availableVariants` no las devuelve, así que un bot que
+Los radares voladores y los antisubmarinos de las tres ramas llevan `aMano`: `availableVariants` no las devuelve, así que un bot que
 pide "helicóptero" para su ejército no recibe un Seahawk. Las compra `aiOjos`.
 
 Requisitos para añadir una: `id` único, `category` existente, `doctrine`, `tier`,
@@ -84,6 +87,17 @@ defensa antiaérea—, un reparto que no se correspondía con nada reconocible.
   (`DOCTRINE_ATK_MULT`). El caza, el bombardero, el drone y el cazatanques se llevan
   el +9 %; el resto, entre +4 y +5 %. Conserva su ventaja defensiva contra el AIRE
   (+1 en las 6 categorías terrestres, +1 del caza contra caza).
+- **EUROPEA — "ruedas y antiaéreo" (v1.40)**: no es un punto medio en todas las armas, toma
+  de cada una según el arma. Tanque y artillería pegan como los occidentales; motorizada,
+  helicóptero y drone aguantan casi como los orientales (+2 a +3 %). Lo suyo propio:
+  - **Va más rápida sobre ruedas** (`DOCTRINE_SPEED_MULT`): motorizada 66 en vez de 60,
+    cazatanques 46 en vez de 40, artillería 39 en vez de 35.
+  - **Antiaéreo**: +1 contra caza y +1 contra helicóptero, además de un +3 % de ataque.
+  - **Lo paga el bombardero**: sin ventaja de ataque ni de vida, y ninguno pesado desde el Vulcan.
+
+  Un punto medio en cada arma no funcionaba: el redondeo a enteros se comía medio punto de ataque.
+  Resultados medidos contra las otras dos en `EUROPA.md`: gana entre el 52 y el 66 % de las batallas
+  de ejército mixto.
 
 ### Por qué los márgenes son tan pequeños
 
@@ -108,7 +122,9 @@ contadores clásicos, los 4 emparejamientos de doctrina dan el mismo ganador: la
 doctrina no invierte contadores. Stack mixto (4 inf + 2 MBT + 1 art + 1 AA por
 bando): **oriental gana el 68 %** (la banda aceptada es 25-75 %).
 
-## Roster del ancla t2 (10 categorías; costes idénticos para ambas doctrinas)
+## Roster del ancla t2 (10 categorías; costes idénticos para las tres doctrinas)
+
+La velocidad es la occidental y oriental; la europea sobre ruedas va un 10-15 % más rápida (arriba).
 
 | Categoría | Coste ($/sumin/MO/fuel) | Rel | Horas | Vel | Captura | Rol |
 |---|---|---|---|---|---|---|
@@ -156,6 +172,23 @@ dinero a 500, sumin/fuel a 100, MO a 50). Ej.: infantería t1 14k/1.3k/1.1k/0, t
 | Helicóptero | AH-1F Cobra / Mi-24D | AH-64 Apache / Mi-28N | AH-64E Guardian / Mi-28NM |
 | Drone | RQ-2 Pioneer / Pchela-1T | RQ-1 Predator / Orlan-10 | MQ-9 Reaper / Orion |
 
+Rama europea (Brasil y Canadá):
+
+| Categoría | T1 | T2 | T3 |
+|---|---|---|---|
+| Infantería | Infantería FAMAS | Infantería G36 | Infantería HK416 |
+| Motorizada | Marder 1A3 | VBCI | Puma |
+| Tanque (MBT) | Leopard 1A5 | Leopard 2A6 | Leclerc XLR |
+| Cazatanques | Jaguar 1 | VAB Méphisto | Centauro II |
+| Artillería | AMX-30 AuF1 | PzH 2000 | RCH 155 |
+| Antiaéreo | Gepard | IRIS-T SLM | SAMP/T NG |
+| Caza | Mirage 2000C | Rafale M | Gripen E |
+| Bombardero | Avro Vulcan B.2 | Tornado GR4 | Dron de combate del Rafale F5 |
+| Helicóptero | Bo 105 PAH-1 | Tiger HAD | Tiger Mk III |
+| Drone | CL-289 | CU-161 Sperwer | Eurodrone |
+
+De dónde sale cada elección, en `EUROPA.md`.
+
 La UI los muestra con su tier (`T2 · 80.000$ · …`) en el panel de Reclutar; los alias
 legacy conservan los nombres genéricos ("Infantería", "Tanque (MBT)") para guardados viejos.
 
@@ -202,7 +235,8 @@ los doce counters. Es un proyecto aparte, no un ajuste de tabla.
 - **Tier**: ×0,9 / ×1,0 / ×1,15. Más contenido que el 0,9/1,0/1,25 del resto de
   stats, porque el HP multiplica con el ataque y la defensa, que ya escalan.
 - **Doctrina**: oriental +2 a +5 % según el arma; el helicóptero es el que más gana
-  (+4,5 %), porque el Mi-24 lleva blindaje real de vehículo de combate.
+  (+4,5 %), porque el Mi-24 lleva blindaje real de vehículo de combate. Europea, 0 a +3 %:
+  motorizada y helicóptero, los que más.
 
 ### Reglas derivadas
 
@@ -339,7 +373,7 @@ sin volver a pulsar, una sola salva sin la orden, y los dos cortes automáticos.
 
 ## Reglas de balance verificadas (`node tools/test-variants.mjs`, réplica exacta de combat.js)
 
-R1–R12 pasan para OCCIDENTAL y ORIENTAL en t1, t2 y t3. Valores medidos en el ancla t2
+R1–R12 pasan para OCCIDENTAL, ORIENTAL y EUROPEA en t1, t2 y t3. Valores medidos en el ancla t2
 (occ/ori cuando difieren):
 
 | # | Regla | Resultado |
@@ -382,13 +416,14 @@ Notas de re-medición (mismo motor, harness exacto):
 
 ## Doctrinas y países (js/data/doctrines-data.js)
 
-- **Occidental (25 países)**: EEUU, Canadá, México, Centroamérica y Caribe (esfera FMS
-  de EEUU), Colombia/Ecuador/Perú/Guyana/Surinam y el Cono Sur (Brasil, Argentina,
-  Chile, Uruguay, Paraguay, + Groenlandia). El Cono Sur compra y fabrica occidente
-  (Leopard 2 chilenos, Gripen y F-16 brasileños, TAM argentinos): no se inventa una
-  tercera doctrina porque el motor soporta dos y su sabor cabe en la occidental.
+- **Occidental (23 países)**: EEUU, México, Centroamérica y Caribe (esfera FMS
+  de EEUU), Colombia/Ecuador/Perú/Guyana/Surinam y el Cono Sur (Argentina,
+  Chile, Uruguay, Paraguay, + Groenlandia).
 - **Oriental (4 países)**: Cuba (T-62/BMP/MiG-23), Venezuela (T-72B3, BMP-3, Buk, Su-30),
   Nicaragua (herencia sandinista: T-55, Mi-24) y Bolivia (material chino/ruso).
+- **Europea (2 países, v1.40)**: Brasil (Leopard 1A5, Gripen E, submarinos Riachuelo, fragatas
+  Tamandaré) y Canadá (Leopard 2, destructores River). Una partida guardada conserva la rama con
+  la que empezó cada país.
 - Asignación aplicada en `newGame` con fallback "occidental"; verificada en el smoke E2E.
 
 ## Rationale de los números clave

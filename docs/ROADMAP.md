@@ -1054,7 +1054,7 @@ Rescatado de la rama `fase1-portatil`, donde la fase 1 se había hecho por segun
 - [x] `tools/test-naval.mjs` §15: 234 PASS (10 nuevas); `test-variants.mjs` 178 PASS
 - [ ] De la maqueta, sin pasar: rematar con los F/A-18, previsión del escudo
 
-### v1.40 — Rama europea para Brasil y Canadá (en marcha, rama `rama-europea`)
+### v1.40 — Rama europea para Brasil y Canadá (rama `rama-europea`, sin unir a `master`)
 
 - [x] 52 fichas con sus armas y misiles, y el motor abierto a tres doctrinas (`docs/EUROPA.md`)
 - [x] Equilibrio contra las otras dos en los tres niveles, en tierra y en el mar
@@ -1072,3 +1072,5 @@ Rescatado de la rama `fase1-portatil`, donde la fase 1 se había hecho por segun
 - [x] Dibujos propios de los misiles, bombas y torpedo europeos (21), con el MdCN, el Storm Shadow y
       el ASTROS distintos del Tomahawk, el JASSM y el HIMARS aunque compartan arma
 - [x] El Kalibr antibuque salía de lado en la escena de misiles
+- [x] El River canadiense enseña el Tomahawk y el SM-2 que lleva, no el MdCN ni el Aster
+- [x] Documentos al día con las tres doctrinas

@@ -80,6 +80,17 @@ Identidad: piedra-papel-tijera legible. Costes relativos (Infantería = 1):
   y solo se reclutan en provincias con **Base aérea**. El **Antiaéreo** (terrestre)
   es su contramedida: alto ataque vs aéreos, débil vs tierra.
 
+### Tres doctrinas
+
+El MVP salió con un solo arsenal; hoy cada país usa el de su doctrina, con los mismos costes y tres
+niveles de investigación (`UNITS.md`, `NAVAL.md`, `AIR-COMBAT.md`):
+
+| Doctrina | Países | Carácter |
+|---|---|---|
+| **Occidental** | EE. UU. y la mayoría | Pega más y acierta más |
+| **Oriental** | Cuba, Venezuela, Nicaragua, Bolivia | Aguanta más; submarinos y antiaéreo de largo alcance |
+| **Europea** (v1.40) | Brasil y Canadá | Ruedas más rápidas y el misil aire-aire de más alcance; sin bombardero pesado moderno (`EUROPA.md`) |
+
 ## 6. Niebla de guerra
 
 - El jugador ve unidades propias en todo momento y unidades extranjeras solo en

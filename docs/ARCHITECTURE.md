@@ -69,12 +69,12 @@ export const COUNTRIES = {
          aggression: 0.5 }   // SIN USO desde v1.10: el carácter se sortea (docs/IA.md)
 };
 
-// js/data/units-data.js — 60 variantes doctrine×tier (ids "occ/ori-{tier}-{cat}")
+// js/data/units-data.js — 90 variantes doctrine×tier (ids "occ/ori/eur-{tier}-{cat}")
 // + 10 alias legacy (ids planas marcadas legacy:true, solo para cargar partidas viejas).
 // Las matrices attack/defense se indexan por CATEGORÍA (combat.js normaliza el id).
 export const UNITS = {
   "occ-2-mbt": {
-    id, doctrine: "occidental", tier: 2, category: "mbt", name: "M1 Abrams", icon: "mbt",
+    id, doctrine: "occidental" /* u "oriental", "europea" */, tier: 2, category: "mbt", name: "M1 Abrams", icon: "mbt",
     cost: {money, supplies, manpower, fuel},
     buildHours: 36, hp: 100, speed: 50, captures: false,
     attack:  {infanteria: 14, motorizada: 15, mbt: 11, …},   // claves = categorías

@@ -5,6 +5,8 @@
 // - `proyectiles`: municiones de apoyo/ataque.
 // Los SVG usan clases CSS (.base/.shade/.light tintibles; .dark/.metal/.glass fijas) para que
 // el motor aplique tinte por pais. Ver docs/ARTE.md.
+import { SHIP_MISSILES } from "./missiles-data.js";
+
 export const SPRITES = {
   unidades: {
     infanteria: "assets/sprites/infanteria.svg",
@@ -268,5 +270,8 @@ for (const [id, ruta] of Object.entries(SPRITES.variantes)) {
 SPRITES.variantes["eur-3-caza-tempest"] = EUR_DIBUJADAS.has("eur-3-caza-tempest") ? "assets/sprites/v-eur-3-caza-tempest.svg" : SPRITES.variantes["occ-3-caza-f35"];
 
 // Qué dibujo de `proyectiles` lleva esa arma según quién la tira: el crucero de un Burke
-// es un Tomahawk y el de una FREMM, un MdCN, aunque para el motor sean la misma arma.
-export const proyectilDe = (arma, tipo) => (tipo?.startsWith("eur-") && SPRITES.proyectiles["eur-" + arma] ? "eur-" + arma : arma);
+// es un Tomahawk y el de una FREMM, un MdCN, aunque para el motor sean la misma arma. El
+// River canadiense lleva Tomahawk de verdad: lo dice `nombres` en SHIP_MISSILES.
+export const proyectilDe = (arma, tipo) => (tipo?.startsWith("eur-") && !SHIP_MISSILES[tipo]?.nombres?.[arma] && SPRITES.proyectiles["eur-" + arma] ? "eur-" + arma : arma);
+// Lo que se ve salir de un barco cuando se defiende
+export const antiaereoDe = (tipo = "") => (tipo.startsWith("ori-") ? "r27" : tipo.startsWith("eur-") && SHIP_MISSILES[tipo]?.sam !== "SM-2" ? "aster" : "aim7");

@@ -1,7 +1,7 @@
 # Wardern — Unidades navales y mecánicas marítimas
 
-> Fuente de verdad: `js/data/naval-data.js` — **36 variantes** (6 categorías × 2 doctrinas ×
-> 3 tiers), leído por el motor tal cual (`ALL_UNITS` en `js/engine/state.js`). Números
+> Fuente de verdad: `js/data/naval-data.js` — **54 variantes** (6 categorías × 3 doctrinas ×
+> 3 tiers) y 3 buques de suministros, leído por el motor tal cual (`ALL_UNITS` en `js/engine/state.js`). Números
 > verificados con simulación de la **fórmula exacta** de `js/engine/combat.js` en el mar
 > (sin terreno ni fortaleza): 135 duelos 1v1, escalado por tier y 5 reglas de stacks.
 
@@ -28,7 +28,8 @@
 - **Sin** `terrainDefBonus`, `terrainAtkPenalty` ni `rangedTicks`: el mar es neutral.
 - **Sabor de doctrina** (pequeño, verificado que no rompe ningún duelo): occidental
   +1 AA, +2 velocidad, +1 defensa antisubmarina · oriental +1 ataque antibuque,
-  −1 velocidad. **Costes idénticos entre doctrinas**: simetría de balance.
+  −1 velocidad · europea (v1.40), como la occidental con un nudo menos, casco casi oriental y
+  +1 de la fragata contra submarinos. **Costes idénticos entre doctrinas**: simetría de balance.
 
 ## Categorías y roles
 
@@ -42,20 +43,26 @@
 | **Transporte** | USS Whidbey Island / Ivan Rogov | Perfil de la tropa embarcada (v1.23: no se compra) | Nada | Todo (huye o va escoltado) | — | 47/44 | 60 |
 
 
+Europa en el t2: Braunschweig (K130), Aquitaine (FREMM), Type 45 Daring, Riachuelo, Charles de Gaulle
+y Bahia, a un nudo menos que Occidente en cada clase.
+
 ## Puntos de vida por buque (v1.6)
 
 Hasta v1.5 todos los buques tenían 100 HP. Ahora van por desplazamiento, y el
 abanico está abierto de verdad porque los barcos solo se baten entre ellos (en
 tierra no se pudo, ver la sección "Puntos de vida" de docs/UNITS.md).
 
-| Clase | Occidente t1/t2/t3 | Oriente t1/t2/t3 | Ventaja occ. |
-|---|---|---|---|
-| Portaviones | 413/459/528 | 405/450/518 | +2 % |
-| Destructor | 202/224/258 | 198/220/253 | +2 % |
-| Fragata | 138/153/176 | 135/150/173 | +2 % |
-| Corbeta | 83/92/106 | 81/90/103 | +2 % |
-| Transporte | 147/163/188 | 144/160/184 | +2 % |
-| Submarino | 108/120/138 | 117/130/149 | **−8 %** |
+| Clase | Occidente t1/t2/t3 | Oriente t1/t2/t3 | Europa t1/t2/t3 | Ventaja occ. sobre ori. |
+|---|---|---|---|---|
+| Portaviones | 413/459/528 | 405/450/518 | 407/452/521 | +2 % |
+| Destructor | 202/224/258 | 198/220/253 | 199/221/254 | +2 % |
+| Fragata | 138/153/176 | 135/150/173 | 136/151/174 | +2 % |
+| Corbeta | 83/92/106 | 81/90/103 | 82/91/104 | +2 % |
+| Transporte | 147/163/188 | 144/160/184 | 145/161/185 | +2 % |
+| Submarino | 108/120/138 | 117/130/149 | 115/128/146 | **−8 %** |
+
+El casco europeo está a tres cuartos del camino entre el occidental y el oriental
+(`CASCO_ORIENTAL` = 0,75): superficie algo más floja que la occidental, submarino casi ruso.
 
 **En el mar aguanta más Occidente, al revés que en tierra.** La marina occidental se
 construyó alrededor de cascos grandes y supervivientes.
@@ -74,7 +81,7 @@ y es la que hunde portaviones.
 cuánto bulto tienes.** El transporte lo separa bien — mucho casco, ninguna
 protección.
 
-> Verificado por `node tools/test-naval.mjs` (32 aserciones). El margen de vida
+> Verificado por `node tools/test-naval.mjs` (240 aserciones). El margen de vida
 > occidental está asertado a un máximo del 4 %: por encima, la flota occidental
 > gana el 100 % de las batallas.
 
@@ -122,6 +129,11 @@ el ganador maltrecho. Es lo que se busca: hundir un portaviones tiene que costar
 **Flota completa contra flota completa: Oriente gana el 24 %.** Dentro de la banda
 que el banco exige (20-80 %), así que hay partida.
 
+**La flota europea (v1.40) queda entre las dos**: gana a la oriental el 61, 72 y 61 % (t1, t2, t3) y a
+la occidental el 37, 38 y 36 %. El +1 contra submarinos lo lleva solo la fragata: con destructor y
+corbeta también, ganaba el 87 % a la oriental. Su antiaéreo no es ni el que más acierta ni el que más
+lejos llega, y lo que la separa de verdad son sus misiles (`MISSILES.md` §8).
+
 Ese equilibrio costó encontrarlo y conviene no romperlo a ojo. Medido:
 
 | Configuración | Resultado |
@@ -141,7 +153,7 @@ Dos lecciones que el banco dejó por escrito:
    ataques base son la mitad y la vida compone más.
 
 
-## Tabla de costes (idéntica para ambas doctrinas)
+## Tabla de costes (idéntica para las tres doctrinas)
 
 | Categoría | Tier | Dinero | Sumin. | M.Obra | Combust. | Horas | Puerto | Captura |
 |---|---|---|---|---|---|---|---|---|
@@ -170,8 +182,8 @@ exige terrestres, el mar niega, bombardea (futuro) y transporta.
 
 ## Buque de suministros (v1.34)
 
-`occ-2-suministro` (USNS Supply, 200 HP, 52 km/h) y `ori-2-suministro` (Berezina, 196 HP,
-49 km/h). Solo tier 2, puerto 2, 80.000 $. Repone misiles en el mar (`MISSILES.md` §8). No
+`occ-2-suministro` (USNS Supply, 200 HP, 52 km/h), `ori-2-suministro` (Berezina, 196 HP,
+49 km/h) y `eur-2-suministro` (Berlin, 197 HP, 51 km/h). Solo tier 2, puerto 2, 80.000 $. Repone misiles en el mar (`MISSILES.md` §8). No
 tiene matriz propia: `combatDef` lo hace pelear como el transporte de su doctrina, así que
 no cuenta entre las 36 variantes ni toca el equilibrio de abajo.
 
@@ -328,16 +340,22 @@ hay un botón en Órdenes de batalla. Los bots entre sí siempre pelean en el ma
 |---|---|---|---|
 | Corbeta occ | USS Cyclone | USS Independence (LCS) | HMS Visby |
 | Corbeta ori | Pauk (Proy. 1331) | Gepard (Proy. 11661) | Steregushchiy (Proy. 20380) |
+| Corbeta eur | D'Estienne d'Orves (A69) | Braunschweig (K130) | Tamandaré |
 | Fragata occ | USS Knox | USS Oliver Hazard Perry | USS Constellation |
 | Fragata ori | Krivak (Proy. 1135) | Almirante Gorshkov | Proyecto 22350M |
+| Fragata eur | Type 22 Broadsword | Aquitaine (FREMM) | Amiral Ronarc'h (FDI) |
 | Destructor occ | USS Spruance | USS Arleigh Burke | USS Zumwalt |
 | Destructor ori | Kashin (Proy. 61) | Udaloy (Proy. 1155) | Lider (Proy. 23560) |
+| Destructor eur | Type 42 Sheffield | Type 45 Daring | River (Canadá) |
 | Submarino occ | USS Los Angeles | USS Virginia | USS Columbia |
 | Submarino ori | Kilo (Proy. 877) | Akula (Proy. 971) | Yasen (Proy. 885) |
+| Submarino eur | Rubis | Riachuelo (Scorpène) | Suffren |
 | Portaviones occ | USS Kitty Hawk | USS Nimitz | USS Gerald R. Ford |
 | Portaviones ori | Kiev (Proy. 1143) | Kuznetsov (Proy. 11435) | Shtorm (Proy. 23000) |
+| Portaviones eur | São Paulo (ex Foch) | Charles de Gaulle | France Libre |
 | Transporte occ | USS Newport | USS Whidbey Island | USS San Antonio |
 | Transporte ori | Alligator (Proy. 1171) | Ivan Rogov | Ivan Gren (Proy. 11711) |
+| Transporte eur | Ouragan | Bahia (ex Siroco) | Mistral |
 
 Notas de naming: la **Constellation (FFG-62) es una fragata**, así que es la fragata
 occidental t3 (no corbeta); la corbeta occidental t3 es la furtiva sueca **Visby**.
