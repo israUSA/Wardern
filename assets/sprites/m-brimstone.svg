@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 64" width="100%" height="100%">
+<!-- Brimstone (Tornado GR4, Eurodrone). Con fotos y perfil. Identidad: tubo NEGRO con ojo de cristal, aletitas delante y cola larga; rótulo blanco. -->
+<defs><linearGradient id="bri-0" gradientUnits="userSpaceOnUse" x1="12.3" y1="0" x2="19.7" y2="0"><stop offset="0" stop-color="#484c4f"/><stop offset="0.28" stop-color="#979a9b"/><stop offset="0.62" stop-color="#2f3437"/><stop offset="1" stop-color="#1d2022"/></linearGradient><linearGradient id="bri-1" gradientUnits="userSpaceOnUse" x1="12.3" y1="0" x2="19.7" y2="0"><stop offset="0" stop-color="#c1c8c9"/><stop offset="0.28" stop-color="#dce0e0"/><stop offset="0.62" stop-color="#b9c0c2"/><stop offset="1" stop-color="#737778"/></linearGradient></defs>
+<path fill="#656a6c" stroke="#0b0d0e" stroke-width=".55" stroke-linejoin="round" d="M12.4 43.4 L8 47.0 L8 57.8 L12.4 58.7 Z"/>
+<path fill="#2e3336" stroke="#0b0d0e" stroke-width=".55" stroke-linejoin="round" d="M19.6 43.4 L24 47.0 L24 57.8 L19.6 58.7 Z"/>
+<path fill="#656a6c" stroke="#0b0d0e" stroke-width=".55" stroke-linejoin="round" d="M12.4 17.0 L9.4 18.5 L9.4 21.5 L12.4 21.8 Z"/>
+<path fill="#2e3336" stroke="#0b0d0e" stroke-width=".55" stroke-linejoin="round" d="M19.6 17.0 L22.6 18.5 L22.6 21.5 L19.6 21.8 Z"/>
+<path fill="url(#bri-0)" stroke="#0b0d0e" stroke-width=".55" stroke-linejoin="round" d="M16.0 2.0 L17.88 2.7 L18.53 3.4 L18.94 4.1 L19.21 4.8 L19.35 5.5 L19.4 6.2 L19.7 7.4 L19.7 61.1 L12.3 61.1 L12.3 7.4 L12.6 6.2 L12.65 5.5 L12.79 4.8 L13.06 4.1 L13.47 3.4 L14.12 2.7 L16.0 2.0 Z"/>
+<ellipse cx="16" cy="4.1" rx="2.3" ry="1.84" fill="#22323c"/><ellipse cx="15.20" cy="3.52" rx="0.80" ry="0.57" fill="#a9cfe0"/>
+<path fill="url(#bri-1)" d="M19.7 8.9 L19.7 9.8 L12.3 9.8 L12.3 8.9 Z"/>
+<path stroke="#eef1f1" stroke-width="1.1" stroke-opacity="0.8" d="M16 26.0V39.2"/>
+<path fill="none" stroke="#7e888c" stroke-width="0.35" stroke-opacity="0.7" d="M12.3 23.6H19.7 M12.3 42.2H19.7"/>
+<path fill="#1b1e20" stroke="#0b0d0e" stroke-width=".3" d="M18.8 61.1 L18.24 63.2 L13.76 63.2 L13.2 61.1 Z"/>
+<path fill="#7f8385" stroke="#0b0d0e" stroke-width=".3" d="M16.1 43.4 L16.5 47.99 L16.5 58.7 L15.5 58.7 L15.5 47.99 L15.9 43.4 Z"/>
+<path fill="#7f8385" stroke="#0b0d0e" stroke-width=".3" d="M16.1 17.0 L16.5 18.44 L16.5 21.8 L15.5 21.8 L15.5 18.44 L15.9 17.0 Z"/>
+</svg>

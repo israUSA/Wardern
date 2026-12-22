@@ -76,7 +76,7 @@ const grupos = [
   {
     titulo: "Misiles, bombas y explosión", nota: "Vistos desde arriba, con la punta hacia el norte y alargados (el doble de alto que de ancho).",
     items: [...Object.entries(SPRITES.proyectiles), ...Object.entries(SPRITES.efectos)]
-      .map(([id, ruta]) => ({ ruta, nombre: AIR_WEAPONS[id]?.nombre || MISSILES[id]?.nombre || { generico: "Misil genérico", aire: "Misil aire-aire genérico", obus: "Obús de artillería", explosion: "Explosión" }[id] || id, sub: "" })),
+      .map(([id, ruta]) => ({ ruta, nombre: AIR_WEAPONS[id]?.nombre || MISSILES[id]?.nombre || { aster: "Aster (defensa naval)", "eur-tomahawk": "MdCN", "eur-jassm": "Storm Shadow", "eur-mlrs": "Cohete de ASTROS II", generico: "Misil genérico", aire: "Misil aire-aire genérico", obus: "Obús de artillería", explosion: "Explosión" }[id] || id, sub: "" })),
   },
 ].filter((g) => g.items.length);
 

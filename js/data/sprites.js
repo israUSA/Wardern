@@ -185,24 +185,29 @@ export const SPRITES = {
     kalibrAb: "assets/sprites/m-tomahawk.svg", // Kalibr contra barcos
     asroc: "assets/sprites/m-mk54.svg",        // ASROC: lo que se ve es su torpedo
     kalibrAs: "assets/sprites/m-apr2.svg",     // Kalibr contra submarinos
-    // --- europeos: todos prestados hasta que tengan dibujo propio ---
-    magic2: "assets/sprites/m-aim9.svg",
-    super530: "assets/sprites/m-aim7.svg",
-    mica: "assets/sprites/m-r77.svg",
-    meteor: "assets/sprites/m-aim120.svg",
-    irist: "assets/sprites/m-aim9x.svg",
-    mistral: "assets/sprites/m-stinger.svg",
-    bomba: "assets/sprites/m-kab.svg",
-    paveway: "assets/sprites/m-gbu.svg",
-    hammer: "assets/sprites/m-gbu.svg",
-    brimstone: "assets/sprites/m-hellfireL.svg",
-    alarm: "assets/sprites/m-agm88.svg",
-    hot: "assets/sprites/m-tow.svg",
-    spike: "assets/sprites/m-hellfireL.svg",
-    mu90: "assets/sprites/m-mk54.svg",
-    am39: "assets/sprites/m-harpoon.svg",
-    rbs15: "assets/sprites/m-harpoon.svg",
-    exocet: "assets/sprites/m-harpoon.svg",
+    // --- europeos: generador misiles_eur.py de la skill redibujar-unidades ---
+    magic2: "assets/sprites/m-magic2.svg",
+    super530: "assets/sprites/m-super530.svg",
+    mica: "assets/sprites/m-mica.svg",
+    meteor: "assets/sprites/m-meteor.svg",
+    irist: "assets/sprites/m-irist.svg",
+    mistral: "assets/sprites/m-mistral.svg",
+    bomba: "assets/sprites/m-bomba.svg",
+    paveway: "assets/sprites/m-paveway.svg",
+    hammer: "assets/sprites/m-hammer.svg",
+    brimstone: "assets/sprites/m-brimstone.svg",
+    alarm: "assets/sprites/m-alarm.svg",
+    hot: "assets/sprites/m-hot.svg",
+    spike: "assets/sprites/m-spike.svg",
+    mu90: "assets/sprites/m-mu90.svg",
+    am39: "assets/sprites/m-am39.svg",
+    rbs15: "assets/sprites/m-rbs15.svg",
+    exocet: "assets/sprites/m-exocet.svg",
+    aster: "assets/sprites/m-aster.svg", // el que sale a defender: no es un arma del arsenal
+    // Armas que comparten id con las otras ramas y tienen dibujo europeo (ver proyectilDe)
+    "eur-tomahawk": "assets/sprites/m-mdcn.svg",
+    "eur-jassm": "assets/sprites/m-stormshadow.svg",
+    "eur-mlrs": "assets/sprites/m-astros.svg",
     // --- bombas guiadas ---
     gbu: "assets/sprites/m-gbu.svg", // GBU-31 JDAM
     kab: "assets/sprites/m-kab.svg", // KAB-500S
@@ -261,3 +266,7 @@ for (const [id, ruta] of Object.entries(SPRITES.variantes)) {
   SPRITES.variantes[eur] = EUR_DIBUJADAS.has(eur) ? `assets/sprites/v-${eur}.svg` : ruta;
 }
 SPRITES.variantes["eur-3-caza-tempest"] = EUR_DIBUJADAS.has("eur-3-caza-tempest") ? "assets/sprites/v-eur-3-caza-tempest.svg" : SPRITES.variantes["occ-3-caza-f35"];
+
+// Qué dibujo de `proyectiles` lleva esa arma según quién la tira: el crucero de un Burke
+// es un Tomahawk y el de una FREMM, un MdCN, aunque para el motor sean la misma arma.
+export const proyectilDe = (arma, tipo) => (tipo?.startsWith("eur-") && SPRITES.proyectiles["eur-" + arma] ? "eur-" + arma : arma);

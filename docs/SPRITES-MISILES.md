@@ -1,7 +1,7 @@
 # Sprites de misiles
 
-Estado del arte de los **26 proyectiles que vuelan** en el mapa (25 armas del
-arsenal + el obús de artillería). Una lista para ir tachando, no una
+Estado del arte de los proyectiles que vuelan en el mapa: los **26 de las ramas occidental y
+oriental** (25 armas del arsenal + el obús de artillería) y los **21 de la europea** (sección 3). Una lista para ir tachando, no una
 especificacion: el motor no depende de la forma de ningun dibujo, solo de que el
 archivo exista con su nombre.
 
@@ -22,7 +22,7 @@ de la seccion 1.
   [`js/data/missiles-data.js`](../js/data/missiles-data.js); el `obus` lo genera
   la pieza al disparar ([`js/engine/artillery.js`](../js/engine/artillery.js)).
 - Todo el mapeo vive en `proyectiles` de
-  [`js/data/sprites.js`](../js/data/sprites.js). **Estan los 26 enganchados**:
+  [`js/data/sprites.js`](../js/data/sprites.js). **Estan todos enganchados**:
   para mejorar uno basta con sobrescribir su SVG, no hay que tocar codigo.
 - **Convencion: morro hacia ARRIBA (norte)**, lienzo `viewBox="0 0 32 64"`. El
   render gira el sprite al rumbo del misil.
@@ -93,6 +93,42 @@ rejilla del R-77). Funcionan; repasarlas es opcional.
 > asi que hoy no se dispara nunca y su sprite no llega a verse. El hueco natural
 > es el MiG-23, que ya lleva su equivalente R-23; tambien le daria al F-16A el
 > alcance medio que le falta frente al MiG.
+
+## 3. Hechos — rama europea (v1.40)
+
+Los 21 salen de un solo generador, `misiles_eur.py` (skill `redibujar-unidades`), hecho con fotos y
+perfiles de Commons: para retocar uno se cambia su línea y se vuelve a lanzar. A lo largo la
+proporción es la real; el grueso va exagerado para que no quede un hilo.
+
+| Arma | `id` | Rasgo |
+|---|---|---|
+| R.550 Magic 2 | `magic2` | doble par de aletas en el morro, dos bandas naranjas |
+| Super 530D | `super530` | alas larguísimas y estrechas |
+| MICA | `mica` | gris, collar negro tras la punta |
+| Meteor | `meteor` | punta negra y dos tomas de aire hasta la cola |
+| IRIS-T | `irist` | ojo de cristal, bandas azul oscuro |
+| Mistral | `mistral` | punta en pirámide, mitad blanca y mitad verde |
+| Bomba de 1.000 libras | `bomba` | huevo verde bronce, banda amarilla |
+| Paveway | `paveway` | cabecita con anillo y alas abiertas en la cola |
+| AASM Hammer | `hammer` | kits grises delante y detrás de la bomba |
+| Brimstone | `brimstone` | tubo negro |
+| ALARM | `alarm` | dardo blanco, dos pares de aletas muy atrás |
+| HOT | `hot` | cabeza gorda morada |
+| Spike ER | `spike` | alas negras rectas como tablillas |
+| Torpedo MU90 | `mu90` | nariz negra, bandas amarilla y roja |
+| AM39 Exocet | `am39` | blanco entero |
+| MM40 Exocet | `exocet` | banda negra ancha y acelerador oscuro |
+| RBS 15 | `rbs15` | grueso, nariz negra, alas enormes atrás |
+| MdCN | `eur-tomahawk` | tubo gris oscuro, alas rectas y finas |
+| Storm Shadow | `eur-jassm` | cuerpo cuadrado azul grisáceo |
+| Cohete de ASTROS II | `eur-mlrs` | oscuro, punta clara |
+| Aster | `aster` | dos pisos |
+
+- **MdCN, Storm Shadow y ASTROS comparten arma con las otras ramas** (`tomahawk`, `jassm`, `mlrs`).
+  `proyectilDe(arma, tipo)`, en `sprites.js`, elige el dibujo según la unidad que dispara.
+- **El Aster no es un arma del arsenal**: es lo que se ve salir de una escolta europea cuando se
+  defiende, en la sala de batalla y en la escena de misiles. Las otras ramas usan ahí el Sparrow y el R-27.
+- A ojo: el color de la bomba, las alas abiertas de los dos de crucero y el detalle del ASTROS.
 
 ## Rasgo de cada familia
 

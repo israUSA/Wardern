@@ -34,12 +34,11 @@ batalla dirigida entera. Dos semanas simuladas con bots: Brasil y Canadá solo r
 
 Hechos todos los **dibujos** con la skill `redibujar-unidades` (generadores `*_eur.py`); solo el F-35 y
 el RQ-190 siguen siendo los occidentales, a propósito. Los 19 barcos giran con su propio modelo en la sala de combate
-(`tools/barcos-360.py`, láminas en `assets/giro/`).
+(`tools/barcos-360.py`, láminas en `assets/giro/`). Los misiles también tienen dibujo propio (`docs/SPRITES-MISILES.md`, sección 3).
 
 Pendiente, en este orden:
 
-1. Dibujos de los misiles europeos: hoy todos son prestados.
-2. Poner al día `UNITS.md`, `NAVAL.md`, `AIR-COMBAT.md`, `MISSILES.md`, `GDD.md`, `ARTE.md` y `ROADMAP.md`.
+1. Poner al día `UNITS.md`, `NAVAL.md`, `AIR-COMBAT.md`, `MISSILES.md`, `GDD.md`, `ARTE.md` y `ROADMAP.md`.
 
 Decisión abierta: el Visby sueco sigue en la rama occidental.
 

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 64" width="100%" height="100%">
+<!-- R.550 Magic 2 (Mirage 2000C). Con fotos. Identidad: DOBLE par de aletas en el morro, dos bandas naranjas y cola ancha. -->
+<defs><linearGradient id="mg2-0" gradientUnits="userSpaceOnUse" x1="13.4" y1="0" x2="18.6" y2="0"><stop offset="0" stop-color="#e3e6e5"/><stop offset="0.28" stop-color="#eff1f0"/><stop offset="0.62" stop-color="#dfe3e2"/><stop offset="1" stop-color="#8a8d8c"/></linearGradient><linearGradient id="mg2-1" gradientUnits="userSpaceOnUse" x1="13.4" y1="0" x2="18.6" y2="0"><stop offset="0" stop-color="#eb8644"/><stop offset="0.28" stop-color="#f4ba94"/><stop offset="0.62" stop-color="#e8752a"/><stop offset="1" stop-color="#90491a"/></linearGradient></defs>
+<path fill="#e6e9e8" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M13.6 50.0 L7.4 54.2 L7.4 60.2 L13.6 60.2 Z"/>
+<path fill="#b2b6b5" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M18.4 50.0 L24.6 54.2 L24.6 60.2 L18.4 60.2 Z"/>
+<path fill="#d5dada" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M13.6 10.1 L9.4 11.9 L9.4 13.7 L13.6 14.3 Z"/>
+<path fill="#a1a6a6" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M18.4 10.1 L22.6 11.9 L22.6 13.7 L18.4 14.3 Z"/>
+<path fill="#d5dada" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M13.8 6.5 L11.2 7.88 L11.2 8.72 L13.8 8.9 Z"/>
+<path fill="#a1a6a6" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M18.2 6.5 L20.8 7.88 L20.8 8.72 L18.2 8.9 Z"/>
+<path fill="url(#mg2-0)" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M16.0 2.0 L17.27 2.5 L17.71 3.0 L17.99 3.5 L18.17 4.0 L18.27 4.5 L18.3 5.0 L18.6 9.2 L18.6 61.1 L13.4 61.1 L13.4 9.2 L13.7 5.0 L13.73 4.5 L13.83 4.0 L14.01 3.5 L14.29 3.0 L14.73 2.5 L16.0 2.0 Z"/>
+<ellipse cx="16" cy="3.32" rx="1.6" ry="1.28" fill="#22323c"/><ellipse cx="15.44" cy="2.92" rx="0.56" ry="0.40" fill="#a9cfe0"/>
+<path fill="url(#mg2-1)" d="M18.6 20.0 L18.6 22.7 L13.4 22.7 L13.4 20.0 Z"/>
+<path fill="url(#mg2-1)" d="M18.6 27.2 L18.6 29.3 L13.4 29.3 L13.4 27.2 Z"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13.4 9.2H18.6 M13.4 15.2H18.6 M13.4 33.2H18.6 M13.4 48.8H18.6"/>
+<path fill="#1b1e20" stroke="#262c30" stroke-width=".3" d="M18 61.1 L17.6 63.2 L14.4 63.2 L14 61.1 Z"/>
+<path fill="#eaedec" stroke="#262c30" stroke-width=".3" d="M16.1 50.0 L16.5 53.06 L16.5 60.2 L15.5 60.2 L15.5 53.06 L15.9 50.0 Z"/>
+<path fill="#dce0e0" stroke="#262c30" stroke-width=".3" d="M16.1 10.1 L16.5 11.36 L16.5 14.3 L15.5 14.3 L15.5 11.36 L15.9 10.1 Z"/>
+</svg>

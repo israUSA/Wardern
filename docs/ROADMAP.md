@@ -1069,3 +1069,6 @@ Rescatado de la rama `fase1-portatil`, donde la fase 1 se había hecho por segun
       portaviones, transportes y buque de suministros (19). Solo el F-35 y el
       RQ-190 comparten dibujo con la rama occidental, porque son el mismo avión
 - [x] Barcos europeos que giran en la sala de combate con su propio modelo (19 láminas de 48 rumbos)
+- [x] Dibujos propios de los misiles, bombas y torpedo europeos (21), con el MdCN, el Storm Shadow y
+      el ASTROS distintos del Tomahawk, el JASSM y el HIMARS aunque compartan arma
+- [x] El Kalibr antibuque salía de lado en la escena de misiles

@@ -7,7 +7,7 @@ import { CARRIER_CAPACITY, SQUADRON_AIRCRAFT, AIR_WEAPONS } from "../data/air-co
 import { vetLevel } from "../engine/combat.js";
 import { drawUnitSymbol, drawBattleMarker, drawOrderPath } from "./symbols.js";
 import { buildingReady, flatReady } from "./sprite-cache.js";
-import { SPRITES } from "../data/sprites.js";
+import { SPRITES, proyectilDe } from "../data/sprites.js";
 import { BUILDINGS, FERRY_MULT } from "../data/constants.js";
 import { airRangeKm, airBaseFor } from "../engine/movement.js";
 import { leadRank, formationName, nombrePropio } from "../engine/formations.js";
@@ -890,7 +890,7 @@ export class MapRenderer {
     if (m.oculto && T < 0.7) return; // sin radar que lo haya visto salir: aparece ya encima
     const [ax, ay] = this.w2s(a.pcx, a.pcy), [bx, by] = this.w2s(...puntoBlanco(m.aim, b));
     const dist = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / dist, ny = (bx - ax) / dist, n = Math.max(1, Math.min(6, m.n || 1));
-    const largo = Math.max(16, Math.min(36, unitSize * 0.8, dist * 0.2)), img = projectileSprite(m), rot = (SPRITES.rotProyectil?.[m.weaponId] || 0) * (Math.PI / 180);
+    const largo = Math.max(16, Math.min(36, unitSize * 0.8, dist * 0.2)), img = projectileSprite(m), rot = (SPRITES.rotProyectil?.[proyectilDe(m.weaponId, m.tipo)] || 0) * (Math.PI / 180);
     const curva = Math.min(dist * 0.12, 60), hueco = Math.min(largo * 0.62, dist * 0.08);
     if (!m.oculto && T < 0.12) resplandor(ctx, ax, ay, largo * (0.7 + T * 5), 1 - T / 0.12, "255,190,110");
     for (let i = 0; i < n; i++) {
@@ -1411,7 +1411,8 @@ function resplandor(ctx, x, y, r, alfa, color) {
 // el del tipo (aire-aire/aire-suelo usan el mismo misil fino) y, en último
 // término, el genérico. Devuelve null mientras el SVG se está cacheando.
 function projectileSprite(m) {
-  if (SPRITES.proyectiles?.[m.weaponId]) return flatReady("proyectiles", m.weaponId);
+  const id = proyectilDe(m.weaponId, m.tipo);
+  if (SPRITES.proyectiles?.[id]) return flatReady("proyectiles", id);
   // El respaldo va por el TIPO del arma, no por el flag `air`: ese lo llevan
   // también las aire-suelo (significa "lo resuelve el motor aéreo"), así que un
   // Maverick o una JDAM se dibujaban con la silueta de un misil aire-aire.
