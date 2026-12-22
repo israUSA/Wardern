@@ -130,7 +130,10 @@ Los 96 `v-*.svg` están completos y ya **no** siguen la convención de arriba. R
 - **Rama europea (v1.40)**: camuflaje OTAN de tres tonos en tierra, para no confundirla con la arena
   occidental ni con el verde ruso. Leopard 2A6 a 20,6 px/m; Leopard 1A5 y Leclerc, a la escala común.
   Cazas cenitales: Mirage 2000C 16 px/m, Rafale M 15, Gripen E 15,1 y Tempest 12,6 (medidas aproximadas:
-  es un proyecto).
+  es un proyecto). Fuera de la escala común en tierra: VAB Méphisto 22, PzH 2000 20 y RCH 155 20,4.
+  Bombarderos: Vulcan 7,35, Tornado 13,9 y dron del Rafale F5 17,6 (aproximado, sobre fotos del nEUROn).
+  Helicópteros: Bo 105 23,3, los dos Tigre 15,6, NH90 12,5 y Merlin 11,3. Drones: CL-289 60,
+  Sperwer 51 y Eurodrone 8,1.
 
 - **Paleta por doctrina** (sustituye al tinte por país en estos 96):
 

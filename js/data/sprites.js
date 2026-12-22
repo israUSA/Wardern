@@ -239,6 +239,15 @@ export const SPRITES = {
 const EUR_DIBUJADAS = new Set([ // cada una con su archivo v-<id>.svg ya hecho
   "eur-1-mbt", "eur-2-mbt", "eur-3-mbt",
   "eur-1-caza", "eur-2-caza", "eur-3-caza", "eur-3-caza-tempest",
+  "eur-1-infanteria", "eur-2-infanteria", "eur-3-infanteria",
+  "eur-1-motorizada", "eur-2-motorizada", "eur-3-motorizada",
+  "eur-1-cazatanques", "eur-2-cazatanques", "eur-3-cazatanques",
+  "eur-1-artilleria", "eur-2-artilleria", "eur-3-artilleria",
+  "eur-1-antiaereo", "eur-2-antiaereo", "eur-3-antiaereo",
+  "eur-1-bombardero", "eur-2-bombardero", "eur-3-bombardero",
+  "eur-1-helicoptero", "eur-2-helicoptero", "eur-3-helicoptero",
+  "eur-1-drone", "eur-2-drone", "eur-3-drone",
+  "eur-2-helicoptero-asw", "eur-2-awacs",
 ]);
 for (const [id, ruta] of Object.entries(SPRITES.variantes)) {
   if (!id.startsWith("occ-")) continue;

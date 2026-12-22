@@ -1063,4 +1063,6 @@ Rescatado de la rama `fase1-portatil`, donde la fase 1 se había hecho por segun
 - [x] `test-naval.mjs` 240 PASS, `test-variants.mjs` 223 PASS y `test-sala.mjs` bien
 - [x] Dibujos propios de tanques (Leopard 1A5, Leopard 2A6, Leclerc XLR) y cazas (Mirage 2000C,
       Rafale M, Gripen E, Tempest), con fotos y planos de tres vistas
-- [ ] Dibujos del resto: hoy usan los occidentales
+- [x] Dibujos propios del resto de tierra y aire, con fotos: infantería, motorizados, cazatanques,
+      artillería, antiaéreos, bombarderos, helicópteros, drones y radar volador (26 unidades)
+- [ ] Dibujos de los barcos y del buque de suministros: hoy usan los occidentales
