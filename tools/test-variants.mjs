@@ -1613,6 +1613,63 @@ try {
   check("carga de combate sin excepciones", false, e.stack);
 }
 
+// ---------- Fallos de fondo cazados con tools/soak.mjs (v1.41) ----------
+console.log("\n== Fallos de fondo (v1.41) ==");
+try {
+  const { newGame, spawnUnit, declareWar, controller, repararGuardado } = await import("../js/engine/state.js");
+  const { economyHour } = await import("../js/engine/economy.js");
+  const { findPath } = await import("../js/engine/movement.js");
+  const { tick } = await import("../js/engine/sim.js");
+
+  {
+    const st = newGame("BRA");
+    const r = st.countries.BRA.resources, antes = { ...r };
+    economyHour(st);
+    check("el mantenimiento se cobra una vez: entra lo que dice la barra",
+      ["supplies", "fuel"].every((k) => Math.abs(r[k] - antes[k] - st.flow.BRA[k]) < 0.01),
+      `${(r.supplies - antes.supplies).toFixed(1)} contra ${st.flow.BRA.supplies.toFixed(1)}`);
+  }
+  {
+    // Argentina toma una provincia brasileña vacía y Brasil la recupera
+    const st = newGame("BRA");
+    st.units = [];
+    declareWar(st, "BRA", "ARG");
+    const pid = S.land.find((p) => p.country === "BRA" && !p.isSea).id;
+    const ps = st.provinces[pid];
+    ps.recruits = [{ kind: "unit", type: "eur-1-infanteria", minutesLeft: 3000, total: 3000 }];
+    const inv = spawnUnit(st, "ARG", "occ-1-infanteria", pid);
+    tick(st, 1);
+    check("al tomar la provincia se pierde lo que se reclutaba en ella", controller(ps) === "ARG" && ps.recruits.length === 0);
+    ps.queue = { kind: "annex", minutesLeft: 3000, total: 3000 };
+    st.units = st.units.filter((u) => u.id !== inv.id);
+    spawnUnit(st, "BRA", "eur-1-infanteria", pid);
+    tick(st, 1);
+    check("al recuperarla vuelve a ser suya, sin quedar ocupada por su dueño", controller(ps) === "BRA" && ps.occupier === null);
+    check("y la anexión que pagó el otro no la hereda nadie", ps.queue === null);
+  }
+  {
+    const st = newGame("BRA");
+    const costa = S.land.find((p) => !p.isSea && p.country === "BRA" && (S.edges.get(p.id) || []).some((e) => S.provinces.get(e.to)?.isSea)).id;
+    const barco = spawnUnit(st, "BRA", "eur-1-corbeta", costa);
+    st.provinces[costa].occupier = "BRA";
+    st.countries.URY.eliminated = true;
+    repararGuardado(st);
+    check("un guardado viejo se arregla al cargar: barco al agua, provincia libre y sin tropa de eliminados",
+      S.provinces.get(barco.pos)?.isSea && st.provinces[costa].occupier === null && !st.units.some((u) => u.owner === "URY"));
+  }
+  {
+    const st = newGame("BRA");
+    const u = spawnUnit(st, "BRA", "eur-1-infanteria", S.land.find((p) => p.country === "BRA").id);
+    const lejos = S.land.filter((p) => p.country === "CAN");
+    const t = performance.now();
+    const rutas = lejos.map((p) => findPath(st, u, p.id));
+    const ms = (performance.now() - t) / lejos.length;
+    check("un destino neutral se descarta sin recorrer el mapa entero", rutas.every((x) => x === null) && ms < 5, `${ms.toFixed(2)} ms por ruta`);
+  }
+} catch (e) {
+  check("fallos de fondo sin excepciones", false, e.stack);
+}
+
 // ---------- Resumen ----------
 console.log(`\n=============================================`);
 console.log(`RESULTADO: ${passCount} PASS · ${failCount} FAIL${warnCount ? ` · ${warnCount} avisos informativos` : ""}`);

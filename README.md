@@ -124,7 +124,7 @@ js/engine/          motor: sim (tick 250 ms), state, combat, movement, economy,
 js/render/          renderer canvas, symbols OTAN (fallback), sprite-cache con tinte
 js/ui/              paneles, pantalla de inicio, registro
 tools/              build-map.mjs (Natural Earth → 270 provincias) y
-                    test-variants.mjs (97 aserciones) y test-naval.mjs (32)
+                    test-variants.mjs (229 aserciones), test-naval.mjs (240) y soak.mjs (partida larga)
 docs/               GDD, arquitectura, roadmap, arte, inventario de assets…
 serve.py            servidor estático sin caché (puerto 8099)
 tools/serve.mjs     el mismo servidor en Node, para máquinas sin Python
@@ -134,7 +134,8 @@ start.bat           arranque de un clic en Windows
 ## Verificaciones
 
 ```bash
-node tools/test-variants.mjs   # 97 aserciones de balance terrestre y aéreo
+node tools/test-variants.mjs   # 229 aserciones de balance terrestre y aéreo
+node tools/soak.mjs USA 40      # partida larga sin jugador que vigila que nada se rompa
 node tools/test-naval.mjs      # 32 aserciones de balance naval
 ```
 

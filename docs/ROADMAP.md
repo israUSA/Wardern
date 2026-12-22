@@ -1074,3 +1074,24 @@ Rescatado de la rama `fase1-portatil`, donde la fase 1 se había hecho por segun
 - [x] El Kalibr antibuque salía de lado en la escena de misiles
 - [x] El River canadiense enseña el Tomahawk y el SM-2 que lleva, no el MdCN ni el Aster
 - [x] Documentos al día con las tres doctrinas
+
+### v1.41 — Fallos de fondo y turnos de los bots más rápidos (2026-12-22)
+
+- [x] **Mantenimiento cobrado dos veces** desde la v1.3: ahora entra lo que dice la barra. Todos los
+      países, bots incluidos, andan algo más holgados de suministros y combustible
+- [x] Una provincia recuperada quedaba "ocupada por su dueño" y los bots no volvían a usarla
+- [x] Al perder una provincia se pierde lo que se reclutaba en ella (antes salía detrás de las
+      líneas, incluso de países eliminados) y se cancela la anexión en curso
+- [x] Un barco en retirada ya no puede acabar en tierra
+- [x] Los guardados que traigan estos fallos se arreglan al cargar
+- [x] **Rutas**: búsqueda dirigida al destino y descarte de lo imposible sin recorrer el mapa. Mismas
+      rutas, unas 20 veces más rápidas; el turno de los bots tarda la mitad y desaparecen los
+      parones de varios segundos con la partida avanzada
+- [x] Se guarda al ocultar o cerrar la pestaña, y se avisa si el navegador no deja guardar
+- [x] Importar un archivo de otro mapa ya no estropea la partida abierta
+- [x] Una propuesta de paz ya no tapa el cartel que estás leyendo; el resumen de tu ausencia cuenta
+      bien los sucesos de guerra
+- [x] En pantallas estrechas y móvil la barra pasa a dos o tres filas: pausa y guardar se salían
+- [x] `tools/soak.mjs` nuevo: partida larga sin jugador que vigila que el estado no se rompa
+- [x] `test-variants.mjs` 229 PASS (6 nuevas), `test-naval.mjs` 240 PASS (y ya no falla al azar)
+      y `test-sala.mjs` bien

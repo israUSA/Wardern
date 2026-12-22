@@ -99,7 +99,12 @@ function resetClock() {
 // Se avanza a pasos de OFFLINE_STEP_MINUTES en vez de tick a tick porque el
 // número de ticks lo fija TICK_MS, no el reloj de juego: una noche fuera serían
 // cientos de miles de ticks y la pestaña se quedaría colgada al abrir.
+let recuperando = false; // mientras tanto, ni el reloj normal avanza ni se guarda a medias
 async function catchUpOffline(s) {
+  recuperando = true;
+  try { return await recupera(s); } finally { recuperando = false; }
+}
+async function recupera(s) {
   // Un escenario espera a que vuelvas: con plazo, cerrar la pestaña sería perderlo
   if (!s?.savedAt || s.gameOver || scenarioOf(s)) return null;
   const realMin = (Date.now() - s.savedAt) / 60000;
@@ -111,7 +116,8 @@ async function catchUpOffline(s) {
   const recuperados = Math.min(pedidos, C.OFFLINE_MAX_GAME_MINUTES);
   const diaAntes = gameDay(s);
   const unidadesAntes = s.units.length;
-  const logAntes = s.log.length;
+  // Por número de línea y no por longitud: el registro se recorta a 200
+  let guerra = 0, visto = s.logSeq || 0;
   // Siempre a 1×: la pausa es una comodidad de la interfaz, no detiene el mundo
   // mientras no estás (y con speed 0 guardado, tick() no avanzaría nada).
   const speedPrev = s.speed;
@@ -123,6 +129,8 @@ async function catchUpOffline(s) {
   let hecho = 0;
   for (let left = recuperados; left > 0; left -= C.OFFLINE_STEP_MINUTES) {
     tick(s, Math.min(C.OFFLINE_STEP_MINUTES, left));
+    for (let i = s.log.length - 1; i >= 0 && s.log[i].id > visto; i--) if (s.log[i].kind === "war") guerra++;
+    visto = s.logSeq || 0;
     hecho += C.OFFLINE_STEP_MINUTES;
     if (hecho % (C.OFFLINE_STEP_MINUTES * 10) === 0) {
       cartel.textContent = `Recuperando el tiempo transcurrido… ${Math.min(100, Math.round((hecho / recuperados) * 100))} %`;
@@ -135,7 +143,7 @@ async function catchUpOffline(s) {
   return {
     dias: Math.max(1, Math.round(gameDay(s) - diaAntes)),
     unidades: s.units.length - unidadesAntes,
-    eventos: s.log.slice(logAntes).filter((e) => e.kind === "war").length,
+    eventos: guerra,
     topado: pedidos > C.OFFLINE_MAX_GAME_MINUTES,
   };
 }
@@ -163,6 +171,10 @@ function reportOffline(res) {
   }
   UI.showModal("Mientras no estabas", partes.join(" "), [{ label: "Continuar" }]);
 }
+
+const delMapaActual = (s) => Array.isArray(s?.units) && !!s.countries && !!s.provinces && Object.keys(s.provinces).every((id) => S.provinces.has(id));
+const NO_GUARDA = "No se pudo guardar: el navegador no deja o no tiene sitio. Usa Exportar para no perder la partida";
+let avisoGuardar = false;
 
 const hooks = {
   selCountry: null,
@@ -215,9 +227,7 @@ const hooks = {
       return;
     }
     // Compatibilidad: el guardado debe corresponder al mapa actual
-    const compatible =
-      s.provinces && Object.keys(s.provinces).every((id) => S.provinces.has(id));
-    if (!compatible) {
+    if (!delMapaActual(s)) {
       Save.clearSave();
       UI.toast("El guardado es de una versión anterior del mapa; se descartó");
       UI.showStart(false);
@@ -244,7 +254,7 @@ const hooks = {
     updateUI();
   },
   onSave() {
-    if (state && Save.saveGame(state)) UI.toast("Partida guardada");
+    if (state) UI.toast(Save.saveGame(state) ? "Partida guardada" : NO_GUARDA);
   },
   onExport() {
     if (state) Save.exportGame(state);
@@ -252,6 +262,7 @@ const hooks = {
   async onImport(file) {
     try {
       const s = await Save.importGame(file);
+      if (!delMapaActual(s)) throw new Error("es de otra versión del mapa"); // antes de tocar tu partida
       state = repararGuardado(migrateSealift(s));
       pruneFormations(state);
       const offline = await catchUpOffline(state);
@@ -700,6 +711,7 @@ function bindClock() {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       pump(); // cerrar la cuenta con el tiempo visible antes de irse
+      if (state && !state.gameOver && !recuperando && !salaAbierta()) Save.saveGame(state); // cerrar la pestaña ya no pierde hasta 2 minutos
       return;
     }
     pump();
@@ -719,7 +731,7 @@ function bindClock() {
 // setInterval de respaldo (siempre)—; es seguro porque el que llega primero
 // consume el tiempo transcurrido y el otro se encuentra con ~0.
 function pump(now = Date.now()) {
-  if (!state || salaAbierta()) { // dirigiendo una batalla, el resto del mundo espera
+  if (!state || recuperando || salaAbierta()) { // dirigiendo una batalla, el resto del mundo espera
     lastSimT = now;
     return;
   }
@@ -773,7 +785,7 @@ function pump(now = Date.now()) {
   // El autoguardado también pasa a reloj real: sigue funcionando en segundo plano
   if (now - lastAutosave > 120000 && !state.gameOver) {
     lastAutosave = now;
-    Save.saveGame(state);
+    if (!Save.saveGame(state) && !avisoGuardar) { avisoGuardar = true; UI.toast(NO_GUARDA); } // una vez basta
   }
 }
 
@@ -827,10 +839,12 @@ function updateUI() {
 }
 
 function pollEvents() {
-  if (!state?.events?.length) return;
+  // De uno en uno: un aviso nuevo no pisa el cartel que estás leyendo (mercado, resumen de ausencia…)
+  if (!state?.events?.length || !document.getElementById("modal").classList.contains("hidden")) return;
   const ev = state.events.shift();
   if (ev.type === "peace_offer") {
     const from = ev.from;
+    if (!atWar(state, state.player, from)) return; // ya no hay guerra que terminar
     UI.showModal(
       "Propuesta de paz",
       `${S.countries[from].name} propone firmar la paz contigo.`,

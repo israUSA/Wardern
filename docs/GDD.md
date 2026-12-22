@@ -48,7 +48,7 @@ Producción por hora de juego por provincia (base, modificada por ocupación 25%
 | Combustible | Regiones petroleras (tabla fija) + base 0.2 | Unidades motorizadas, mantenimiento |
 | Mano de obra | `población / 40.000 + reclutamiento × 2` | Reclutar cualquier unidad |
 
-Mantenimiento: cada unidad consume `0.5% de su coste` en suministros/combustible por
+Mantenimiento: cada unidad consume `0.6 % de su coste` en suministros/combustible por
 día de juego. Si los suministros llegan a 0, las unidades pierden moral y HP
 (desgaste). Edificios (coste y tiempo en días de juego):
 

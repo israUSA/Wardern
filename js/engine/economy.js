@@ -32,7 +32,8 @@ export function economyHour(state) {
     }
   }
 
-  // Mantenimiento de unidades (se descuenta del stock y del flujo visible en la UI)
+  // Mantenimiento de unidades. Se descuenta UNA vez, en el neto de abajo. Hasta la v1.40 se
+  // restaba también aquí del almacén: la barra decía +1.850/h y entraban +1.687.
   const upkeep = {};
   for (const u of state.units) {
     const def = unitDef(u.type);
@@ -44,10 +45,6 @@ export function economyHour(state) {
     const f = ((cost.fuel || 0) * C.UPKEEP_FUEL_FACTOR) / 24;
     up.supplies += s;
     up.fuel += f;
-    const r = state.countries[u.owner]?.resources;
-    if (!r) continue;
-    r.supplies -= s;
-    r.fuel -= f;
   }
   for (const iso in acc) {
     const up = upkeep[iso];

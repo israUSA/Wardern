@@ -486,16 +486,16 @@ function aiMilitary(state, iso, battles, vis) {
 
 function nearestIdle(state, iso, idle, targetPid) {
   const target = S.provinces.get(targetPid);
-  let best = null, bestD = Infinity;
-  for (const u of idle) {
-    if (u.task) continue;
-    const p = S.provinces.get(u.pos);
-    const d = Math.hypot(p.cx - target.cx, p.cy - target.cy);
-    if (d < bestD) {
-      if (findPath(state, u, targetPid)) { best = u; bestD = d; }
-    }
+  // De la más cercana a la más lejana: la primera con camino es la buena
+  const lejos = (u) => { const p = S.provinces.get(u.pos); return Math.hypot(p.cx - target.cx, p.cy - target.cy); };
+  const orden = idle.filter((u) => !u.task).map((u) => [lejos(u), u]).sort((a, b) => a[0] - b[0]);
+  const sinPaso = new Set(); // dos en la misma provincia tienen el mismo camino, o ninguno
+  for (const [, u] of orden) {
+    if (sinPaso.has(u.pos)) continue;
+    if (findPath(state, u, targetPid)) return u;
+    sinPaso.add(u.pos);
   }
-  return best;
+  return null;
 }
 
 // ---------- Misiles (docs/MISSILES.md §6) ----------
@@ -517,24 +517,31 @@ function aiMissiles(state, iso, vis) {
       if (misilesDef(u.type) ? !salvasDe(u, sw.weapon) : !canAfford(state, iso, sw.weapon.coste)) continue;
       let best = null;
       let bestHp = 0;
-      for (const p of S.provinceList) {
+      // Vida enemiga por provincia, en una sola pasada: antes se repasaban todas las
+      // unidades del mapa por cada provincia a la vista
+      const vida = new Map();
+      for (const x of state.units) {
+        if (x.embarked || x.dead || x.owner === iso || !vis.union.has(x.pos) || !atWar(state, iso, x.owner)) continue;
+        if ((sw.weapon.contra && !blancoNaval(sw.weapon, x)) || !seVe(state, iso, x)) continue;
+        vida.set(x.pos, (vida.get(x.pos) || 0) + x.hp);
+      }
+      for (const pid of vis.union) {
+        const p = S.provinces.get(pid);
+        if (!p) continue;
         // `!!`: en tierra isSea no es false, es undefined. Sin esto la comparación
         // descartaba TODA la tierra y los bots nunca dispararon un misil a la costa.
         if (!!p.isSea !== (sw.weapon.objetivos === "celda-mar")) continue;
-        if (!vis.union.has(p.id)) continue; // sin contacto no hay blanco
         if (!p.isSea) {
           const ctrl = controller(state.provinces[p.id]);
           if (!ctrl || !atWar(state, iso, ctrl)) continue;
         }
+        if (p.isSea && !vida.has(pid)) continue;
         const d = distKm([from.cx, from.cy], [p.cx, p.cy]);
         if (d > sw.rangoKm) continue;
         // Con inteligencia débil (solo adyacencia) ve bulto, no fichas: cuenta
         // los HP a la mitad para que priorice lo que sí tiene identificado.
         const fiable = vis.strong.has(p.id) ? 1 : 0.5;
-        const hp = state.units
-          .filter((x) => x.pos === p.id && !x.embarked && !x.dead && x.owner !== iso && atWar(state, iso, x.owner) && seVe(state, iso, x)
-            && (!sw.weapon.contra || blancoNaval(sw.weapon, x)))
-          .reduce((s, x) => s + x.hp, 0) * fiable;
+        const hp = (vida.get(pid) || 0) * fiable;
         const bld = p.isSea ? 0 : Math.max(0, ...Object.values(state.provinces[p.id]?.buildings || {}));
         // Un submarino suelto (108-149 HP) ya vale una salva de cohetes con torpedo
         if ((hp >= (sw.weapon.contra === "submarino" ? 50 : 150) || bld >= 2) && hp > bestHp) {

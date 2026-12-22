@@ -191,27 +191,98 @@ export function findPath(state, unit, targetId) {
   const start = unit.pos;
   if (start === targetId) return null;
   if (!S.provinces.has(targetId)) return null;
+  // Lo imposible se descarta sin buscar: recorrer el mapa entero para acabar en "no hay ruta"
+  // era lo más caro de todo (50-70 ms por orden).
+  const cel = S.provinces.get(targetId);
+  if (isNaval(unit.type) ? mares().get(start) !== mares().get(targetId) || !cel.isSea : !cel.isSea && !canEnter(state, unit, targetId)) return null;
   // Tropa de tierra: primero por tierra, y solo si no hay camino, por mar. Así
   // la búsqueda por el océano (miles de celdas) solo se paga cuando hace falta,
   // y nadie se embarca para ir a la provincia de al lado. La que ya navega solo
   // tiene el mar.
   const def = unitDef(unit.type);
   const tierra = def && !def.air && !isNaval(unit.type);
-  if (tierra && !aBordo(unit)) return dijkstra(state, unit, targetId, false) || dijkstra(state, unit, targetId, true);
+  if (tierra && !aBordo(unit)) {
+    return dijkstra(state, unit, targetId, false) || (hayDesembarco(state, unit, targetId) ? dijkstra(state, unit, targetId, true) : null);
+  }
   return dijkstra(state, unit, targetId, tierra);
 }
 
+// ¿Tiene sentido buscar por mar? Hace falta un puerto propio al que se llegue andando y que
+// al destino se llegue desde alguna costa. Son unas pocas provincias; sin mirarlo, cada
+// unidad encerrada repasaba el océano entero y un turno de bots podía durar 4 segundos.
+function hayDesembarco(state, unit, targetId) {
+  const alcanza = (desde, vale) => {
+    const vistas = new Set([desde]), cola = [desde];
+    while (cola.length) {
+      const cur = cola.pop();
+      for (const e of S.edges.get(cur) || []) {
+        if (S.provinces.get(e.to)?.isSea) { if (vale(cur, e.to)) return true; continue; }
+        if (vistas.has(e.to) || !canEnter(state, unit, e.to)) continue;
+        vistas.add(e.to);
+        cola.push(e.to);
+      }
+    }
+    return false;
+  };
+  const de = mares(), sale = new Set(); // los mares a los que puede salir: el de un lago no lleva al océano
+  alcanza(unit.pos, (cur, mar) => { if (canEnter(state, unit, mar, cur, true)) sale.add(de.get(mar)); return false; });
+  if (!sale.size) return false;
+  return S.provinces.get(targetId).isSea ? sale.has(de.get(targetId)) : alcanza(targetId, (cur, mar) => sale.has(de.get(mar)));
+}
+
+// A qué mar pertenece cada celda: dos sin conexión llevan números distintos
+let _mares = null, _maresDe = null;
+function mares() {
+  if (_maresDe === S.edges) return _mares;
+  _maresDe = S.edges;
+  _mares = new Map();
+  let n = 0;
+  for (const p of S.provinceList) {
+    if (!p.isSea || _mares.has(p.id)) continue;
+    const cola = [p.id];
+    _mares.set(p.id, ++n);
+    while (cola.length) for (const e of S.edges.get(cola.pop()) || []) {
+      if (_mares.has(e.to) || !S.provinces.get(e.to)?.isSea) continue;
+      _mares.set(e.to, n);
+      cola.push(e.to);
+    }
+  }
+  return _mares;
+}
+
+// Posición de una provincia en la esfera, en km. La cuerda entre dos puntos nunca es más
+// larga que el camino real, así que sirve de estimación segura y sale con una raíz.
+const enEsfera = new Map();
+function punto(pid) {
+  let v = enEsfera.get(pid);
+  if (!v) {
+    const p = S.provinces.get(pid), a = (p.cy * Math.PI) / 180, o = (p.cx * Math.PI) / 180;
+    enEsfera.set(pid, (v = [6371 * Math.cos(a) * Math.cos(o), 6371 * Math.cos(a) * Math.sin(o), 6371 * Math.sin(a)]));
+  }
+  return v;
+}
+const TERRENO_MIN = Math.min(1, ...Object.values(C.TERRAIN_MOVE_MULT));
+
+// Dijkstra guiado (A*): mira antes las celdas que acercan al destino. Da una ruta igual de
+// corta que mirando en todas direcciones, y un barco que cruza el océano deja de repasar
+// miles de celdas del lado contrario, que era la mitad de lo que tardaban los bots.
 function dijkstra(state, unit, targetId, porMar) {
   const start = unit.pos;
+  const u = unitDef(unit.type);
+  const vel = (u?.speed || 20) * C.MOVE_SPEED_MULT / (u?.air ? 1 : TERRENO_MIN);
+  const minPorKm = 60 / (porMar ? Math.max(vel, C.SEALIFT_SPEED * C.MOVE_SPEED_MULT) : vel);
+  const [mx, my, mz] = punto(targetId);
+  const falta = (pid) => { const [x, y, z] = punto(pid); return Math.hypot(x - mx, y - my, z - mz) * minPorKm * 0.999999; };
   const dist = new Map([[start, 0]]);
   const prev = new Map();
   const visited = new Set();
   const pq = new Monticulo();
-  pq.push(0, start);
+  pq.push(falta(start), start);
 
   while (pq.size) {
-    const [d, cur] = pq.pop();
+    const [, cur] = pq.pop();
     if (visited.has(cur)) continue;
+    const d = dist.get(cur);
     visited.add(cur);
     if (cur === targetId) break;
     for (const e of S.edges.get(cur) || []) {
@@ -221,7 +292,7 @@ function dijkstra(state, unit, targetId, porMar) {
       if (nd < (dist.get(e.to) ?? Infinity)) {
         dist.set(e.to, nd);
         prev.set(e.to, cur);
-        pq.push(nd, e.to);
+        pq.push(nd + falta(e.to), e.to);
       }
     }
   }

@@ -443,6 +443,7 @@ export function checkElimination(state, iso) {
   const stillControls = S.land.some((p) => controller(state.provinces[p.id]) === iso);
   if (stillControls) return;
   c.eliminated = true;
+  c.researchQueue = null;
   // Sus unidades se rinden
   state.units = state.units.filter((u) => {
     if (u.owner !== iso) return true;
@@ -576,6 +577,22 @@ export function repararGuardado(state) {
     if (!Number.isFinite(u.hp)) u.hp = Math.round(maxHp(u.type) / 2);
     if (!Number.isFinite(u.morale)) u.morale = 0.5;
     if (!Number.isFinite(u.exp)) u.exp = 0;
+  }
+  // Hasta la v1.40, una provincia recuperada quedaba "ocupada por su dueño" (los bots no volvían
+  // a usarla) y un país eliminado seguía sacando la tropa que tenía en gradas
+  for (const ps of Object.values(state.provinces || {})) {
+    if (ps.occupier && ps.occupier === ps.owner) {
+      ps.occupier = null;
+      if (ps.queue?.kind === "annex") ps.queue = null;
+    }
+    if (ps.occupier) ps.recruits = [];
+  }
+  state.units = state.units.filter((u) => !state.countries?.[u.owner]?.eliminated);
+  // …y un barco que se retiraba podía acabar varado en una provincia: vuelve al agua
+  for (const u of state.units) {
+    if (!isNaval(u.type) || !S.provinces?.get(u.pos) || S.provinces.get(u.pos).isSea) continue;
+    const mar = (S.edges.get(u.pos) || []).find((e) => S.provinces.get(e.to)?.isSea);
+    if (mar) Object.assign(u, { pos: mar.to, path: [], edgeLeft: null, task: null });
   }
   // Hasta la v1.39, los aviones de un portaviones hundido seguían a bordo de la nada
   const ids = new Set(state.units.map((u) => u.id));

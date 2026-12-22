@@ -285,8 +285,16 @@ function captureProvince(state, pid, iso) {
   const ps = state.provinces[pid];
   if (controller(ps) === iso) return;
   const prevCtrl = controller(ps);
-  ps.occupier = iso;
+  ps.occupier = iso === ps.owner ? null : iso; // recuperar lo tuyo no es ocuparlo
   delete ps.sinInfanteria;
+  // Lo que se estaba haciendo ahí se pierde. Antes la tropa en gradas salía igual, detrás de
+  // las líneas —hasta la de un país ya eliminado—, y la anexión pagada por uno se la quedaba
+  // el que tomara la provincia después. Las obras siguen: se las queda quien manda.
+  if (ps.recruits?.length) {
+    if (prevCtrl === state.player) log(state, `Se pierde lo que se reclutaba en ${S.provinces.get(pid).name}: ${ps.recruits.map((r) => unitDef(r.type)?.name ?? r.type).join(", ")}`, "war");
+    ps.recruits = [];
+  }
+  if (ps.queue && ps.queue.kind !== "building") ps.queue = null;
   state.stats.taken[iso] = (state.stats.taken[iso] || 0) + 1;
   log(state, `${S.countries[iso].name} ocupa ${S.provinces.get(pid).name}`, "war");
   for (const u of state.units) if (u.pos === pid) u.battleMinutes = 0;
@@ -300,6 +308,7 @@ function retreatDest(state, u, pid) {
     .map((e) => S.provinces.get(e.to))
     .filter((p) => {
       if (p.isSea) return isNavalLike(u);
+      if (isNaval(u.type)) return false; // un barco no huye tierra adentro
       const ctrl = controller(state.provinces[p.id]);
       // Embarcada, solo se retira a su costa: huir a la playa enemiga no es huir
       if (embarcada) return ctrl === u.owner;

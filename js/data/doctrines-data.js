@@ -22,7 +22,7 @@ export const DOCTRINES = {
   occidental: {
     pfx: "occ",
     name: "Doctrina Occidental",
-    desc: "Equipamiento OTAN y aliados: superioridad técnica, blindaje y aviónica. Variantes +defensa.",
+    desc: "Equipamiento OTAN y aliados: superioridad técnica, más pegada por ficha y aviónica.",
     countries: [
       "USA", "MEX", "GTM", "BLZ", "HND", "SLV", "CRI", "PAN",
       "DOM", "HTI", "JAM", "BHS", "TTO", "GRL",
@@ -33,7 +33,7 @@ export const DOCTRINES = {
   oriental: {
     pfx: "ori",
     name: "Doctrina Oriental",
-    desc: "Equipamiento del bloque soviético/ruso: masa de fuego y presión artillera. Variantes +ataque.",
+    desc: "Equipamiento del bloque soviético/ruso: fichas más duras, masa de fuego y presión artillera.",
     countries: ["CUB", "VEN", "NIC", "BOL"],
   },
   europea: {

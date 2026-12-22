@@ -57,7 +57,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 .cc-scenario .sc-lados button.active { color: var(--text); border-color: var(--accent); }
 
 /* Objetivo en partida */
-.objective { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; width: max-content; max-width: calc(100vw - 630px); background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; padding: 6px 8px 6px 12px; font-size: 12px; white-space: nowrap; z-index: 4; } /* 630: los paneles de los lados */
+.objective { position: absolute; top: calc(var(--barra) + 12px); left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; width: max-content; max-width: calc(100vw - 630px); background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; padding: 6px 8px 6px 12px; font-size: 12px; white-space: nowrap; z-index: 4; } /* 630: los paneles de los lados */
 .objective .ob-name { background: none; border: 0; padding: 0; color: var(--accent); font: 700 12px var(--font); cursor: pointer; }
 .objective .ob-name:hover { text-decoration: underline; }
 .objective .ob-partes { display: flex; gap: 4px; }
@@ -92,7 +92,8 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 .btn.small { padding: 4px 10px; font-size: 12px; }
 
 /* ---- Barra superior ---- */
-#topbar { position: absolute; top: 0; left: 0; right: 0; height: 46px; background: var(--panel); border-bottom: 1px solid var(--panel-border); display: flex; align-items: center; gap: 18px; padding: 0 14px; z-index: 10; }
+:root { --barra: 46px; } /* alto de la barra; los paneles cuelgan de ella */
+#topbar { position: absolute; top: 0; left: 0; right: 0; height: var(--barra); background: var(--panel); border-bottom: 1px solid var(--panel-border); display: flex; align-items: center; gap: 18px; padding: 0 14px; z-index: 10; }
 .tb-country { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; min-width: 180px; }
 .tb-resources { display: flex; gap: 16px; flex: 1; }
 .res { display: flex; align-items: center; gap: 6px; font-size: 13px; }
@@ -124,13 +125,32 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
   .tb-country { min-width: 0; flex-shrink: 0; white-space: nowrap; }
   #tb-date { min-width: 0; white-space: nowrap; }
 }
+/* Más estrecho ya no cabe en una fila, y lo que se salía era justo la pausa y guardar:
+   los recursos pasan a su propia fila, que se desliza si hace falta. */
+@media (max-width: 1290px) {
+  :root { --barra: 78px; }
+  #topbar { flex-wrap: wrap; align-content: center; gap: 6px 12px; }
+  .tb-time { margin-left: auto; }
+  .tb-resources { order: 1; flex: 1 1 0; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .tb-wars { order: 1; max-width: 45%; overflow-x: auto; scrollbar-width: none; }
+  .res, .tb-wars .cc-flag { flex-shrink: 0; }
+  #topbar::before { content: ""; order: 1; flex-basis: 100%; height: 0; } /* salto de fila */
+}
+@media (max-width: 760px) {
+  :root { --barra: 116px; }
+  #topbar { padding: 0 10px; }
+  .tb-menu { flex-basis: 100%; }
+  .tb-menu button { flex: 1; padding: 5px 4px; }
+  .tb-menu .ico svg { margin: auto; }
+  .tb-time { gap: 8px; }
+}
 
 /* ---- Paneles ---- */
 .panel { position: absolute; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; z-index: 5; }
 /* Ancho fijo salvo en ventanas estrechas (el juego dentro de un panel lateral),
    donde el panel se ceñía a 316 px y se salía de la pantalla. */
-#province-panel { left: 12px; top: 58px; width: min(344px, calc(100vw - 24px)); max-height: calc(100% - 70px); display: flex; flex-direction: column; overflow: hidden; padding: 0; }
-#event-log { right: 12px; top: 58px; width: 320px; max-height: 260px; display: flex; flex-direction: column; overflow: hidden; font-size: 12px; }
+#province-panel { left: 12px; top: calc(var(--barra) + 12px); width: min(344px, calc(100vw - 24px)); max-height: calc(100% - var(--barra) - 24px); display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+#event-log { right: 12px; top: calc(var(--barra) + 12px); width: 320px; max-height: 260px; display: flex; flex-direction: column; overflow: hidden; font-size: 12px; }
 .log-tabs { display: flex; flex-shrink: 0; border-bottom: 1px solid var(--panel-border); }
 .log-tabs button { flex: 1; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-dim); padding: 8px 0 6px; font: 600 12px var(--font); cursor: pointer; }
 .log-tabs button:hover, .log-tabs button.on { color: var(--text); }
@@ -404,9 +424,9 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 @media (max-width: 760px) {
   #event-log { top: auto; bottom: 12px; left: 12px; right: 12px; width: auto; max-height: 150px; }
   .bj-marcador { display: none; }
-  #unit-panel, #battle-room { top: 58px; right: 12px; width: min(300px, calc(100vw - 24px)); max-height: calc(100% - 200px); }
+  #unit-panel, #battle-room { top: calc(var(--barra) + 12px); right: 12px; width: min(300px, calc(100vw - 24px)); max-height: calc(100% - var(--barra) - 154px); }
   #radar-panel { bottom: 136px; width: min(300px, calc(100vw - 24px)); }
-  #province-panel { max-height: calc(100% - 200px); }
+  #province-panel { max-height: calc(100% - var(--barra) - 154px); }
 }
 /* Con el radar abierto, el panel de provincia cede la mitad inferior de la
    columna izquierda en vez de quedar uno encima del otro. */

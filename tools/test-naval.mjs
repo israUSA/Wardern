@@ -1636,6 +1636,7 @@ section("[14] Reglas de batalla: salva conjunta, escoltas, radar y cubierta (js/
     const [cv, d1, d2, d3] = grupo(st, "USA", mar, ["occ-2-portaviones", "occ-2-destructor", "occ-2-destructor", "occ-2-destructor"]);
     const f = spawnUnit(st, "USA", "occ-2-caza", mar); f.embarked = cv.id; setCarga(st, f, "mar"); f.ammo = null;
     const malo = spawnUnit(st, "BRA", "ori-2-portaviones", cerca);
+    malo.hp = 1e6; // que no se hunda antes del último misil: entonces llegaban 15 y la prueba fallaba 1 de cada 30 veces
     const L = B.listosSalva(st, cv, cerca);
     check("cuenta los barcos y los escuadrones que pueden tirar", L.barcos === 3 && L.escuadrones === 1 && L.n === 12 + unitArmas(f).harpoon, JSON.stringify([L.barcos, L.escuadrones, L.n]));
     const r = B.salvaConjunta(st, d1.id, cerca);
