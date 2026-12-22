@@ -79,7 +79,7 @@ reescribir `.base`.
 - **Edificios (5)** (salvo la base aérea, maquetas 256×256 del generador `edificios.py` de la habilidad, con
   colores propios; solo la bandera y un detalle llevan `.base` y toman el color del país): `assets/sprites/b-{puerto,aerobase,industria,reclutamiento,fortaleza}.svg`
   — claves = edificios de `js/data/constants.js`.
-- **Proyectiles (2)**: `assets/sprites/m-tomahawk.svg`, `assets/sprites/m-hellfire.svg`.
+- **Proyectiles y explosiones**: `m-*.svg` y `fx-*.svg`, ver [SPRITES-MISILES.md](SPRITES-MISILES.md).
 - **Manifiesto**: `js/data/sprites.js` (`export const SPRITES = { unidades, edificios,
   proyectiles }`). Única fuente de rutas; el render no debe hardcodear paths.
 

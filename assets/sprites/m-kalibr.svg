@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 64" width="100%" height="100%">
+<!-- 3M-14 Kalibr de crucero. Con fotos. Identidad: tubo claro liso de punta REDONDA, alas rectas y largas, y acelerador gris oscuro. -->
+<defs><linearGradient id="k14-0" gradientUnits="userSpaceOnUse" x1="12.2" y1="0" x2="19.8" y2="0"><stop offset="0" stop-color="#e3e6e5"/><stop offset="0.28" stop-color="#eff1f0"/><stop offset="0.62" stop-color="#dfe3e2"/><stop offset="1" stop-color="#8a8d8c"/></linearGradient><linearGradient id="k14-1" gradientUnits="userSpaceOnUse" x1="12.45" y1="0" x2="19.55" y2="0"><stop offset="0" stop-color="#9ca5a9"/><stop offset="0.28" stop-color="#c7ccce"/><stop offset="0.62" stop-color="#8f999d"/><stop offset="1" stop-color="#595f61"/></linearGradient><linearGradient id="k14-2" gradientUnits="userSpaceOnUse" x1="12.2" y1="0" x2="19.8" y2="0"><stop offset="0" stop-color="#6d767c"/><stop offset="0.28" stop-color="#acb1b4"/><stop offset="0.62" stop-color="#59636a"/><stop offset="1" stop-color="#373d42"/></linearGradient><linearGradient id="k14-3" gradientUnits="userSpaceOnUse" x1="12.4" y1="0" x2="19.6" y2="0"><stop offset="0" stop-color="#4864ae"/><stop offset="0.28" stop-color="#97a7d1"/><stop offset="0.62" stop-color="#2f4fa3"/><stop offset="1" stop-color="#1d3165"/></linearGradient></defs>
+<path fill="#a5acaf" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M12.8 53.6 L8 56.0 L8 59.9 L12.8 60.2 Z"/>
+<path fill="#70777a" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M19.2 53.6 L24 56.0 L24 59.9 L19.2 60.2 Z"/>
+<path fill="#d8dddd" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M12.4 29.6 L2 31.1 L2 33.2 L12.4 33.8 Z"/>
+<path fill="#a4a9a9" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M19.6 29.6 L30 31.1 L30 33.2 L19.6 33.8 Z"/>
+<path fill="url(#k14-0)" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M16.0 2.0 L17.99 2.9 L18.68 3.8 L19.12 4.7 L19.39 5.6 L19.55 6.5 L19.6 7.4 L19.6 50.0 L19.8 51.2 L19.8 61.1 L12.2 61.1 L12.2 51.2 L12.4 50.0 L12.4 7.4 L12.45 6.5 L12.61 5.6 L12.88 4.7 L13.32 3.8 L14.01 2.9 L16.0 2.0 Z"/>
+<path fill="url(#k14-1)" d="M16.0 2.0 L17.96 2.9 L18.65 3.8 L19.07 4.7 L19.35 5.6 L19.5 6.5 L19.55 7.4 L19.55 8.6 L12.45 8.6 L12.45 7.4 L12.5 6.5 L12.65 5.6 L12.93 4.7 L13.35 3.8 L14.04 2.9 L16.0 2.0 Z"/>
+<path fill="url(#k14-2)" d="M19.8 51.2 L19.8 61.1 L12.2 61.1 L12.2 51.2 Z"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M12.4 14.0H19.6 M12.4 26.0H19.6 M12.4 38.0H19.6 M12.4 50.0H19.6"/>
+<path fill="url(#k14-3)" d="M19.6 18.2 L19.6 18.92 L12.4 18.92 L12.4 18.2 Z"/>
+<path fill="#a3abad" stroke="#262c30" stroke-width=".3" stroke-linejoin="round" d="M17.4 39.2 L18.4 40.4 L18.4 46.4 L17.4 47.0 Z"/>
+<path fill="#1b1e20" stroke="#262c30" stroke-width=".3" d="M18.5 61.1 L18.0 63.2 L14.0 63.2 L13.5 61.1 Z"/>
+<path fill="#b4babc" stroke="#262c30" stroke-width=".3" d="M16.1 53.6 L16.5 55.58 L16.5 60.2 L15.5 60.2 L15.5 55.58 L15.9 53.6 Z"/>
+</svg>

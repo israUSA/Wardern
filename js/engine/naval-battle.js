@@ -1,6 +1,8 @@
 // Batalla naval (docs/NAVAL.md §Batalla): la salva conjunta del grupo y a quién le
 // da cada misil que llega. El resto de las reglas vive donde se usa: el escudo en
 // ship-missiles.js, el radar en sensors.js y la guardia de cazas en air-combat.js.
+import { apuntaTiro } from "./tiros.js";
+import { proyectilDe } from "../data/disparos-data.js";
 import { S, unitDef, isNaval, aBordo, atWar, distKm, log, anotarBaja, maxHp, visibleProvinces, cubiertaRota } from "./state.js";
 import * as C from "../data/constants.js";
 import { TAPAN } from "../data/batalla-naval-data.js";
@@ -50,7 +52,7 @@ export function golpeNaval(state, { owner, pid, w, danio, pk = 1, blanco = null,
       t = escoltas[Math.floor(Math.random() * escoltas.length)];
     }
   }
-  if (ciwsIntercept(state, t, w.id)) return { r: "derribado", t, de, canon: true };
+  if (ciwsIntercept(state, t, w.id)) { apuntaTiro(state, null, t, null, true); return { r: "derribado", t, de, canon: true }; }
   if (Math.random() >= pk) return { r: "falla", t, de };
 
   const rota = cubiertaRota(t);
@@ -83,7 +85,7 @@ export function anotarGolpe(partes, m, pid, golpe) {
   const p = partes.get(k);
   p.ids.add(m.id);
   p.tiros.push({
-    r: golpe.canon ? "canon" : golpe.r, a: golpe.t?.id, de: golpe.de?.length ? golpe.de : undefined,
+    p: proyectilDe(m.weaponId, m.tipo), r: golpe.canon ? "canon" : golpe.r, a: golpe.t?.id, de: golpe.de?.length ? golpe.de : undefined,
     danio: golpe.r === "impacta" ? m.danio || AIR_WEAPONS[m.weaponId]?.danio || 0 : undefined,
   });
   p.n++;
@@ -225,7 +227,7 @@ export function salvaConjunta(state, unitId, pid, { escoltas = false } = {}) {
   const juntos = new Map();
   for (const m of nuevos) {
     const k = m.air ? `a${m.id}` : `${m.weaponId}|${m.danio}|${m.fromId}`;
-    if (juntos.has(k)) juntos.get(k).n += m.n;
+    if (juntos.has(k)) { const j = juntos.get(k); j.n += m.n; j.tiran.push(...m.tiran); }
     else juntos.set(k, m);
   }
   const aviso = avisarDisparo(state, u, pid, blancos.map((x) => x.owner), n > 1 ? "misiles antibuque" : "misil antibuque", n, minutos);

@@ -1,5 +1,7 @@
 // Motor de misiles (docs/MISSILES.md): golpes manuales, cooldowns y vuelos.
 // El daño es plano: ni terreno, ni fortaleza, ni defensa lo mitigan.
+import { proyectilDe, nombreProyectil } from "../data/disparos-data.js";
+import { caducanTiros } from "./tiros.js";
 import { S, unitDef, controller, atWar, distKm, log, anotarBaja, visibleProvinces, unitGeoPos } from "./state.js";
 import { MISSILES } from "../data/missiles-data.js";
 import * as C from "../data/constants.js";
@@ -96,6 +98,7 @@ export function launchMissile(state, unitId, weaponId, targetPid, opts = {}) {
   state.missiles.push({
     id: `msl-${state.time.toFixed(3)}-${Math.random().toString(36).slice(2, 6)}`,
     weaponId, owner: u.owner, tipo: u.type, fromId: u.pos, toId: targetPid,
+    tiran: [[u.id, salva]], // de qué fichas sale, y cuántos de cada una
     // El nombre viaja CON el proyectil: al impactar, la plataforma que lo lanzó
     // puede estar hundida y ya no se le puede preguntar de qué doctrina era.
     nombre,
@@ -112,6 +115,7 @@ export function launchMissile(state, unitId, weaponId, targetPid, opts = {}) {
 }
 
 export function tickMissiles(state, dt) {
+  caducanTiros(state);
   tickArtillery(state, dt);
   tickMisiles(state, dt);
   for (const u of state.units) {
@@ -148,11 +152,15 @@ function impact(state, m, partes) {
   // Marca visual del impacto. Vive en el estado (no en el render) porque el
   // render no sabe cuándo desaparece un misil: solo ve la lista de vuelos.
   state.fx = state.fx || [];
-  state.fx.push({ pid: m.toId, t: state.time, aim: m.aim || undefined, n: m.n > 1 ? m.n : undefined });
+  // `m` y `w`: de qué vuelo viene y con qué arma, para reventar donde llegó y como le toca.
+  // `rs`: qué fue de cada misil de la salva, [resultado, id del barco] (solo los que apuntan).
+  const fx = { pid: m.toId, t: state.time, aim: m.aim || undefined, n: m.n > 1 ? m.n : undefined, m: m.id, w: proyectilDe(m.weaponId, m.tipo), a: m.targetUnitId };
+  state.fx.push(fx);
   // Guiado contra unidad: lo resuelve el motor de combate aéreo (Pk, evasión,
   // pérdida de enganche). Los golpes contra provincia siguen abajo.
   if (m.air) {
-    resolveAirImpact(state, m, partes);
+    const g = resolveAirImpact(state, m, partes);
+    fx.rs = [[g?.r || "falla", g?.t?.id]];
     return;
   }
   if (m.arty) {
@@ -173,7 +181,9 @@ function impact(state, m, partes) {
   // Antibuque: misil a misil, cada uno contra un barco
   if (w.contra === "superficie") {
     for (let i = 0; i < (m.n || 1); i++) {
-      anotarGolpe(partes, m, m.toId, golpeNaval(state, { owner: m.owner, pid: m.toId, w, danio: m.danio, m }));
+      const g = golpeNaval(state, { owner: m.owner, pid: m.toId, w, danio: m.danio, m });
+      (fx.rs ||= []).push([g.r || "falla", g.t?.id]);
+      anotarGolpe(partes, m, m.toId, g);
     }
     return;
   }
@@ -235,7 +245,7 @@ function impactArtillery(state, m) {
     if (e.hp <= 0) {
       e.dead = true;
       bajas++;
-      anotarBaja(state, e, { por: m.owner, tipo: m.tipo, arma: "Artillería" });
+      anotarBaja(state, e, { por: m.owner, tipo: m.tipo, arma: nombreProyectil(proyectilDe("obus", m.tipo)) });
       log(state, `${unitDef(e.type)?.name} de ${S.countries[e.owner].name} DESTRUIDA por artillería en ${to.isSea ? "alta mar" : to.name}`, "war");
     }
   }

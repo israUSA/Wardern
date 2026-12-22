@@ -1075,6 +1075,18 @@ Rescatado de la rama `fase1-portatil`, donde la fase 1 se había hecho por segun
 - [x] El River canadiense enseña el Tomahawk y el SM-2 que lleva, no el MdCN ni el Aster
 - [x] Documentos al día con las tres doctrinas
 
+### v1.42 — Cada arma con su dibujo, y sale de quien la dispara (2026-12-22)
+
+- [x] **Nada genérico**: 58 dibujos nuevos (antibuque, crucero, antiaéreos, un obús por pieza, una
+      flecha por tanque, torpedos). Los rusos ya no tiran un Tomahawk pintado de Kalibr
+- [x] **Cada disparo sale de la unidad que tira** y va a la que lo recibe; en una salva, cada barco el suyo
+- [x] **Se ve la defensa**: la batería que contesta a un avión y la escolta que para un misil lanzan
+      su propio antiaéreo, o cañonazos si no llevan
+- [x] **Combate dentro de una provincia**: los dos bandos cara a cara, cada unidad disparando lo suyo
+- [x] **10 explosiones** según el arma; el misil derribado revienta en el aire y el que falla cae al agua o al suelo
+- [x] El historial de bajas dice qué obús o qué antiaéreo fue
+- [x] `test-naval.mjs` §16: 249 PASS
+
 ### v1.41 — Fallos de fondo y turnos de los bots más rápidos (2026-12-22)
 
 - [x] **Mantenimiento cobrado dos veces** desde la v1.3: ahora entra lo que dice la barra. Todos los

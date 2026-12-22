@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 64" width="100%" height="100%">
+<!-- Krasnopol de 152 mm guiado por láser (Koalitsiya). Con fotos. Identidad: tapón cónico, cuerpo largo VERDE y ALETAS abiertas delante y detrás: es el que se guía. -->
+<defs><linearGradient id="kra-0" gradientUnits="userSpaceOnUse" x1="11" y1="0" x2="21" y2="0"><stop offset="0" stop-color="#727f5d"/><stop offset="0.28" stop-color="#afb6a3"/><stop offset="0.62" stop-color="#5f6d47"/><stop offset="1" stop-color="#3b442c"/></linearGradient><linearGradient id="kra-1" gradientUnits="userSpaceOnUse" x1="13.603728733069373" y1="0" x2="18.396271266930626" y2="0"><stop offset="0" stop-color="#cfd5b8"/><stop offset="0.28" stop-color="#e4e7d6"/><stop offset="0.62" stop-color="#c9cfae"/><stop offset="1" stop-color="#7d806c"/></linearGradient><linearGradient id="kra-2" gradientUnits="userSpaceOnUse" x1="10.8" y1="0" x2="21.2" y2="0"><stop offset="0" stop-color="#c89052"/><stop offset="0.28" stop-color="#e0c09c"/><stop offset="0.62" stop-color="#c0813a"/><stop offset="1" stop-color="#775024"/></linearGradient></defs>
+<path fill="#a8afb3" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M12 44.0 L4.6 47.6 L4.6 50.0 L12 49.7 Z"/>
+<path fill="#727a7e" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M20 44.0 L27.4 47.6 L27.4 50.0 L20 49.7 Z"/>
+<path fill="url(#kra-0)" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M16.0 2.0 L17.47 5.0 L18.43 8.0 L19.22 11.0 L19.86 14.0 L20.35 17.0 L20.71 20.0 L20.93 23.0 L21.0 26.0 L21 54.8 L20.2 61.1 L11.8 61.1 L11 54.8 L11.0 26.0 L11.07 23.0 L11.29 20.0 L11.65 17.0 L12.14 14.0 L12.78 11.0 L13.57 8.0 L14.53 5.0 L16.0 2.0 Z"/>
+<path fill="url(#kra-1)" d="M16.0 2.0 L17.45 5.0 L18.4 8.0 L13.6 8.0 L14.55 5.0 L16.0 2.0 Z"/>
+<path fill="url(#kra-2)" d="M21.2 50.0 L21.2 53.0 L10.8 53.0 L10.8 50.0 Z"/>
+<path fill="none" stroke="#6e4718" stroke-width="0.4" stroke-opacity="0.7" d="M11 50.0H21 M11 53.0H21"/>
+<path fill="#b6bdbf" stroke="#262c30" stroke-width=".3" d="M16.1 44.0 L16.5 45.8 L16.5 50.0 L15.5 50.0 L15.5 45.8 L15.9 44.0 Z"/>
+</svg>

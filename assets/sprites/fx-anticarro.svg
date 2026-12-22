@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="100%" height="100%">
+<!-- Misil anticarro: chorro de carga hueca, fogonazo compacto y humo negro. -->
+<defs><filter id="fxanticarroh" x="-40%" y="-40%" width="180%" height="180%"><feTurbulence type="fractalNoise" baseFrequency=".085" numOctaves="4" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="19" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation=".45"/></filter><filter id="fxanticarror" x="-60%" y="-60%" width="220%" height="220%"><feTurbulence type="fractalNoise" baseFrequency=".14" numOctaves="2" seed="44" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation=".55"/></filter><radialGradient id="fxanticarro1"><stop offset="0" stop-color="#2b2926" stop-opacity="0.8"/><stop offset="0.6" stop-color="#2b2926" stop-opacity="0.6400000000000001"/><stop offset="1" stop-color="#2b2926" stop-opacity="0"/></radialGradient><radialGradient id="fxanticarro2"><stop offset="0" stop-color="#fffef2" stop-opacity="1"/><stop offset="0.3" stop-color="#ffe58a" stop-opacity="1"/><stop offset="0.65" stop-color="#ff9a34" stop-opacity="0.95"/><stop offset="1" stop-color="#d9481c" stop-opacity="0.25"/></radialGradient></defs>
+<path filter="url(#fxanticarroh)" fill="url(#fxanticarro1)" d="M52.4 23.6 Q54.0 29.0 53.0 34.8 Q52.0 40.6 47.2 43.7 Q42.3 46.9 37.2 49.3 Q32.0 51.7 26.1 50.5 Q20.3 49.3 17.2 44.3 Q14.1 39.3 14.9 34.2 Q15.7 29.0 16.4 24.7 Q17.0 20.4 20.1 17.1 Q23.2 13.8 27.6 10.3 Q32.0 6.9 36.9 9.5 Q41.7 12.1 46.3 15.1 Q50.8 18.2 52.4 23.6Z"/>
+<path filter="url(#fxanticarror)" fill="#ff9a34" opacity="0.9" d="M50.6 33.3L39.9 33.5L40.0 31.7Z"/>
+<path filter="url(#fxanticarror)" fill="#ff9a34" opacity="0.9" d="M48.5 53.4L35.8 39.2L38.0 37.5Z"/>
+<path filter="url(#fxanticarror)" fill="#ff9a34" opacity="0.9" d="M35.7 51.3L32.5 40.0L34.5 39.7Z"/>
+<path filter="url(#fxanticarror)" fill="#ff9a34" opacity="0.9" d="M25.3 57.0L28.5 39.3L31.3 40.1Z"/>
+<path filter="url(#fxanticarror)" fill="#ff9a34" opacity="0.9" d="M17.6 43.6L25.0 36.1L26.6 38.0Z"/>
+<path filter="url(#fxanticarror)" fill="#ff9a34" opacity="0.9" d="M9.4 37.6L24.0 33.1L24.4 34.8Z"/>
+<path filter="url(#fxanticarror)" fill="#ff9a34" opacity="0.9" d="M13.9 28.4L24.5 28.9L23.9 31.9Z"/>
+<path filter="url(#fxanticarror)" fill="#ff9a34" opacity="0.9" d="M17.0 13.6L27.7 25.2L26.2 26.4Z"/>
+<path filter="url(#fxanticarror)" fill="#ff9a34" opacity="0.9" d="M28.6 8.2L32.3 23.9L29.4 24.3Z"/>
+<path filter="url(#fxanticarror)" fill="#ff9a34" opacity="0.9" d="M40.1 10.1L35.8 24.9L33.8 24.1Z"/>
+<path filter="url(#fxanticarror)" fill="#ff9a34" opacity="0.9" d="M47.7 16.0L38.2 26.9L37.0 25.7Z"/>
+<path filter="url(#fxanticarror)" fill="#ff9a34" opacity="0.9" d="M56.8 21.7L39.7 29.6L39.1 28.2Z"/>
+<path filter="url(#fxanticarroh)" fill="url(#fxanticarro2)" d="M44.5 28.7 Q46.8 32.0 44.5 35.3 Q42.2 38.6 40.0 41.5 Q37.7 44.5 34.0 44.5 Q30.2 44.5 26.9 43.1 Q23.6 41.7 21.3 38.8 Q19.1 35.8 20.5 32.4 Q21.9 29.0 22.3 25.2 Q22.8 21.3 26.4 20.2 Q30.1 19.0 34.0 19.1 Q37.9 19.2 40.0 22.3 Q42.2 25.4 44.5 28.7Z"/>
+<path filter="url(#fxanticarror)" fill="#fffef2" opacity="1" d="M27.1 17.2L31.7 27.9L29.8 28.5Z"/>
+<path filter="url(#fxanticarror)" fill="#fffef2" opacity="1" d="M29.0 14.6L32.4 27.9L30.3 28.2Z"/>
+<path filter="url(#fxanticarror)" fill="#fffef2" opacity="1" d="M31.3 19.3L32.4 28.0L31.1 28.0Z"/>
+<path filter="url(#fxanticarror)" fill="#fffef2" opacity="1" d="M34.8 14.0L33.3 28.1L32.0 27.9Z"/>
+<path filter="url(#fxanticarror)" fill="#fffef2" opacity="1" d="M35.4 18.6L33.7 28.3L32.2 27.9Z"/>
+</svg>

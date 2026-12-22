@@ -5,6 +5,8 @@
 // PROVINCIA con munición infinita y cooldown; este gasta misiles de una carga
 // finita y apunta a una unidad. Los vuelos se meten en el MISMO `state.missiles`
 // (marcados con `air: true`) para que el render y el tick de vuelo sean únicos.
+import { antiaereoDe, nombreProyectil } from "../data/disparos-data.js";
+import { apuntaTiro } from "./tiros.js";
 import { S, unitDef, controller, atWar, distKm, log, anotarBaja, visibleProvinces, hpFrac, maxHp, intelFor, combatDef, unitGeoPos, isNaval, soloMira, cubiertaRota } from "./state.js";
 import { vetLevel } from "./combat.js";
 import { canAfford, pay } from "./economy.js";
@@ -416,7 +418,7 @@ export function fireAirWeapon(state, unitId, weaponId, targetUnitId, opts = {}) 
   if (!state.missiles) state.missiles = [];
   state.missiles.push({
     id: `air-${state.time.toFixed(3)}-${Math.random().toString(36).slice(2, 6)}`,
-    air: true, weaponId, owner: u.owner, tipo: u.type, shooterId: u.id, targetUnitId: t.id, escoltas: opts.escoltas,
+    air: true, weaponId, owner: u.owner, tipo: u.type, shooterId: u.id, tiran: [[u.id, 1]], targetUnitId: t.id, escoltas: opts.escoltas,
     fromId: u.pos, toId: t.pos, pk, minutesLeft: minutes, total: minutes, salva: opts.salva,
   });
 
@@ -457,7 +459,9 @@ function cortarElPaso(state, u, t) {
     if (!w) continue;
     d.guardia.n++;
     ammo[w.id]--;
-    if (Math.random() >= w.pk * (1 - targetEvasion(u)) * (1 - rcsOf(u) / 2) * hpFrac(d)) return null;
+    const da = Math.random() < w.pk * (1 - targetEvasion(u)) * (1 - rcsOf(u) / 2) * hpFrac(d);
+    apuntaTiro(state, w.id, nave ? { id: d.id, pos: nave.pos } : d, u, da);
+    if (!da) return null;
     u.hp -= w.danio;
     const quien = `${unitDef(d.type)?.name} de ${S.countries[d.owner].name}`;
     if (u.hp <= 0) {
@@ -541,7 +545,9 @@ function samReaction(state, shooter) {
   const quien = mejor.naval
     ? `${unitDef(mejor.unidad.type)?.name} de ${S.countries[mejor.unidad.owner].name}`
     : `Antiaéreo de ${S.countries[mejor.unidad.owner].name}`;
-  if (Math.random() >= mejor.pk) {
+  const sam = antiaereoDe(mejor.unidad.type), da = Math.random() < mejor.pk;
+  apuntaTiro(state, sam, mejor.unidad, shooter, da);
+  if (!da) {
     log(state, `${quien} falla contra el atacante`, "war");
     return `${mejor.naval ? "la defensa del buque" : "el antiaéreo enemigo"} falló el disparo de respuesta`;
   }
@@ -550,7 +556,7 @@ function samReaction(state, shooter) {
   const sn = unitDef(shooter.type)?.name || shooter.type;
   if (shooter.hp <= 0) {
     shooter.dead = true;
-    anotarBaja(state, shooter, { por: mejor.unidad.owner, tipo: mejor.unidad.type, arma: "Misil antiaéreo" });
+    anotarBaja(state, shooter, { por: mejor.unidad.owner, tipo: mejor.unidad.type, arma: sam ? nombreProyectil(sam) : "Cañón antiaéreo" });
     log(state, `${sn} DERRIBADO por ${quien}`, "war");
     return `¡tu avión fue derribado por ${mejor.naval ? "la defensa del buque" : "el antiaéreo"}!`;
   }
@@ -561,13 +567,16 @@ function samReaction(state, shooter) {
 // ---------- Impacto ----------
 
 // La llama js/engine/missiles.js cuando expira el vuelo de un misil `air`.
+// Devuelve { r, t }: qué fue del misil y a quién le tocó, para que el mapa lo enseñe.
 export function resolveAirImpact(state, m, partes = null) {
   const w = AIR_WEAPONS[m.weaponId];
   const t = state.units.find((x) => x.id === m.targetUnitId && !x.dead);
   if (!w) return;
   if (!t) { // el blanco murió antes: el misil se pierde sin ruido, salvo el antibuque, que busca otro barco
     if (w.antibuque && partes) {
-      anotarGolpe(partes, m, m.toId, golpeNaval(state, { owner: m.owner, pid: m.toId, w, danio: w.danio, pk: m.pk, m }));
+      const g = golpeNaval(state, { owner: m.owner, pid: m.toId, w, danio: w.danio, pk: m.pk, m });
+      anotarGolpe(partes, m, m.toId, g);
+      return g;
     }
     return;
   }
@@ -589,7 +598,7 @@ export function resolveAirImpact(state, m, partes = null) {
   if (w.antibuque) {
     const golpe = golpeNaval(state, { owner: m.owner, pid: t.pos, w, danio: w.danio, pk: m.pk, blanco: t, m });
     if (partes) anotarGolpe(partes, m, t.pos, golpe);
-    return;
+    return golpe;
   }
 
   // Última barrera del buque: el CIWS intenta derribar el misil en el tramo
@@ -597,12 +606,13 @@ export function resolveAirImpact(state, m, partes = null) {
   // porque interceptar y fallar son cosas distintas y el parte debe distinguirlas.
   if (ciwsIntercept(state, t, m.weaponId)) {
     log(state, `${tn} DERRIBA el ${w.nombre} con su defensa de punto`, "war");
-    return;
+    apuntaTiro(state, null, t, null, true);
+    return { r: "derribado", t };
   }
 
   if (Math.random() >= m.pk) {
     log(state, `${w.nombre} FALLA contra ${tn}`, "war");
-    return;
+    return { r: "falla", t };
   }
 
   t.hp -= w.danio;
@@ -617,6 +627,7 @@ export function resolveAirImpact(state, m, partes = null) {
   } else {
     log(state, `${w.nombre} impacta en ${tn} (−${w.danio} HP, quedan ${Math.round(t.hp)})`, "war");
   }
+  return { r: "impacta", t };
 }
 
 // ---------- Rearme ----------

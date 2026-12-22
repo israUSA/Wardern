@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 64" width="100%" height="100%">
+<!-- XM1113 asistido por cohete (M1299 ERCA). A ojo. Identidad: larguísimo, punta de guía GRIS con aletitas y tobera en el culote. -->
+<defs><linearGradient id="xm3-0" gradientUnits="userSpaceOnUse" x1="10.6" y1="0" x2="21.4" y2="0"><stop offset="0" stop-color="#7f866b"/><stop offset="0.28" stop-color="#b6baab"/><stop offset="0.62" stop-color="#6d7657"/><stop offset="1" stop-color="#444936"/></linearGradient><linearGradient id="xm3-1" gradientUnits="userSpaceOnUse" x1="13.412027031714922" y1="0" x2="18.58797296828508" y2="0"><stop offset="0" stop-color="#61696c"/><stop offset="0.28" stop-color="#a5aaac"/><stop offset="0.62" stop-color="#4b5458"/><stop offset="1" stop-color="#2e3437"/></linearGradient><linearGradient id="xm3-2" gradientUnits="userSpaceOnUse" x1="10.384" y1="0" x2="21.616" y2="0"><stop offset="0" stop-color="#c89052"/><stop offset="0.28" stop-color="#e0c09c"/><stop offset="0.62" stop-color="#c0813a"/><stop offset="1" stop-color="#775024"/></linearGradient></defs>
+<path fill="#a8afb3" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M14.4 8.6 L11.2 10.4 L11.2 12.2 L13.6 12.8 Z"/>
+<path fill="#727a7e" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M17.6 8.6 L20.8 10.4 L20.8 12.2 L18.4 12.8 Z"/>
+<path fill="url(#xm3-0)" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M16.0 2.0 L17.59 6.8 L18.63 11.6 L19.47 16.4 L20.16 21.2 L20.7 26.0 L21.09 30.8 L21.32 35.6 L21.4 40.4 L21.4 54.8 L20 61.1 L12 61.1 L10.6 54.8 L10.6 40.4 L10.68 35.6 L10.91 30.8 L11.3 26.0 L11.84 21.2 L12.53 16.4 L13.37 11.6 L14.41 6.8 L16.0 2.0 Z"/>
+<path fill="url(#xm3-1)" d="M16.0 2.0 L17.56 6.8 L18.59 11.6 L13.41 11.6 L14.44 6.8 L16.0 2.0 Z"/>
+<path fill="url(#xm3-2)" d="M21.62 50.0 L21.62 53.0 L10.38 53.0 L10.38 50.0 Z"/>
+<path fill="none" stroke="#6e4718" stroke-width="0.4" stroke-opacity="0.7" d="M10.6 50.0H21.4 M10.6 53.0H21.4"/>
+<path fill="#b6bdbf" stroke="#262c30" stroke-width=".3" d="M16.1 8.6 L16.5 9.86 L16.5 12.8 L15.5 12.8 L15.5 9.86 L15.9 8.6 Z"/>
+</svg>

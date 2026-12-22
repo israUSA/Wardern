@@ -68,7 +68,7 @@ export function antibuqueDeAvion(type) { for (const m of misionesDe(type)) for (
 
 function enSala(state, u) {
   const D = BARCO_EN_SALA[cat(u)], q = R.destructor / 224, f = hpFrac(u), tiene = dotacion(u).sam, max = tiene ? Math.max(3, Math.min(12, Math.round(R.aa * Math.sqrt(tiene / 54)))) : D.aa, w = antibuque(u);
-  return { id: u.id, tipo: u.type, nombre: nombreBarco(state, u), hp: maxHp(u.type) * q * f, max: maxHp(u.type) * q, aaMax: max, aa: tiene ? Math.round(max * Math.min(1, quedan(u, "sam") / tiene)) : max,
+  return { id: u.id, tipo: u.type, misil: (w.find((x) => quedan(u, x.id) > 0) || w[0])?.id, nombre: nombreBarco(state, u), hp: maxHp(u.type) * q * f, max: maxHp(u.type) * q, aaMax: max, aa: tiene ? Math.round(max * Math.min(1, quedan(u, "sam") / tiene)) : max,
     peso: D.peso * (w.some((x) => quedan(u, x.id) > 0) ? 1 : SIN_ANTIBUQUE), def: D.def, oido: D.oido, z: D.z };
 }
 function monta(state, ids) {

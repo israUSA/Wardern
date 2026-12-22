@@ -1836,6 +1836,50 @@ console.log("\n§15 — Historial de bajas y parte de la salva");
   }
 }
 
+// =========================================================================
+console.log("\n§16 — Cada arma con su dibujo, y cada disparo con su autor");
+{
+  const { SPRITES } = await import("../js/data/sprites.js");
+  const DI = await import("../js/data/disparos-data.js");
+  const { UNITS } = await import("../js/data/units-data.js");
+  const { AIR_WEAPONS, AIR_LOADOUTS } = await import("../js/data/air-combat-data.js");
+  const { MISSILES } = await import("../js/data/missiles-data.js");
+  const { strikeWeaponsFor } = await import("../js/engine/missiles.js");
+  const fs = await import("node:fs");
+  const hay = (ruta) => !!ruta && fs.existsSync(new URL("../" + ruta, import.meta.url));
+  const rutas = Object.values(SPRITES.proyectiles);
+  check("ningún proyectil comparte dibujo con otro", new Set(rutas).size === rutas.length);
+  check("todos los dibujos de proyectil y de explosión existen", [...rutas, ...Object.values(SPRITES.efectos)].every(hay));
+
+  const TODAS = Object.fromEntries(Object.entries({ ...UNITS, ...NAVAL_UNITS }).filter(([id]) => /^(occ|ori|eur)-/.test(id)));
+  const usados = new Set(), sin = [];
+  const usa = (id, quien) => { usados.add(id); if (!SPRITES.proyectiles[id]) sin.push(`${quien}:${id}`); };
+  for (const [id, u] of Object.entries(TODAS)) {
+    for (const w of Object.keys(AIR_LOADOUTS[id]?.armas || {})) usa(DI.proyectilDe(w, id), id);
+    for (const sw of strikeWeaponsFor(id)) usa(DI.proyectilDe(sw.weapon.id, id), id);
+    if (DI.antiaereoDe(id)) usa(DI.antiaereoDe(id), id);
+    if (u.category === "artilleria") usa(DI.proyectilDe("obus", id), id);
+    for (const t of Object.values(TODAS)) { const q = DI.disparoCerca(u, t); if (q?.p) usa(q.p, id); }
+  }
+  check("toda unidad que dispara tiene el dibujo de lo que dispara", !sin.length, sin.slice(0, 5).join(" · "));
+  check("todo proyectil tiene nombre y una explosión de su clase", [...usados].every((id) => DI.nombreProyectil(id) !== id && DI.EXPLOSIONES[DI.claseDe(id)] && SPRITES.efectos[DI.claseDe(id)]),
+    [...usados].filter((id) => DI.nombreProyectil(id) === id).join());
+  check("cada rama tira su propio crucero, su obús y su flecha de tanque",
+    new Set(["occ-2-destructor", "ori-2-destructor", "eur-2-fragata"].map((t) => DI.proyectilDe("tomahawk", t))).size === 3
+    && new Set(Object.keys(TODAS).filter((t) => TODAS[t].category === "artilleria").map((t) => DI.proyectilDe("obus", t))).size === 9);
+  check("el River tira Tomahawk y no MdCN", DI.proyectilDe("tomahawk", "eur-3-destructor") === "tomahawk");
+  const sueltas = Object.keys({ ...AIR_WEAPONS, ...MISSILES }).filter((id) => !SPRITES.proyectiles[id]);
+  check("solo se quedan sin dibujo las dos fichas que no vuelan", sueltas.sort().join() === "hellfire,sam", sueltas.join());
+
+  // La batería que contesta queda apuntada con su misil, y caduca
+  const { apuntaTiro, caducanTiros } = await import("../js/engine/tiros.js");
+  const st = { time: 10 };
+  for (let i = 0; i < 60; i++) apuntaTiro(st, "buk", { id: 1, pos: "a" }, { id: 2, pos: "b" }, true);
+  check("los disparos sueltos no se acumulan sin fin", st.tiros.length === 40 && st.tiros[0].ap === "b");
+  st.time = 20; caducanTiros(st);
+  check("y caducan", !st.tiros.length);
+}
+
 console.log("\n=============================================");
 console.log(`RESULTADO: ${passCount} PASS · ${failCount} FAIL`);
 if (failCount) {

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 64" width="100%" height="100%">
+<!-- V-611 del M-11 Shtorm (Kiev). Con fotos. Identidad: PESADO y blanco, punta de aguja y ALAS EN DELTA enormes en la mitad trasera, timones pegados detrás. -->
+<defs><linearGradient id="v61-0" gradientUnits="userSpaceOnUse" x1="11.6" y1="0" x2="20.4" y2="0"><stop offset="0" stop-color="#e9eceb"/><stop offset="0.28" stop-color="#f2f4f4"/><stop offset="0.62" stop-color="#e6e9e8"/><stop offset="1" stop-color="#8f9090"/></linearGradient><linearGradient id="v61-1" gradientUnits="userSpaceOnUse" x1="13.25" y1="0" x2="18.75" y2="0"><stop offset="0" stop-color="#9ca5a9"/><stop offset="0.28" stop-color="#c7ccce"/><stop offset="0.62" stop-color="#8f999d"/><stop offset="1" stop-color="#595f61"/></linearGradient><linearGradient id="v61-2" gradientUnits="userSpaceOnUse" x1="11.6" y1="0" x2="20.4" y2="0"><stop offset="0" stop-color="#c04f47"/><stop offset="0.28" stop-color="#db9b96"/><stop offset="0.62" stop-color="#b7372e"/><stop offset="1" stop-color="#71221d"/></linearGradient></defs>
+<path fill="#d8dddd" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M11.6 28.4 L4.6 45.8 L4.6 49.4 L11.6 50.0 Z"/>
+<path fill="#a4a9a9" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M20.4 28.4 L27.4 45.8 L27.4 49.4 L20.4 50.0 Z"/>
+<path fill="#c4cacc" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M12 52.4 L6.8 54.2 L6.8 59.6 L12 60.2 Z"/>
+<path fill="#909697" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M20 52.4 L25.2 54.2 L25.2 59.6 L20 60.2 Z"/>
+<path fill="url(#v61-0)" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M16.15 2 L17.7 6.8 L18.8 12.2 L20.4 17.6 L20.4 61.1 L11.6 61.1 L11.6 17.6 L13.2 12.2 L14.3 6.8 L15.85 2 Z"/>
+<path fill="url(#v61-1)" d="M16.1 2 L17.65 6.8 L18.75 12.2 L13.25 12.2 L14.35 6.8 L15.9 2 Z"/>
+<path fill="url(#v61-2)" d="M20.4 20.0 L20.4 20.9 L11.6 20.9 L11.6 20.0 Z"/>
+<path fill="url(#v61-2)" d="M20.4 26.0 L20.4 26.9 L11.6 26.9 L11.6 26.0 Z"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M11.6 17.6H20.4 M11.6 38.0H20.4 M11.6 51.2H20.4"/>
+<path fill="#1b1e20" stroke="#262c30" stroke-width=".3" d="M19.2 61.1 L18.56 63.2 L13.44 63.2 L12.8 61.1 Z"/>
+<path fill="#dee2e2" stroke="#262c30" stroke-width=".3" d="M16.1 28.4 L16.5 34.88 L16.5 50.0 L15.5 50.0 L15.5 34.88 L15.9 28.4 Z"/>
+<path fill="#ced3d4" stroke="#262c30" stroke-width=".3" d="M16.1 52.4 L16.5 54.74 L16.5 60.2 L15.5 60.2 L15.5 54.74 L15.9 52.4 Z"/>
+</svg>

@@ -3,15 +3,18 @@ import { S, atWar, visibleProvinces, intel, unitDef, controller, scoutRangeKm, a
 import { DRONE_VISION_KM } from "../data/missiles-data.js";
 import { strikeWeaponsFor } from "../engine/missiles.js";
 import { radarRangeKm } from "../engine/air-combat.js";
-import { CARRIER_CAPACITY, SQUADRON_AIRCRAFT, AIR_WEAPONS } from "../data/air-combat-data.js";
+import { CARRIER_CAPACITY, SQUADRON_AIRCRAFT } from "../data/air-combat-data.js";
 import { vetLevel } from "../engine/combat.js";
 import { drawUnitSymbol, drawBattleMarker, drawOrderPath } from "./symbols.js";
 import { buildingReady, flatReady } from "./sprite-cache.js";
-import { SPRITES, proyectilDe } from "../data/sprites.js";
+import { SPRITES } from "../data/sprites.js";
+import { proyectilDe, claseDe, tallaDe, disparoCerca, EXPLOSIONES } from "../data/disparos-data.js";
 import { BUILDINGS, FERRY_MULT } from "../data/constants.js";
 import { airRangeKm, airBaseFor } from "../engine/movement.js";
 import { leadRank, formationName, nombrePropio } from "../engine/formations.js";
 import { esSubmarino, sensoresAhora } from "../engine/sensors.js";
+
+const calma = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 export class MapRenderer {
   constructor(canvas) {
@@ -27,6 +30,9 @@ export class MapRenderer {
     this.headings = new Map();
     this.vuelos = new Map(); // salvas en vuelo, para moverlas sin saltos entre ticks
     this.golpes = new Map(); // impactos que se están dibujando
+    this.tirosVistos = new Map(); // antiaéreos y cañonazos que se están dibujando
+    this.fichas = new Map(); // unidad → su ficha en ESTE frame
+    this.lugar = new Map(); // unidad → dónde estuvo su ficha, desde el centro de su provincia
     // Hacia dónde cae el mar desde cada provincia costera (para plantar el puerto
     // en la orilla). El mapa es estático: se calcula una vez y se guarda.
     this.seaDir = new Map();
@@ -624,19 +630,30 @@ export class MapRenderer {
         const air = all.filter((g) => g.air);
 
         // Terrestres y navales: abanico alrededor del centro de la provincia
-        const shownG = ground.slice(0, 5);
+        // En combate, dos frentes cara a cara y con hueco en medio: apilados no se
+        // veía quién disparaba a quién. Los tuyos (o el primero que haya), a la izquierda.
+        const yo = ground.find((g) => g.owner === state.player)?.owner || ground[0]?.owner;
+        const contra = ground.filter((g) => atWar(state, yo, g.owner));
+        const frentes = contra.length ? [ground.filter((g) => !contra.includes(g)).slice(0, 3), contra.slice(0, 3)] : null;
+        const shownG = frentes ? frentes.flat() : ground.slice(0, 5);
         shownG.forEach((g, i) => {
           const n = shownG.length;
           const ang = n > 1 ? -Math.PI / 2 + (i * 2 * Math.PI) / n : 0;
           const rad = n > 1 ? 18 : 0;
-          const gx = cx + Math.cos(ang) * rad;
-          const gy = cy + Math.sin(ang) * rad;
+          let gx = cx + Math.cos(ang) * rad;
+          let gy = cy + Math.sin(ang) * rad;
+          if (frentes) {
+            const lado = i < frentes[0].length ? 0 : 1, fila = lado ? i - frentes[0].length : i;
+            const centro = fila - (frentes[lado].length - 1) / 2;
+            gx = cx + (lado ? 1 : -1) * unitSize * (1.05 + (fila % 2) * 0.18);
+            gy = cy + centro * unitSize * 0.72;
+          }
           this.drawUnitGroup(ctx, g, gx, gy);
           if (g.owner === state.player) this.drawFormationLabel(ctx, state, g.formation, g.deck, gx, gy + unitSize / 2 + 13);
           this.unitHits.push({ x: gx, y: gy, r: hitRadius(unitSize), ids: g.ids, pid });
         });
-        if (ground.length > 5) {
-          this.drawOverflowChip(ctx, cx + 24, cy + 12, ground.length - 5);
+        if (ground.length > shownG.length) {
+          this.drawOverflowChip(ctx, cx + 24, cy + (frentes ? unitSize * 1.3 : 12), ground.length - shownG.length);
         }
 
         // Aéreos: patrullan en órbita salvo cuando están EN SU BASE, donde se
@@ -810,7 +827,10 @@ export class MapRenderer {
         }
       }
 
+      this.apuntaFichas(state);
+      this.combates(ctx, state, vis, unitSize, timeMs);
       this.impactos(ctx, state, vis, unitSize, timeMs);
+      this.tirosSueltos(ctx, state, vis, unitSize, timeMs);
 
       // Marcadores de batalla (solo en zonas visibles)
       for (const pid of battleProvinces(state)) {
@@ -869,82 +889,202 @@ export class MapRenderer {
         ctx.restore();
       }
 
-      for (const m of state.missiles || []) this.salvo(ctx, m, unitSize, timeMs);
+      for (const m of state.missiles || []) this.salvo(ctx, state, m, unitSize, timeMs);
     }
   }
 
+  // ---- De dónde sale y a dónde va cada disparo ----
+  // Las fichas no están en el centro de su provincia: se reparten en abanico, orbitan, esperan
+  // en la pista. Un disparo sale de la suya. Se guarda también la última posición conocida,
+  // porque cuando el derribo se dibuja el avión ya no está en la lista.
+  apuntaFichas(state) {
+    this.fichas.clear();
+    for (const h of this.unitHits) for (const id of h.ids) {
+      this.fichas.set(id, h);
+      const c = this.centro(h.pid);
+      if (c) this.lugar.set(id, { pid: h.pid, dx: h.x - c[0], dy: h.y - c[1] });
+    }
+    if (this.lugar.size > 4000) this.lugar.clear();
+    // Lo que va a bordo sale de su barco
+    this.nodriza = new Map(state.units.filter((u) => u.embarked).map((u) => [u.id, u.embarked]));
+  }
+  centro(pid) { const p = S.provinces.get(pid); return p ? this.w2s(p.pcx, p.pcy) : null; }
+  sitio(id, pid) {
+    const h = this.fichas.get(id) || this.fichas.get(this.nodriza?.get(id));
+    if (h) return [h.x, h.y];
+    const c = this.centro(pid), l = this.lugar.get(id);
+    return c && l?.pid === pid ? [c[0] + l.dx, c[1] + l.dy] : c;
+  }
+  // Fichas a las que ese país puede tirar en esa provincia
+  blancosEn(state, pid, iso) {
+    const quien = new Map(state.units.map((u) => [u.id, u.owner]));
+    return this.unitHits.filter((h) => h.pid === pid && h.ids.length && atWar(state, iso, quien.get(h.ids[0])));
+  }
+
   // Una salva en vuelo: se ven todos sus misiles, cada uno con su dibujo, su curva y su
-  // estela de humo. Salen uno detrás de otro y llegan casi a la vez, que es de lo que va
-  // una salva. Por muchos que sean se pintan seis como mucho.
-  salvo(ctx, m, unitSize, ms) {
-    const a = S.provinces.get(m.fromId), b = S.provinces.get(m.toId);
-    if (!a || !b) return;
+  // estela de humo. Cada uno sale de la ficha que lo tira, uno detrás de otro, y llegan casi a
+  // la vez, que es de lo que va una salva. Por muchos que sean se pintan seis como mucho.
+  salvo(ctx, state, m, unitSize, ms) {
+    const b = S.provinces.get(m.toId), ca = this.centro(m.fromId), cb = this.centro(m.toId);
+    if (!ca || !cb) return;
     // El motor avanza a saltos de un tick: entre uno y otro se sigue a la misma velocidad
     let v = this.vuelos.get(m.id);
-    if (!v) this.vuelos.set(m.id, (v = { queda: m.minutesLeft, ms, ritmo: 0 }));
+    if (!v) this.vuelos.set(m.id, (v = { queda: m.minutesLeft, ms, ritmo: 0, fin: [] }));
     if (v.queda !== m.minutesLeft) {
       v.ritmo = Math.max(0, (v.queda - m.minutesLeft) / Math.max(16, ms - v.ms));
       v.queda = m.minutesLeft; v.ms = ms;
     }
+    const n = Math.max(1, Math.min(6, m.n || 1));
+    if (!v.de) { // la salida se fija al lanzar: el avión sigue su camino y el humo se queda
+      const ids = (m.tiran || [[m.shooterId, 1]]).flatMap(([id, k]) => Array(k).fill(id));
+      v.de = Array.from({ length: n }, (_, i) => { const p = m.oculto ? ca : this.sitio(ids[Math.floor((i * ids.length) / n)], m.fromId); return [p[0] - ca[0], p[1] - ca[1]]; });
+    }
     const total = m.total || 1, T = Math.max(0, Math.min(1, 1 - (m.minutesLeft - v.ritmo * Math.min(260, ms - v.ms)) / total));
+    // A quién va: a su blanco si tiene uno, o repartida entre las fichas enemigas de alli
+    const uno = m.targetUnitId || m.sigue, fijo = m.aim ? this.w2s(...puntoBlanco(m.aim, b)) : null;
+    const alli = fijo || (uno && n === 1) ? [] : this.blancosEn(state, m.toId, m.owner);
+    v.fin = Array.from({ length: n }, (_, i) => {
+      const h = alli[i % (alli.length || 1)], p = fijo || (h ? [h.x, h.y] : this.sitio(uno, m.toId));
+      return [p[0] - cb[0], p[1] - cb[1]];
+    });
     if (m.oculto && T < 0.7) return; // sin radar que lo haya visto salir: aparece ya encima
-    const [ax, ay] = this.w2s(a.pcx, a.pcy), [bx, by] = this.w2s(...puntoBlanco(m.aim, b));
-    const dist = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / dist, ny = (bx - ax) / dist, n = Math.max(1, Math.min(6, m.n || 1));
-    const largo = Math.max(16, Math.min(36, unitSize * 0.8, dist * 0.2)), img = projectileSprite(m), rot = (SPRITES.rotProyectil?.[proyectilDe(m.weaponId, m.tipo)] || 0) * (Math.PI / 180);
-    const curva = Math.min(dist * 0.12, 60), hueco = Math.min(largo * 0.62, dist * 0.08);
-    if (!m.oculto && T < 0.12) resplandor(ctx, ax, ay, largo * (0.7 + T * 5), 1 - T / 0.12, "255,190,110");
+    const id = proyectilDe(m.weaponId, m.tipo), img = flatReady("proyectiles", id), rot = (SPRITES.rotProyectil?.[id] || 0) * (Math.PI / 180);
+    const cohete = claseDe(id) !== "obus" || m.weaponId !== "obus", bomba = claseDe(id) === "bomba"; // obuses y bombas no llevan motor
     for (let i = 0; i < n; i++) {
+      const ax = ca[0] + v.de[i][0], ay = ca[1] + v.de[i][1], bx = cb[0] + v.fin[i][0], by = cb[1] + v.fin[i][1];
+      const dist = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / dist, ny = (bx - ax) / dist;
+      const largo = Math.max(16, Math.min(36, unitSize * 0.8, dist * 0.2)) * tallaDe(id);
       const t = T - i * 0.03 * (1 - T);
       if (t <= 0) continue;
-      const lado = curva + (i - (n - 1) / 2) * hueco * 2; // al medio van abiertos; en las puntas, juntos
+      if (!m.oculto && t < 0.12 && !bomba) resplandor(ctx, ax, ay, largo * (0.7 + t * 5), 1 - t / 0.12, "255,190,110");
+      const lado = Math.min(dist * 0.12, 60) + (i - (n - 1) / 2) * Math.min(largo * 0.62, dist * 0.08) * 2; // al medio van abiertos; en las puntas, juntos
       const en = (q) => { const k = Math.sin(Math.PI * q) * lado; return [ax + (bx - ax) * q + nx * k, ay + (by - ay) * q + ny * k]; };
-      const [x, y] = en(t), cola = Math.max(m.oculto ? 0.7 : 0, t - Math.min(0.3, 130 / dist)), PASOS = 9;
-      let [px, py] = [x, y];
-      ctx.lineCap = "round";
-      for (let k = 1; k <= PASOS; k++) { // el humo: se ensancha y se deshace al quedar atrás
-        const [hx, hy] = en(t + (cola - t) * k / PASOS), f = 1 - k / PASOS;
-        ctx.strokeStyle = `rgba(238,240,243,${(0.62 * f).toFixed(3)})`;
-        ctx.lineWidth = largo * (0.09 + 0.16 * (1 - f));
-        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(hx, hy); ctx.stroke();
-        px = hx; py = hy;
+      const [x, y] = en(t), [qx, qy] = en(Math.min(1, t + 0.01)), [rx, ry] = en(Math.max(0, t - 0.01)), ang = Math.atan2(qy - ry, qx - rx);
+      if (cohete && !bomba) {
+        const cola = Math.max(m.oculto ? 0.7 : 0, t - Math.min(0.3, 130 / dist)), PASOS = 9;
+        let [px, py] = [x, y];
+        ctx.lineCap = "round";
+        for (let k = 1; k <= PASOS; k++) { // el humo: se ensancha y se deshace al quedar atrás
+          const [hx, hy] = en(t + (cola - t) * k / PASOS), f = 1 - k / PASOS;
+          ctx.strokeStyle = `rgba(238,240,243,${(0.62 * f).toFixed(3)})`;
+          ctx.lineWidth = largo * (0.09 + 0.16 * (1 - f));
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(hx, hy); ctx.stroke();
+          px = hx; py = hy;
+        }
+        resplandor(ctx, x - Math.cos(ang) * largo * 0.5, y - Math.sin(ang) * largo * 0.5, largo * (0.26 + 0.06 * Math.sin(ms / 45 + i * 2)), 0.95, "255,170,70");
       }
-      const [qx, qy] = en(Math.min(1, t + 0.01)), [rx, ry] = en(Math.max(0, t - 0.01)), ang = Math.atan2(qy - ry, qx - rx);
-      resplandor(ctx, x - Math.cos(ang) * largo * 0.5, y - Math.sin(ang) * largo * 0.5, largo * (0.26 + 0.06 * Math.sin(ms / 45 + i * 2)), 0.95, "255,170,70");
-      if (!img) { ctx.fillStyle = "#ffb060"; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill(); continue; }
-      // El lado largo del dibujo mide `largo` esté de pie o tumbado (el Tomahawk lo está)
-      const ar = img.naturalWidth / img.naturalHeight || 0.5, w = ar >= 1 ? largo : largo * ar, h = ar >= 1 ? largo / ar : largo;
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(ang + Math.PI / 2 + rot); // los dibujos llevan el morro al norte
-      ctx.drawImage(img, -w / 2, -h / 2, w, h);
-      ctx.restore();
+      pintaProyectil(ctx, img, x, y, ang + rot, largo);
     }
-    if (this.vuelos.size > 200) this.vuelos.clear();
+    if (this.vuelos.size > 400) this.vuelos.clear();
   }
 
-  // Impactos: una explosión por misil y el humo que queda. El estado solo guarda dónde y
-  // cuándo (impact() en missiles.js); aquí se recuerdan en tiempo real para que se vean igual
-  // a cualquier velocidad de juego.
+  // Impactos: una explosión por misil, la de su arma, donde llegó cada uno, y el humo que
+  // queda. El estado solo guarda dónde y cuándo (impact() en missiles.js); aquí se recuerdan
+  // en tiempo real para que se vean igual a cualquier velocidad de juego.
   impactos(ctx, state, vis, unitSize, ms) {
-    for (const f of state.fx || []) {
-      const k = f.pid + "|" + f.t;
-      if (!this.golpes.has(k)) this.golpes.set(k, { f, ms });
+    const vivos = new Set(state.fx || []);
+    for (const f of vivos) {
+      const k = f.m || f.pid + "|" + f.t;
+      if (this.golpes.has(k)) continue;
+      const c = this.centro(f.pid), mar = S.provinces.get(f.pid)?.isSea, clase = f.w ? claseDe(f.w) : "crucero", n = Math.max(1, Math.min(6, f.n || 1));
+      const fin = this.vuelos.get(f.m)?.fin || [], de = this.vuelos.get(f.m)?.de?.[0];
+      const donde = Array.from({ length: n }, (_, i) => {
+        const [r, a] = f.rs?.[i] || [];
+        const p = a && c ? this.sitio(a, f.pid).map((q, j) => q - c[j]) : fin[i] || [Math.cos(i * 2.4) * (n > 1 ? unitSize * 0.34 : 0), Math.sin(i * 2.4) * (n > 1 ? unitSize * 0.24 : 0)];
+        // Derribado: revienta antes de llegar. Fallado: cae al lado, en el agua o en la tierra
+        if (r === "derribado") return [p[0] + (i % 2 ? 1 : -1) * unitSize * 0.35, p[1] - unitSize * 0.7, "aire"];
+        if (r === "falla") return [p[0] + (i % 2 ? -1 : 1) * unitSize * 0.55, p[1] + unitSize * 0.2, clase === "aire" ? "aire" : mar ? "agua" : "obus", 0.7];
+        return [...p, clase === "obus" && mar ? "agua" : clase, 1];
+      });
+      this.golpes.set(k, { f, ms, donde, de });
     }
-    const boom = this.golpes.size && flatReady("efectos", "explosion");
     for (const [k, g] of this.golpes) {
-      const p = S.provinces.get(g.f.pid), n = Math.max(1, Math.min(6, g.f.n || 1)), edad = ms - g.ms;
-      if (!p || edad > 2600 + n * 170 || edad < 0) { if (!(state.fx || []).includes(g.f)) this.golpes.delete(k); continue; }
-      if (!boom || (vis && !vis.has(g.f.pid))) continue;
-      const [x, y] = this.w2s(...puntoBlanco(g.f.aim, p));
-      for (let i = 0; i < n; i++) {
-        const e = (edad - i * 170) / 850; if (e < 0) continue;
-        const r = n > 1 ? unitSize * 0.34 : 0, ex = x + Math.cos(i * 2.4) * r, ey = y + Math.sin(i * 2.4) * r * 0.7;
-        if (e < 3) resplandor(ctx, ex, ey - e * unitSize * 0.16, unitSize * (0.3 + e * 0.16), 0.5 * (1 - e / 3), "52,50,50");
-        if (e >= 1) continue;
-        const tam = unitSize * (n > 1 ? 0.8 : 1.1) * (0.5 + e * 1.1);
-        ctx.globalAlpha = 1 - e * e;
-        ctx.drawImage(boom, ex - tam / 2, ey - tam / 2, tam, tam);
-        ctx.globalAlpha = 1;
+      const c = this.centro(g.f.pid), edad = ms - g.ms;
+      if (!c || edad > 3600 + g.donde.length * 170 || edad < 0) { if (!vivos.has(g.f)) this.golpes.delete(k); continue; }
+      if (vis && !vis.has(g.f.pid)) continue;
+      const [ax, ay] = g.f.aim ? this.w2s(...puntoBlanco(g.f.aim, S.provinces.get(g.f.pid))) : c;
+      g.donde.forEach(([dx, dy, clase, q = 1], i) => {
+        const base = g.f.aim ? [ax, ay] : [c[0] + dx, c[1] + dy];
+        explosion(ctx, clase, ...base, unitSize * q * (g.donde.length > 1 ? 0.75 : 1), edad - i * 170);
+      });
+    }
+  }
+
+  // Lo que se resuelve al momento (js/engine/tiros.js): la batería que contesta, la escolta que
+  // para un misil, el caza que corta el paso. Sale de quien tira y va a su blanco.
+  tirosSueltos(ctx, state, vis, unitSize, ms) {
+    for (const x of state.tiros || []) {
+      if (this.tirosVistos.has(x.id)) continue;
+      const cd = this.centro(x.dp), ca = this.centro(x.ap);
+      if (!cd || !ca) continue;
+      const de = this.sitio(x.de, x.dp), k = x.id % 7;
+      const a = x.a ? this.sitio(x.a, x.ap) : [de[0] + (k - 3) * unitSize * 0.18, de[1] - unitSize * (0.9 + (k % 3) * 0.15)];
+      this.tirosVistos.set(x.id, { x, ms: ms + (x.a ? 0 : (k % 4) * 90), de: [de[0] - cd[0], de[1] - cd[1]], a: [a[0] - ca[0] + (x.da || !x.a ? 0 : unitSize * 0.5), a[1] - ca[1] - (x.da || !x.a ? 0 : unitSize * 0.4)] });
+    }
+    for (const [k, v] of this.tirosVistos) {
+      const { x } = v, cd = this.centro(x.dp), ca = this.centro(x.ap), edad = ms - v.ms;
+      const de = [cd[0] + v.de[0], cd[1] + v.de[1]], a = [ca[0] + v.a[0], ca[1] + v.a[1]];
+      const dur = Math.max(420, Math.min(1300, Math.hypot(a[0] - de[0], a[1] - de[1]) * 5));
+      if (edad > dur + 2600) { if (!(state.tiros || []).some((t) => t.id === k)) this.tirosVistos.delete(k); continue; }
+      if (edad < 0 || (vis && !vis.has(x.dp) && !vis.has(x.ap))) continue;
+      // Si no ves de dónde sale, el misil aparece ya cerca de tu avión
+      this.disparo(ctx, x.p ? { p: x.p } : { bala: 3 }, de, a, unitSize, edad / dur, ms, vis && !vis.has(x.dp) ? 0.7 : 0);
+      if (edad >= dur) explosion(ctx, "aire", ...a, unitSize * (x.da ? 1 : 0.55), edad - dur);
+    }
+  }
+
+  // Un disparo corto de `de` a `a`: `e` va de 0 a 1. Con balas, una ráfaga de trazadoras
+  disparo(ctx, q, [ax, ay], [bx, by], unitSize, e, ms, desde = 0) {
+    if (e < desde || e >= 1) return;
+    const ang = Math.atan2(by - ay, bx - ax), dist = Math.hypot(bx - ax, by - ay);
+    if (q.bala) {
+      const largo = 4 + q.bala * 1.6;
+      ctx.lineCap = "round"; ctx.lineWidth = 0.7 + q.bala * 0.4;
+      for (let k = 0; k < (q.bala === 4 ? 2 : 4); k++) {
+        const f = e * 1.5 - k * 0.15;
+        if (f <= 0 || f >= 1) continue;
+        const x = ax + (bx - ax) * f, y = ay + (by - ay) * f;
+        ctx.strokeStyle = `rgba(255,${200 + 10 * q.bala},120,${0.95 - f * 0.3})`;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - Math.cos(ang) * largo, y - Math.sin(ang) * largo); ctx.stroke();
+      }
+      if (e < 0.35) resplandor(ctx, ax + Math.cos(ang) * unitSize * 0.25, ay + Math.sin(ang) * unitSize * 0.25, 2 + q.bala * 1.5, 0.9 * (1 - e / 0.35), "255,220,130");
+      return;
+    }
+    const clase = claseDe(q.p), motor = clase !== "obus" && clase !== "flecha" && clase !== "bomba" && clase !== "torpedo";
+    const largo = Math.max(14, Math.min(34, unitSize * 0.82)) * tallaDe(q.p), f = motor ? e * e * 0.5 + e * 0.5 : e;
+    const alto = clase === "obus" ? Math.min(26, dist * 0.35) : motor ? Math.min(16, dist * 0.12) : 0;
+    const en = (t) => [ax + (bx - ax) * t, ay + (by - ay) * t - Math.sin(Math.PI * t) * alto];
+    const [x, y] = en(f), [x0, y0] = en(Math.max(0, f - 0.04)), a = Math.atan2(y - y0, x - x0);
+    if (e < 0.3 && clase !== "bomba") resplandor(ctx, ax + Math.cos(ang) * unitSize * 0.2, ay + Math.sin(ang) * unitSize * 0.2, unitSize * 0.28 * (1 + e), 0.9 * (1 - e / 0.3), clase === "torpedo" ? "225,240,250" : "255,190,100");
+    if (motor || clase === "torpedo") { // estela: humo, o burbujas si va por el agua
+      for (let k = 1; k <= 6; k++) {
+        const t = f - k * 0.05; if (t < desde) break;
+        const [hx, hy] = en(t); ctx.fillStyle = `rgba(238,242,246,${0.5 * (1 - k / 7)})`;
+        ctx.beginPath(); ctx.arc(hx, hy, largo * (0.07 + k * 0.018), 0, Math.PI * 2); ctx.fill();
+      }
+      if (motor) resplandor(ctx, x - Math.cos(a) * largo * 0.5, y - Math.sin(a) * largo * 0.5, largo * 0.26, 0.95, "255,170,70");
+    }
+    pintaProyectil(ctx, flatReady("proyectiles", q.p), x, y, a + (SPRITES.rotProyectil?.[q.p] || 0) * (Math.PI / 180), largo);
+  }
+
+  // El combate dentro de una provincia: cada unidad dispara lo suyo a un enemigo que tiene
+  // delante. Es solo dibujo: el daño lo lleva combat.js por minutos, no por disparo.
+  combates(ctx, state, vis, unitSize, ms) {
+    if (calma) return;
+    const de = new Map(state.units.map((u) => [u.id, u]));
+    for (const pid of battleProvinces(state)) {
+      if (vis && !vis.has(pid)) continue;
+      const ahi = this.unitHits.filter((h) => h.pid === pid && h.ids.length && !de.get(h.ids[0])?.edgeLeft);
+      for (const h of ahi) {
+        const jefe = de.get(h.ids[0]), enemigos = ahi.filter((x) => atWar(state, jefe.owner, de.get(x.ids[0]).owner));
+        if (!enemigos.length) continue;
+        const semilla = hashStr(String(h.ids[0])), per = 1900 + (semilla % 7) * 160, reloj = ms + (semilla % 1900), vez = Math.floor(reloj / per);
+        const u = de.get(h.ids[vez % h.ids.length]), b = enemigos[(vez + semilla) % enemigos.length], t = de.get(b.ids[vez % b.ids.length]);
+        const q = disparoCerca(combatDef(u) || {}, combatDef(t) || {});
+        if (!q) continue;
+        const edad = reloj % per, dur = q.bala ? 520 : 820, hasta = [b.x + ((vez % 3) - 1) * 5, b.y + ((vez % 2) * 6 - 2)];
+        this.disparo(ctx, q, [h.x, h.y], hasta, unitSize, edad / dur, ms);
+        if (edad >= dur && (!q.bala || q.bala > 2)) explosion(ctx, q.p ? claseDe(q.p) : "flecha", ...hasta, unitSize * 0.7, edad - dur);
       }
     }
   }
@@ -1407,17 +1547,31 @@ function resplandor(ctx, x, y, r, alfa, color) {
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
 }
 
-// Sprite de un proyectil en vuelo. Primero el suyo propio; si no tiene arte,
-// el del tipo (aire-aire/aire-suelo usan el mismo misil fino) y, en último
-// término, el genérico. Devuelve null mientras el SVG se está cacheando.
-function projectileSprite(m) {
-  const id = proyectilDe(m.weaponId, m.tipo);
-  if (SPRITES.proyectiles?.[id]) return flatReady("proyectiles", id);
-  // El respaldo va por el TIPO del arma, no por el flag `air`: ese lo llevan
-  // también las aire-suelo (significa "lo resuelve el motor aéreo"), así que un
-  // Maverick o una JDAM se dibujaban con la silueta de un misil aire-aire.
-  const aa = AIR_WEAPONS[m.weaponId]?.tipo === "aa";
-  return flatReady("proyectiles", aa ? "aire" : "generico");
+// Un proyectil con el morro hacia `ang`. El lado largo del dibujo mide `largo` esté de pie o
+// tumbado (el Tomahawk lo está)
+function pintaProyectil(ctx, img, x, y, ang, largo) {
+  if (!img) return; // se está cargando
+  const ar = img.naturalWidth / img.naturalHeight || 0.5, w = ar >= 1 ? largo : largo * ar, h = ar >= 1 ? largo / ar : largo;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(ang + Math.PI / 2); // los dibujos llevan el morro al norte
+  ctx.drawImage(img, -w / 2, -h / 2, w, h);
+  ctx.restore();
+}
+
+// La explosión de esa clase de arma a los `edad` ms, y el humo que deja
+function explosion(ctx, clase, x, y, lado, edad) {
+  const E = EXPLOSIONES[clase], e = edad / E.ms;
+  if (e < 0 || e > 3) return;
+  if (E.humo) resplandor(ctx, x, y - e * lado * 0.18, lado * E.tam * (0.26 + e * 0.15), 0.5 * E.humo * (1 - e / 3), "52,50,50");
+  const img = e < 1 && flatReady("efectos", clase);
+  if (!img) return;
+  const tam = lado * E.tam * (0.55 + 0.75 * Math.sqrt(e));
+  if (e < 0.18 && clase !== "agua" && clase !== "torpedo") resplandor(ctx, x, y, tam * 0.7, 0.8 * (1 - e / 0.18), "255,235,180");
+  ctx.save();
+  ctx.globalAlpha = 1 - e * e;
+  ctx.drawImage(img, x - tam / 2, y - tam / 2, tam, tam);
+  ctx.restore();
 }
 
 // Tamaño de la chapa de cubierta respecto al de la ficha, con topes: ni ilegible

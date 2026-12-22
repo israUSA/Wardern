@@ -46,10 +46,9 @@
 
 <script type="module">
 import { SPRITES } from "../js/data/sprites.js";
+import { nombreProyectil } from "../js/data/disparos-data.js";
 import { UNITS, UNIT_CATEGORIES } from "../js/data/units-data.js";
 import { NAVAL_UNITS, NAVAL_CATEGORIES, SEALIFT_CATEGORY } from "../js/data/naval-data.js";
-import { AIR_WEAPONS } from "../js/data/air-combat-data.js";
-import { MISSILES } from "../js/data/missiles-data.js";
 import { BUILDINGS } from "../js/data/constants.js";
 
 const AIRE = "Vista desde arriba, con el morro hacia el norte: el juego lo gira según vuela.";
@@ -74,9 +73,9 @@ const grupos = [
     items: Object.entries(SPRITES.edificios).map(([id, ruta]) => ({ ruta, nombre: BUILDINGS[id]?.name || id, sub: "" })),
   },
   {
-    titulo: "Misiles, bombas y explosión", nota: "Vistos desde arriba, con la punta hacia el norte y alargados (el doble de alto que de ancho).",
+    titulo: "Misiles, bombas, obuses y explosiones", nota: "Vistos desde arriba, con la punta hacia el norte y alargados (el doble de alto que de ancho).",
     items: [...Object.entries(SPRITES.proyectiles), ...Object.entries(SPRITES.efectos)]
-      .map(([id, ruta]) => ({ ruta, nombre: AIR_WEAPONS[id]?.nombre || MISSILES[id]?.nombre || { aster: "Aster (defensa naval)", "eur-tomahawk": "MdCN", "eur-jassm": "Storm Shadow", "eur-mlrs": "Cohete de ASTROS II", generico: "Misil genérico", aire: "Misil aire-aire genérico", obus: "Obús de artillería", explosion: "Explosión" }[id] || id, sub: "" })),
+      .map(([id, ruta]) => ({ ruta, nombre: SPRITES.efectos[id] === ruta ? `Explosión: ${id}` : nombreProyectil(id), sub: "" })),
   },
 ].filter((g) => g.items.length);
 

@@ -11,7 +11,8 @@ import { escudoListo } from "../engine/ship-missiles.js";
 import { valor } from "../engine/naval-battle.js";
 import { MISSILES } from "../data/missiles-data.js";
 import { AIR_WEAPONS } from "../data/air-combat-data.js";
-import { SPRITES, antiaereoDe } from "../data/sprites.js";
+import { SPRITES } from "../data/sprites.js";
+import { proyectilDe, antiaereoDe } from "../data/disparos-data.js";
 import { spriteReady, flatReady } from "../render/sprite-cache.js";
 
 const MIN_MISILES = 4;  // con menos no se abre sola: sería un sobresalto por cada caza
@@ -50,9 +51,10 @@ function ataques(state) {
     const mio = m.owner === state.player;
     if (!mio && !flotaEn(state, m.toId, m.owner).some((x) => x.owner === state.player)) continue;
     const k = `${m.owner}|${m.toId}|${Math.round((state.time + m.minutesLeft) / 5)}`;
-    if (!por.has(k)) por.set(k, { owner: m.owner, mio, pid: m.toId, desde: m.oculto ? null : m.fromId, arma: m.weaponId, n: 0, ids: [], falta: Infinity, total: 1 });
+    if (!por.has(k)) por.set(k, { owner: m.owner, mio, pid: m.toId, desde: m.oculto ? null : m.fromId, arma: proyectilDe(m.weaponId, m.tipo), armas: [], n: 0, ids: [], falta: Infinity, total: 1 });
     const g = por.get(k);
     g.n += m.air ? 1 : m.n || 1;
+    for (let i = m.air ? 1 : m.n || 1; i > 0; i--) g.armas.push(proyectilDe(m.weaponId, m.tipo)); // cada barco y cada avión tira el suyo
     g.ids.push(m.id);
     g.falta = Math.min(g.falta, m.minutesLeft);
     g.total = Math.max(g.total, m.total || 1);
@@ -194,6 +196,7 @@ function llegar(p) {
   sala.misiles.forEach((m, i) => {
     const t = p.tiros[i];
     m.u0 = m.u || u0;
+    m.arma = t.p;
     m.llega = sala.tp + LLEGADA[0] + (LLEGADA[1] - LLEGADA[0]) * ((i + azar(m.id) * 0.6) / p.tiros.length);
     m.r = t.r === "derribado" ? "sam" : t.r;
     m.danio = t.danio;
@@ -388,12 +391,12 @@ function cinta(g, f, u, largo, ancho, alfa, gastada = 0, n = 26) {
 }
 
 function proyectil(g, arma, f, u, alto) {
-  const [x, y] = f(u), [x0, y0] = f(u - 0.01), ang = Math.atan2(y - y0, x - x0), im = flatReady("proyectiles", arma) || flatReady("proyectiles", "generico");
+  const [x, y] = f(u), [x0, y0] = f(u - 0.01), ang = Math.atan2(y - y0, x - x0), im = arma && flatReady("proyectiles", arma);
   const cx = x - Math.cos(ang) * alto * 0.5, cy = y - Math.sin(ang) * alto * 0.5, v = 0.8 + azar(Math.floor(sala.reloj * 40)) * 0.4;
   for (let k = 0; k < 3; k++) pon(g, FUEGO, cx - Math.cos(ang) * alto * 0.16 * k * v, cy - Math.sin(ang) * alto * 0.16 * k * v, alto * (0.2 - k * 0.045), 0.95);
   pon(g, LUZ, cx, cy, alto * 0.12, 1);
   if (!im) return;
-  const ar = im.width / im.height, w = ar > 1 ? alto : alto * ar, h = ar > 1 ? alto / ar : alto; // el Kalibr toma el dibujo del Tomahawk, que está tumbado
+  const ar = im.width / im.height, w = ar > 1 ? alto : alto * ar, h = ar > 1 ? alto / ar : alto; // el Tomahawk está dibujado tumbado
   g.save();
   g.translate(x, y);
   g.rotate(ang + Math.PI / 2 + ((SPRITES.rotProyectil[arma] || 0) * Math.PI) / 180);
@@ -490,7 +493,7 @@ function salida(g) { // tu grupo disparando, antes de pasar a los misiles
     const f = (v) => curva(a, [a[0] + 26, a[1] - 190], z, v * v * 0.55 + v * 0.45);
     cinta(g, f, Math.min(1, u), 0.8, 20, 0.95, Math.max(0, u - 1));
     if (u < 0.2) { pon(g, FUEGO, a[0], a[1], 24, 1 - u / 0.2); pon(g, LUZ, a[0], a[1], 15, 1 - u / 0.2); }
-    if (u < 1) proyectil(g, sala.arma, f, Math.max(0.01, u), 32);
+    if (u < 1) proyectil(g, sala.armas?.[i % sala.armas.length] || sala.arma, f, Math.max(0.01, u), 32);
   }
 }
 
@@ -517,7 +520,7 @@ function enVuelo(g) {
     });
     if (!ve || m.hecho || m.u <= 0) return;
     if (m.va && m.u > 0.84 && m.r !== "sam") canones(g, m, f);
-    proyectil(g, sala.arma, f, Math.max(0.01, m.u), 34);
+    proyectil(g, m.arma || sala.armas?.[i % sala.armas.length] || sala.arma, f, Math.max(0.01, m.u), 34);
   });
 }
 

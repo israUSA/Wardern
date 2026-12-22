@@ -112,7 +112,7 @@ doble entre paréntesis tampoco sirve: en la partida solo dispara uno de los dos
 
 Un barco puede llevar el arma de otra rama: el River canadiense es europeo y dispara Tomahawk de
 verdad (`nombres` en `SHIP_MISSILES`). El dibujo sigue la misma regla, con `proyectilDe()`
-(`js/data/sprites.js`).
+(`js/data/disparos-data.js`).
 
 Los números son idénticos: cambia solo el rótulo. `weaponName(w, tipo)` en
 `js/engine/missiles.js` resuelve el nombre por la doctrina de quien dispara, y el

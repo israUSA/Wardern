@@ -5,7 +5,6 @@
 // - `proyectiles`: municiones de apoyo/ataque.
 // Los SVG usan clases CSS (.base/.shade/.light tintibles; .dark/.metal/.glass fijas) para que
 // el motor aplique tinte por pais. Ver docs/ARTE.md.
-import { SHIP_MISSILES } from "./missiles-data.js";
 
 export const SPRITES = {
   unidades: {
@@ -151,10 +150,6 @@ export const SPRITES = {
   // mejorar uno NO toca a los demas. Ver docs/SPRITES-MISILES.md para el
   // checklist de cual lleva arte propio y cual sigue heredando.
   proyectiles: {
-    // --- respaldos: solo para un arma nueva que aun no tenga archivo ---
-    generico: "assets/sprites/m-misil.svg",
-    aire: "assets/sprites/m-aire.svg",
-
     // --- aire-aire infrarrojo occidental ---
     aim9: "assets/sprites/m-aim9.svg",   // AIM-9L Sidewinder
     aim9x: "assets/sprites/m-aim9x.svg", // AIM-9X Sidewinder
@@ -177,16 +172,66 @@ export const SPRITES = {
     // --- antirradar ---
     agm88: "assets/sprites/m-agm88.svg", // AGM-88 HARM
     kh31p: "assets/sprites/m-kh31p.svg", // Kh-31P
-    // --- antibuque de avión: los que no tienen dibujo propio lo toman prestado ---
-    jsm: "assets/sprites/m-misil.svg",    // JSM
-    lrasm: "assets/sprites/m-jassm.svg",  // LRASM: deriva del JASSM
-    kh31a: "assets/sprites/m-kh31p.svg",  // Kh-31A: el mismo cuerpo que el P
-    kh35: "assets/sprites/m-harpoon.svg", // Kh-35
-    // --- de barco, igual: mientras no tengan dibujo propio ---
-    nsm: "assets/sprites/m-harpoon.svg",       // NSM
-    kalibrAb: "assets/sprites/m-tomahawk.svg", // Kalibr contra barcos
-    asroc: "assets/sprites/m-mk54.svg",        // ASROC: lo que se ve es su torpedo
-    kalibrAs: "assets/sprites/m-apr2.svg",     // Kalibr contra submarinos
+    // --- generador misiles_resto.py: antibuque, crucero, antiaéreos, obuses, flechas y torpedos.
+    //     Quién dispara cada uno, en disparos-data.js ---
+    jsm: "assets/sprites/m-jsm.svg",
+    lrasm: "assets/sprites/m-lrasm.svg",
+    kh31a: "assets/sprites/m-kh31a.svg",
+    kh35: "assets/sprites/m-kh35.svg",
+    nsm: "assets/sprites/m-nsm.svg",
+    kalibrAb: "assets/sprites/m-kalibrAb.svg",
+    asroc: "assets/sprites/m-asroc.svg",
+    kalibrAs: "assets/sprites/m-kalibrAs.svg",
+    kalibr: "assets/sprites/m-kalibr.svg",
+    kh101: "assets/sprites/m-kh101.svg",
+    smerch: "assets/sprites/m-smerch.svg",
+    rim7: "assets/sprites/m-rim7.svg",
+    essm: "assets/sprites/m-essm.svg",
+    sm1: "assets/sprites/m-sm1.svg",
+    sm2: "assets/sprites/m-sm2.svg",
+    ram: "assets/sprites/m-ram.svg",
+    pac2: "assets/sprites/m-pac2.svg",
+    pac3: "assets/sprites/m-pac3.svg",
+    v600: "assets/sprites/m-v600.svg",
+    osa: "assets/sprites/m-osa.svg",
+    v611: "assets/sprites/m-v611.svg",
+    kinzhal: "assets/sprites/m-kinzhal.svg",
+    redut: "assets/sprites/m-redut.svg",
+    s300f: "assets/sprites/m-s300f.svg",
+    s400: "assets/sprites/m-s400.svg",
+    buk: "assets/sprites/m-buk.svg",
+    seadart: "assets/sprites/m-seadart.svg",
+    seawolf: "assets/sprites/m-seawolf.svg",
+    crotale: "assets/sprites/m-crotale.svg",
+    camm: "assets/sprites/m-camm.svg",
+    irisslm: "assets/sprites/m-irisslm.svg",
+    aster15: "assets/sprites/m-aster15.svg",
+    m107: "assets/sprites/m-m107.svg",
+    m795: "assets/sprites/m-m795.svg",
+    xm1113: "assets/sprites/m-xm1113.svg",
+    of462: "assets/sprites/m-of462.svg",
+    of45: "assets/sprites/m-of45.svg",
+    krasnopol: "assets/sprites/m-krasnopol.svg",
+    oef1: "assets/sprites/m-oef1.svg",
+    dm121: "assets/sprites/m-dm121.svg",
+    vulcano: "assets/sprites/m-vulcano.svg",
+    m735: "assets/sprites/m-m735.svg",
+    m833: "assets/sprites/m-m833.svg",
+    m829a4: "assets/sprites/m-m829a4.svg",
+    "3bm6": "assets/sprites/m-3bm6.svg",
+    "3bm42": "assets/sprites/m-3bm42.svg",
+    "3bm60": "assets/sprites/m-3bm60.svg",
+    dm23: "assets/sprites/m-dm23.svg",
+    dm53: "assets/sprites/m-dm53.svg",
+    shard: "assets/sprites/m-shard.svg",
+    konkurs: "assets/sprites/m-konkurs.svg",
+    kornet: "assets/sprites/m-kornet.svg",
+    mk48: "assets/sprites/m-mk48.svg",
+    t5365: "assets/sprites/m-t5365.svg",
+    ugst: "assets/sprites/m-ugst.svg",
+    f17: "assets/sprites/m-f17.svg",
+    f21: "assets/sprites/m-f21.svg",
+    paket: "assets/sprites/m-paket.svg",
     // --- europeos: generador misiles_eur.py de la skill redibujar-unidades ---
     magic2: "assets/sprites/m-magic2.svg",
     super530: "assets/sprites/m-super530.svg",
@@ -227,17 +272,24 @@ export const SPRITES = {
     jassm: "assets/sprites/m-jassm.svg",       // Crucero de bombardero
     // --- cohete de saturacion ---
     mlrs: "assets/sprites/m-mlrs.svg", // Salva MLRS
-    // --- tiro de artilleria (js/engine/artillery.js): no es un arma de
-    //     missiles-data.js, lo genera la propia pieza al disparar ---
-    obus: "assets/sprites/m-obus.svg", // Salva de obús
   },
   // Grados a corregir para los que no siguen la convencion de morro al norte.
   // Solo el Tomahawk: se dibujo apuntando a la derecha antes de que existiera
   // la regla. Sus copias (Harpoon, JASSM) nacen ya rotadas al norte.
-  rotProyectil: { tomahawk: -90, kalibrAb: -90 },
-  // Efectos: un fotograma que el render escala y desvanece
+  rotProyectil: { tomahawk: -90 },
+  // Explosiones, una por clase de arma (claseDe en disparos-data.js): un fotograma que el
+  // render escala y desvanece. Generador explosiones.py
   efectos: {
-    explosion: "assets/sprites/fx-explosion.svg",
+    aire: "assets/sprites/fx-aire.svg",
+    obus: "assets/sprites/fx-obus.svg",
+    flecha: "assets/sprites/fx-flecha.svg",
+    anticarro: "assets/sprites/fx-anticarro.svg",
+    bomba: "assets/sprites/fx-bomba.svg",
+    crucero: "assets/sprites/fx-crucero.svg",
+    barco: "assets/sprites/fx-barco.svg",
+    torpedo: "assets/sprites/fx-torpedo.svg",
+    agua: "assets/sprites/fx-agua.svg",
+    antirradar: "assets/sprites/fx-antirradar.svg",
   },
 };
 
@@ -268,10 +320,3 @@ for (const [id, ruta] of Object.entries(SPRITES.variantes)) {
   SPRITES.variantes[eur] = EUR_DIBUJADAS.has(eur) ? `assets/sprites/v-${eur}.svg` : ruta;
 }
 SPRITES.variantes["eur-3-caza-tempest"] = EUR_DIBUJADAS.has("eur-3-caza-tempest") ? "assets/sprites/v-eur-3-caza-tempest.svg" : SPRITES.variantes["occ-3-caza-f35"];
-
-// Qué dibujo de `proyectiles` lleva esa arma según quién la tira: el crucero de un Burke
-// es un Tomahawk y el de una FREMM, un MdCN, aunque para el motor sean la misma arma. El
-// River canadiense lleva Tomahawk de verdad: lo dice `nombres` en SHIP_MISSILES.
-export const proyectilDe = (arma, tipo) => (tipo?.startsWith("eur-") && !SHIP_MISSILES[tipo]?.nombres?.[arma] && SPRITES.proyectiles["eur-" + arma] ? "eur-" + arma : arma);
-// Lo que se ve salir de un barco cuando se defiende
-export const antiaereoDe = (tipo = "") => (tipo.startsWith("ori-") ? "r27" : tipo.startsWith("eur-") && SHIP_MISSILES[tipo]?.sam !== "SM-2" ? "aster" : "aim7");

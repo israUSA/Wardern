@@ -189,6 +189,7 @@ function retrato(state) {
     nivel: state.countries[yo].researchedTier ?? 1,
     guerras: new Set(state.countries[yo].wars),
     misiles: new Set((state.missiles || []).map((m) => m.id)),
+    tiros: new Set((state.tiros || []).map((x) => x.id)),
     fx: new Set((state.fx || []).map((f) => f.pid + "|" + f.t)),
   };
 }
@@ -208,6 +209,9 @@ export function soundTick(state) {
   for (const m of state.missiles || []) {
     if (antes.misiles.has(m.id)) continue;
     if (m.owner === state.player || veo.has(m.fromId) || veo.has(m.toId)) out.add(m.arty ? "obus" : "misil");
+  }
+  for (const x of state.tiros || []) {
+    if (!antes.tiros.has(x.id) && (veo.has(x.dp) || veo.has(x.ap))) out.add(x.p ? "misil" : "combate");
   }
   for (const f of state.fx || []) {
     if (!antes.fx.has(f.pid + "|" + f.t) && veo.has(f.pid)) out.add("explosion");

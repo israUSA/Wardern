@@ -84,7 +84,7 @@ export function shellUnit(state, u, target) {
   const minutes = (km / C.ARTY_SHELL_KMH) * 60;
   state.missiles.push({
     id: `art-${state.time.toFixed(3)}-${Math.random().toString(36).slice(2, 6)}`,
-    weaponId: "obus", owner: u.owner, fromId: u.pos, toId: target.pos,
+    weaponId: "obus", owner: u.owner, tiran: [[u.id, 1]], fromId: u.pos, toId: target.pos,
     // arty: el proyectil NO persigue. Cae donde se apuntó, así que si el blanco
     // se mueve durante el vuelo, el impacto lo reparte quien quede en la celda.
     arty: true, targetUnitId: target.id, tipo: u.type,

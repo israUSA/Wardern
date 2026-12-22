@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 64" width="100%" height="100%">
+<!-- M107 de 155 mm (M109A2). Con fotos. Identidad: VERDE OLIVA, ojiva corta y rótulo amarillo. -->
+<defs><linearGradient id="m07-0" gradientUnits="userSpaceOnUse" x1="9" y1="0" x2="23" y2="0"><stop offset="0" stop-color="#6d7756"/><stop offset="0.28" stop-color="#acb29f"/><stop offset="0.62" stop-color="#59643f"/><stop offset="1" stop-color="#373e27"/></linearGradient><linearGradient id="m07-1" gradientUnits="userSpaceOnUse" x1="12.645220226297122" y1="0" x2="19.35477977370288" y2="0"><stop offset="0" stop-color="#b3af9a"/><stop offset="0.28" stop-color="#d4d2c6"/><stop offset="0.62" stop-color="#a9a48c"/><stop offset="1" stop-color="#696657"/></linearGradient><linearGradient id="m07-2" gradientUnits="userSpaceOnUse" x1="8.719999999999999" y1="0" x2="23.28" y2="0"><stop offset="0" stop-color="#c89052"/><stop offset="0.28" stop-color="#e0c09c"/><stop offset="0.62" stop-color="#c0813a"/><stop offset="1" stop-color="#775024"/></linearGradient><linearGradient id="m07-3" gradientUnits="userSpaceOnUse" x1="9" y1="0" x2="23" y2="0"><stop offset="0" stop-color="#e4c148"/><stop offset="0.28" stop-color="#f0dc97"/><stop offset="0.62" stop-color="#e0b92f"/><stop offset="1" stop-color="#8b731d"/></linearGradient></defs>
+<path fill="url(#m07-0)" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M16.0 2.0 L18.05 5.45 L19.41 8.9 L20.5 12.35 L21.4 15.8 L22.1 19.25 L22.6 22.7 L22.9 26.15 L23.0 29.6 L23 54.8 L21.88 61.1 L10.12 61.1 L9 54.8 L9.0 29.6 L9.1 26.15 L9.4 22.7 L9.9 19.25 L10.6 15.8 L11.5 12.35 L12.59 8.9 L13.95 5.45 L16.0 2.0 Z"/>
+<path fill="url(#m07-1)" d="M16.0 2.0 L18.02 5.45 L19.35 8.9 L12.65 8.9 L13.98 5.45 L16.0 2.0 Z"/>
+<path fill="url(#m07-2)" d="M23.28 50.0 L23.28 53.0 L8.72 53.0 L8.72 50.0 Z"/>
+<path fill="none" stroke="#6e4718" stroke-width="0.4" stroke-opacity="0.7" d="M9 50.0H23 M9 53.0H23"/>
+<path fill="url(#m07-3)" d="M23 32.0 L23 33.5 L9 33.5 L9 32.0 Z"/>
+<path fill="url(#m07-3)" d="M23 38.0 L23 38.6 L9 38.6 L9 38.0 Z"/>
+</svg>

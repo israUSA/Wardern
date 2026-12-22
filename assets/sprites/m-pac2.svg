@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 64" width="100%" height="100%">
+<!-- MIM-104 Patriot PAC-2. Con fotos. Identidad: GRANDE y blanco, punta larga de color crema, cuerpo sin alas y cuatro aletas triangulares solo en la cola. -->
+<defs><linearGradient id="pa2-0" gradientUnits="userSpaceOnUse" x1="11.8" y1="0" x2="20.2" y2="0"><stop offset="0" stop-color="#eef0ef"/><stop offset="0.28" stop-color="#f6f6f6"/><stop offset="0.62" stop-color="#eceeed"/><stop offset="1" stop-color="#929493"/></linearGradient><linearGradient id="pa2-1" gradientUnits="userSpaceOnUse" x1="11.85" y1="0" x2="20.15" y2="0"><stop offset="0" stop-color="#d8c59f"/><stop offset="0.28" stop-color="#e9dec8"/><stop offset="0.62" stop-color="#d3bd92"/><stop offset="1" stop-color="#83755b"/></linearGradient><linearGradient id="pa2-2" gradientUnits="userSpaceOnUse" x1="11.8" y1="0" x2="20.2" y2="0"><stop offset="0" stop-color="#6d767c"/><stop offset="0.28" stop-color="#acb1b4"/><stop offset="0.62" stop-color="#59636a"/><stop offset="1" stop-color="#373d42"/></linearGradient><linearGradient id="pa2-3" gradientUnits="userSpaceOnUse" x1="11.8" y1="0" x2="20.2" y2="0"><stop offset="0" stop-color="#e4c148"/><stop offset="0.28" stop-color="#f0dc97"/><stop offset="0.62" stop-color="#e0b92f"/><stop offset="1" stop-color="#8b731d"/></linearGradient><linearGradient id="pa2-4" gradientUnits="userSpaceOnUse" x1="11.8" y1="0" x2="20.2" y2="0"><stop offset="0" stop-color="#8b6044"/><stop offset="0.28" stop-color="#bda494"/><stop offset="0.62" stop-color="#7b4a2a"/><stop offset="1" stop-color="#4c2e1a"/></linearGradient></defs>
+<path fill="#d8dddd" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M11.8 50.0 L6.4 56.0 L6.4 59.9 L11.8 60.5 Z"/>
+<path fill="#a4a9a9" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M20.2 50.0 L25.6 56.0 L25.6 59.9 L20.2 60.5 Z"/>
+<path fill="url(#pa2-0)" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M16.0 2.0 L17.52 3.9 L18.5 5.8 L19.24 7.7 L19.77 9.6 L20.09 11.5 L20.2 13.4 L20.2 61.1 L11.8 61.1 L11.8 13.4 L11.91 11.5 L12.23 9.6 L12.76 7.7 L13.5 5.8 L14.48 3.9 L16.0 2.0 Z"/>
+<path fill="url(#pa2-1)" d="M16.0 2.0 L17.51 3.9 L18.47 5.8 L19.2 7.7 L19.73 9.6 L20.04 11.5 L20.15 13.4 L11.85 13.4 L11.96 11.5 L12.27 9.6 L12.8 7.7 L13.53 5.8 L14.49 3.9 L16.0 2.0 Z"/>
+<path fill="url(#pa2-2)" d="M20.2 13.4 L20.2 14.0 L11.8 14.0 L11.8 13.4 Z"/>
+<path fill="url(#pa2-3)" d="M20.2 20.6 L20.2 21.5 L11.8 21.5 L11.8 20.6 Z"/>
+<path fill="url(#pa2-4)" d="M20.2 32.0 L20.2 32.9 L11.8 32.9 L11.8 32.0 Z"/>
+<path stroke="#2b3134" stroke-width="0.9" stroke-opacity="0.8" d="M16 23.6V30.2"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M11.8 18.2H20.2 M11.8 27.2H20.2 M11.8 45.2H20.2"/>
+<path fill="#1b1e20" stroke="#262c30" stroke-width=".3" d="M19.2 61.1 L18.56 63.2 L13.44 63.2 L12.8 61.1 Z"/>
+<path fill="#dee2e2" stroke="#262c30" stroke-width=".3" d="M16.1 50.0 L16.5 53.15 L16.5 60.5 L15.5 60.5 L15.5 53.15 L15.9 50.0 Z"/>
+</svg>

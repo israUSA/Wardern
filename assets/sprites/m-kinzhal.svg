@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 64" width="100%" height="100%">
+<!-- 9M330 Kinzhal naval (Udaloy, Kuznetsov). Forma, con foto del Tor; color, a ojo. Identidad: tubo gris verdoso con canards y cola PLEGABLES, rectos y partidos por la bisagra. -->
+<defs><linearGradient id="kin-0" gradientUnits="userSpaceOnUse" x1="12.8" y1="0" x2="19.2" y2="0"><stop offset="0" stop-color="#a4ad9c"/><stop offset="0.28" stop-color="#ccd0c6"/><stop offset="0.62" stop-color="#98a28e"/><stop offset="1" stop-color="#5e6458"/></linearGradient><linearGradient id="kin-1" gradientUnits="userSpaceOnUse" x1="12.95" y1="0" x2="19.05" y2="0"><stop offset="0" stop-color="#dcdfdd"/><stop offset="0.28" stop-color="#ebedec"/><stop offset="0.62" stop-color="#d7dbd8"/><stop offset="1" stop-color="#858886"/></linearGradient><linearGradient id="kin-2" gradientUnits="userSpaceOnUse" x1="12.8" y1="0" x2="19.2" y2="0"><stop offset="0" stop-color="#3d4244"/><stop offset="0.28" stop-color="#919494"/><stop offset="0.62" stop-color="#23282a"/><stop offset="1" stop-color="#16191a"/></linearGradient></defs>
+<path fill="#a1a99b" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M12.8 50.0 L10.6 50.0 L10.4 51.2 L7 52.4 L7 57.8 L12.8 59.0 Z"/>
+<path fill="#6c7466" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M19.2 50.0 L21.4 50.0 L21.6 51.2 L25 52.4 L25 57.8 L19.2 59.0 Z"/>
+<path fill="#a1a99b" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M12.8 12.2 L11 12.2 L9 14.0 L9 16.1 L12.8 16.4 Z"/>
+<path fill="#6c7466" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M19.2 12.2 L21 12.2 L23 14.0 L23 16.1 L19.2 16.4 Z"/>
+<path fill="url(#kin-0)" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M16.0 2.0 L17.12 3.3 L17.84 4.6 L18.39 5.9 L18.78 7.2 L19.02 8.5 L19.1 9.8 L19.2 61.1 L12.8 61.1 L12.9 9.8 L12.98 8.5 L13.22 7.2 L13.61 5.9 L14.16 4.6 L14.88 3.3 L16.0 2.0 Z"/>
+<path fill="url(#kin-1)" d="M16.0 2.0 L17.11 3.3 L17.81 4.6 L18.35 5.9 L18.74 7.2 L18.97 8.5 L19.05 9.8 L12.95 9.8 L13.03 8.5 L13.26 7.2 L13.65 5.9 L14.19 4.6 L14.89 3.3 L16.0 2.0 Z"/>
+<path fill="url(#kin-2)" d="M19.2 20.0 L19.2 20.9 L12.8 20.9 L12.8 20.0 Z"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M12.8 17.6H19.2 M12.8 30.8H19.2 M12.8 46.4H19.2"/>
+<path fill="#1b1e20" stroke="#262c30" stroke-width=".3" d="M18.4 61.1 L17.92 63.2 L14.08 63.2 L13.6 61.1 Z"/>
+<path fill="#b1b8ac" stroke="#262c30" stroke-width=".3" d="M16.1 50.0 L16.5 52.7 L16.5 59.0 L15.5 59.0 L15.5 52.7 L15.9 50.0 Z"/>
+</svg>

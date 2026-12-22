@@ -8,6 +8,8 @@
 // Funciona como la carga de los aviones (setCarga / tickRearm): elegir es gratis y
 // al momento; llenar las celdas cuesta dinero y horas, misil a misil. Un guardado
 // anterior no trae ninguno de los tres campos y sale con la dotación completa.
+import { antiaereoDe } from "../data/disparos-data.js";
+import { apuntaTiro } from "./tiros.js";
 import { S, unitDef, controller, atWar, isNaval, aBordo, soloMira } from "./state.js";
 import { MISSILES, SHIP_MISSILES, CELDAS_PRESETS, RECARGA_H, SAM_CANALES, SAM_POR_MISIL, SAM_PK_MISIL } from "../data/missiles-data.js";
 import { VENTANA_MIN } from "../data/batalla-naval-data.js";
@@ -238,7 +240,9 @@ export function escudoNaval(state, pid, atacante, w, n, quien = null) {
     for (const v = ventana(state, x); v.n < v.max && vivos > 0 && tiros > 0 && hay.sam > 0; v.n++, tiros--) {
       hay.sam--;
       quien?.push(x.id);
-      if (Math.random() < SAM_PK_MISIL * (1 - (w.evasion || 0))) vivos--;
+      const da = Math.random() < SAM_PK_MISIL * (1 - (w.evasion || 0));
+      if (da) vivos--;
+      apuntaTiro(state, antiaereoDe(x.type), x, null, da);
     }
   }
   return n - vivos;

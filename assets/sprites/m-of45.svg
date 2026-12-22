@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 64" width="100%" height="100%">
+<!-- OF-45 de 152 mm (Msta-S). A ojo. Identidad: gris verdoso, ojiva larga y fina, rótulo NEGRO. -->
+<defs><linearGradient id="o45-0" gradientUnits="userSpaceOnUse" x1="9.6" y1="0" x2="22.4" y2="0"><stop offset="0" stop-color="#818b7a"/><stop offset="0.28" stop-color="#b8bdb4"/><stop offset="0.62" stop-color="#707b68"/><stop offset="1" stop-color="#454c40"/></linearGradient><linearGradient id="o45-1" gradientUnits="userSpaceOnUse" x1="12.932772778328797" y1="0" x2="19.067227221671203" y2="0"><stop offset="0" stop-color="#53595c"/><stop offset="0.28" stop-color="#9da0a2"/><stop offset="0.62" stop-color="#3b4246"/><stop offset="1" stop-color="#25292b"/></linearGradient><linearGradient id="o45-2" gradientUnits="userSpaceOnUse" x1="9.344" y1="0" x2="22.656" y2="0"><stop offset="0" stop-color="#c89052"/><stop offset="0.28" stop-color="#e0c09c"/><stop offset="0.62" stop-color="#c0813a"/><stop offset="1" stop-color="#775024"/></linearGradient><linearGradient id="o45-3" gradientUnits="userSpaceOnUse" x1="9.6" y1="0" x2="22.4" y2="0"><stop offset="0" stop-color="#3d4244"/><stop offset="0.28" stop-color="#919495"/><stop offset="0.62" stop-color="#23282b"/><stop offset="1" stop-color="#16191b"/></linearGradient></defs>
+<path fill="url(#o45-0)" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M16.0 2.0 L17.88 6.5 L19.11 11.0 L20.12 15.5 L20.94 20.0 L21.57 24.5 L22.03 29.0 L22.31 33.5 L22.4 38.0 L22.4 54.8 L21.38 61.1 L10.62 61.1 L9.6 54.8 L9.6 38.0 L9.69 33.5 L9.97 29.0 L10.43 24.5 L11.06 20.0 L11.88 15.5 L12.89 11.0 L14.12 6.5 L16.0 2.0 Z"/>
+<path fill="url(#o45-1)" d="M16.0 2.0 L17.85 6.5 L19.07 11.0 L12.93 11.0 L14.15 6.5 L16.0 2.0 Z"/>
+<path fill="url(#o45-2)" d="M22.66 50.0 L22.66 53.0 L9.34 53.0 L9.34 50.0 Z"/>
+<path fill="none" stroke="#6e4718" stroke-width="0.4" stroke-opacity="0.7" d="M9.6 50.0H22.4 M9.6 53.0H22.4"/>
+<path fill="url(#o45-3)" d="M22.4 33.2 L22.4 34.1 L9.6 34.1 L9.6 33.2 Z"/>
+<path fill="url(#o45-3)" d="M22.4 38.0 L22.4 38.72 L9.6 38.72 L9.6 38.0 Z"/>
+</svg>

@@ -1,26 +1,32 @@
 # Sprites de misiles
 
-Estado del arte de los proyectiles que vuelan en el mapa: los **26 de las ramas occidental y
-oriental** (25 armas del arsenal + el obús de artillería) y los **21 de la europea** (sección 3). Una lista para ir tachando, no una
-especificacion: el motor no depende de la forma de ningun dibujo, solo de que el
-archivo exista con su nombre.
+Los dibujos de todo lo que se dispara. **Cada arma tiene el suyo y no hay genericos**: si a una
+unidad le falta el de lo que tira, `tools/test-naval.mjs` §16 falla.
 
-## Como va la cosa
+## Quien dispara que
 
-**26 de 26 hechos**, mas ocho que aun toman prestado el dibujo de otro: JSM, LRASM, Kh-31A,
-Kh-35, NSM, ASROC y los dos Kalibr de barco (`kalibrAb`, `kalibrAs`). Del resto, ya no hay ningun proyectil heredando la silueta de otro:
-cada arma tiene su propio archivo dibujado.
+Vive en [`js/data/disparos-data.js`](../js/data/disparos-data.js), que son datos de pantalla (no
+tocan alcances ni danos):
 
-Lo unico que queda es opcional: repasar las cuatro siluetas de la seccion 2, que
-funcionan y se distinguen entre si, pero son arte base sin el nivel de detalle
-de la seccion 1.
+- `proyectilDe(arma, tipo)`: el dibujo de un arma segun la unidad. El crucero de un Burke es un
+  Tomahawk, el de un Udaloy un Kalibr y el de una FREMM un MdCN; el obus, uno por pieza.
+- `antiaereoDe(tipo)`: el misil con el que se defienden cada bateria y cada barco (sin entrada: canon).
+- `disparoCerca(u, blanco)`: lo que tira en el combate dentro de una provincia.
+- `claseDe(id)`: que explosion le toca. `nombreProyectil(id)`: su nombre.
+
+## De donde sale
+
+De la ficha que dispara, no del centro de la provincia, y va a la ficha que lo recibe:
+`apuntaFichas()`, `salvo()`, `impactos()`, `tirosSueltos()` y `combates()` en `js/render/renderer.js`.
+Un vuelo lleva `tiran: [[unidad, cuantos]]`. Lo que se resuelve en el acto (la bateria que contesta,
+la escolta que para un misil) lo apunta `js/engine/tiros.js` en `state.tiros`, y caduca solo. En una
+provincia en combate los dos bandos se ponen cara a cara para que se vean los disparos.
 
 ## Como funciona
 
 - **Un archivo por arma**, siempre: `assets/sprites/m-<id>.svg`. El `<id>` es el
   del arma en [`js/data/air-combat-data.js`](../js/data/air-combat-data.js) o
-  [`js/data/missiles-data.js`](../js/data/missiles-data.js); el `obus` lo genera
-  la pieza al disparar ([`js/engine/artillery.js`](../js/engine/artillery.js)).
+  [`js/data/missiles-data.js`](../js/data/missiles-data.js), o el que le da `disparos-data.js`.
 - Todo el mapeo vive en `proyectiles` de
   [`js/data/sprites.js`](../js/data/sprites.js). **Estan todos enganchados**:
   para mejorar uno basta con sobrescribir su SVG, no hay que tocar codigo.
@@ -38,8 +44,6 @@ de la seccion 1.
   misil con su dibujo, hasta seis, con humo y curva. La sala de batalla usa los mismos.
 - Sin tinte por pais — un misil es del color de su fabricante, no de quien lo
   dispara.
-- `generico` y `aire` (`m-misil.svg` y `m-aire.svg`) siguen ahi como respaldo por
-  si se anade un arma nueva sin archivo. Hoy no los usa nadie.
 
 ---
 
@@ -80,13 +84,7 @@ rejilla del R-77). Funcionan; repasarlas es opcional.
 | [x] | **AIM-120C AMRAAM** | `aim120` | `m-aim120.svg` | activo · 105 km · 70 dmg | F/A-18E, F-22 Raptor, F-35A Lightning II |
 | [x] | **R-77 (AA-12 Adder)** | `r77` | `m-r77.svg` | activo · 110 km · 70 dmg | Su-57 |
 | [x] | **Salva de cohetes (HIMARS / Smerch)** | `mlrs` | `m-mlrs.svg` | 800 km · 8 dmg | M109A6 Paladin, 2S19 Msta-S, M1299 ERCA, 2S35 Koalitsiya |
-| [x] | **Salva de obús** | `obus` | `m-obus.svg` | artillería · 9/13/18 dmg | M109A2, Paladin, ERCA, D-30, Msta-S, Koalitsiya |
 
-> El `obus` esta en esta seccion, y no en la 1, porque su archivo sigue siendo el
-> dibujo corto original (34 lineas frente a las ~140 de los demas). La silueta es
-> suya y no la comparte con nadie —corto, gordo, sin aletas ni llama, banda de
-> cobre al culote—, asi que cumple y se distingue de un misil de un vistazo. Si
-> alguna vez se repasa el arte, es el candidato obvio.
 
 > **`aim7` (AIM-7M Sparrow) no lo lleva ningun avion.** Esta definido en
 > `air-combat-data.js` y tiene su arte, pero ningun `AIR_LOADOUTS` lo incluye,
@@ -125,10 +123,25 @@ proporción es la real; el grueso va exagerado para que no quede un hilo.
 | Aster | `aster` | dos pisos |
 
 - **MdCN, Storm Shadow y ASTROS comparten arma con las otras ramas** (`tomahawk`, `jassm`, `mlrs`).
-  `proyectilDe(arma, tipo)`, en `sprites.js`, elige el dibujo según la unidad que dispara.
-- **El Aster no es un arma del arsenal**: es lo que se ve salir de una escolta europea cuando se
-  defiende, en la sala de batalla y en la escena de misiles. Las otras ramas usan ahí el Sparrow y el R-27.
+  `proyectilDe(arma, tipo)`, en `disparos-data.js`, elige el dibujo según la unidad que dispara.
 - A ojo: el color de la bomba, las alas abiertas de los dos de crucero y el detalle del ASTROS.
+
+## 4. Antibuque, crucero, antiaereos, municion y torpedos
+
+Generador `misiles_resto.py`, 58 dibujos hechos mirando fotos. Colores y bandas de varios estan
+**a ojo** (lo dice la cabecera de cada SVG).
+
+| Grupo | Ids |
+|---|---|
+| Antibuque y submarino | `jsm` `lrasm` `kh31a` `kh35` `nsm` `kalibrAb` `kalibrAs` `asroc` |
+| Crucero y cohetes orientales | `kalibr` `kh101` `smerch` |
+| Antiaereo occidental | `rim7` `essm` `sm1` `sm2` `ram` `pac2` `pac3` |
+| Antiaereo oriental | `v600` `osa` `v611` `kinzhal` `redut` `s300f` `s400` `buk` |
+| Antiaereo europeo | `seadart` `seawolf` `crotale` `camm` `irisslm` `aster15` (el `aster` es el Aster 30) |
+| Obuses | `m107` `m795` `xm1113` · `of462` `of45` `krasnopol` · `oef1` `dm121` `vulcano` |
+| Flechas de tanque | `m735` `m833` `m829a4` · `3bm6` `3bm42` `3bm60` · `dm23` `dm53` `shard` |
+| Anticarro | `konkurs` `kornet` |
+| Torpedos | `mk48` · `t5365` `ugst` `paket` · `f17` `f21` |
 
 ## Rasgo de cada familia
 
@@ -149,8 +162,18 @@ Por si se quiere respetar la diferencia visual al redibujar:
 | Crucero | fuselaje tubular con alas desplegables |
 | Obus | corto y gordo, **sin aletas ni llama**, banda de cobre al culote |
 
-## Efectos
+## Explosiones
 
-| | Que es | Archivo |
-|---|---|---|
-| `[x]` | Explosion de impacto (un fotograma que el render escala y desvanece) | `fx-explosion.svg` |
+Una por clase de arma, `fx-<clase>.svg` (generador `explosiones.py`). Tamano, duracion y humo, en
+`EXPLOSIONES` de `disparos-data.js`.
+
+| Clase | Cuando |
+|---|---|
+| `aire` | antiaereo o aire-aire; tambien el misil derribado |
+| `obus` | artilleria y cohetes; tambien el misil que falla y cae en tierra |
+| `flecha` | flecha de tanque: chispazo |
+| `anticarro` | misil contra blindados |
+| `bomba` · `crucero` | bomba guiada · misil de crucero |
+| `barco` · `torpedo` | antibuque · columna de agua |
+| `agua` | lo que falla y cae al mar |
+| `antirradar` | misil contra radares |

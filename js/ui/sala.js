@@ -2,7 +2,8 @@
 // Reglas en js/engine/sala-naval.js. `abreSala` la pone encima del mapa y avisa al terminar.
 import { play, unlockAudio, toggleMute, isMuted, ajusta, oleaje } from "./sonidos-navales.js";
 import { COUNTRIES } from "../data/countries-data.js";
-import { SPRITES, antiaereoDe } from "../data/sprites.js";
+import { SPRITES } from "../data/sprites.js";
+import { proyectilDe, antiaereoDe } from "../data/disparos-data.js";
 import { nueva, paso, ponMapa, cabe, DE_SERIE, ponCebo, ordenaSubs, ordenaMover, ordenaAtacar, alPlan, dispara, guarda as aguanta, mandaAvion, mandaGolpe, mejor, tierra, costa, aXY, PROVINCIAS, PASOS, PLANES, SITIOS, puesto, vivas, antiaereos, antiaereosMax, defensas, rota, R } from "../engine/sala-naval.js";
 
 const RAIZ = new URL("../../", import.meta.url).href; // sirve igual desde el juego y desde tools/
@@ -24,7 +25,7 @@ function carga(clave, src, alto) {
   };
   return im;
 }
-const misil = (id) => carga("m-" + id, RAIZ + (SPRITES.proyectiles[id] || SPRITES.proyectiles.generico), 72);
+const misil = (id) => carga("m-" + id, RAIZ + SPRITES.proyectiles[id], 72);
 
 const img = (id) => carga(id, S(id), 256);
 
@@ -63,12 +64,12 @@ function cinta(g, f, t0, t1, vida, ancho, alfa, n = 30) {
 
 
 function proyectil(g, id, f, t, alto) {
-  const [x, y] = f(t), [x0, y0] = f(t - .03), ang = Math.atan2(y - y0, x - x0), im = misil(id);
+  const [x, y] = f(t), [x0, y0] = f(t - .03), ang = Math.atan2(y - y0, x - x0), im = id && misil(id);
   const cx = x - Math.cos(ang) * alto * .5, cy = y - Math.sin(ang) * alto * .5;
   const v = .8 + azar(Math.floor(t * 40)) * .4; // llama corta, detrás de la tobera
   for (let k = 0; k < 3; k++) pon(g, FUEGO, cx - Math.cos(ang) * alto * .16 * k * v, cy - Math.sin(ang) * alto * .16 * k * v, alto * (.2 - k * .045), .95);
   pon(g, LUZ, cx, cy, alto * .12, 1);
-  if (!im.complete || !im.naturalWidth) return;
+  if (!im || !im.complete || !im.naturalWidth) return; // sin id: es un barco que se defiende a cañonazos
   const ar = im.naturalWidth / im.naturalHeight, w = ar > 1 ? alto : alto * ar, h = ar > 1 ? alto / ar : alto; // el Tomahawk está dibujado tumbado
   g.save(); g.translate(x, y); g.rotate(ang + Math.PI / 2 + (SPRITES.rotProyectil[id] || 0) * Math.PI / 180); g.drawImage(im, -w / 2, -h / 2, w, h); g.restore();
 }
@@ -559,6 +560,12 @@ function estalla(g, r, x, y, t, z = 1) {
   if (r === "agua") for (let j = -1; j < 2; j++) pon(g, ESPUMA, x + j * 4 * z, y - Math.sin(e * 3.1) * (18 - Math.abs(j) * 7) * z, (6 + e * 5) * z, .9 * (1 - e));
   else { pon(g, r === "da" ? NEGRO : HUMO, x + e * 5 * z, y - e * 12 * z, (6 + e * 13) * w, .65 * (1 - e)); pon(g, FUEGO, x, y, (6 + e * 9) * w, 1.2 * (1 - e)); pon(g, LUZ, x, y, 9 * w, 1 - e * 2.6); }
 }
+// Cada barco tira el suyo: en un mismo grupo puede ir un Harpoon junto a un NSM
+function armaDe(L, s, m) {
+  if (s.aire) return proyectilDe(L.F.misilAire, L.F.caza);
+  const v = vivas(L), n = v.length ? v[m.k % v.length] : null, id = n?.misil || L.F.misil;
+  return proyectilDe(id, n?.misil ? n.tipo : L.F.cv.tipo);
+}
 function misiles(g, s) {
   const de = st.L[s.i], a = st.L[1 - s.i], L = yo();
   for (const m of s.misiles) {
@@ -571,7 +578,7 @@ function misiles(g, s) {
     if (s.i && !st.fin && !m.v) { const d = Math.min(Math.hypot(p[0] - L.x, p[1] - L.y), L.cebo ? Math.hypot(p[0] - L.cebo.x, p[1] - L.cebo.y) : 1e9); if (d > 235 && T - m.sale > .9) continue; if (T - m.sale > .9) m.v = T; }
     cinta(g, q, Math.max(m.sale, m.v || 0), fin, 2, 5.5, .85, 14);
     if (m.sam) { const t0 = m.llega - 1.1, tc = m.r === "sam" ? m.hecho || m.llega - .45 : m.llega - .5, h = q(tc), u = m.id === "ala" && a.ala ? [a.ala.x, a.ala.y - 5] : sitioEsc(a, m.k, 1 - s.i), z = (t) => { const e = Math.max(0, Math.min(1, (t - t0) / (tc - t0))); return curva(u, [u[0], Math.min(u[1], h[1]) - 30], h, e); }; cinta(g, z, t0, tc, .8, 3.4, .8, 9); if (T > t0 && T < tc) proyectil(g, antiaereoDe((vivas(a)[m.k % (vivas(a).length || 1)] || a.F.cv).tipo), z, T, 11); }
-    if (T < fin) { proyectil(g, s.aire ? de.F.misilAire : de.F.misil, q, T, 25); if (m.r === "canon" && T > m.llega - .7) { g.strokeStyle = "#ffe88c"; g.lineWidth = 1.3; for (let j = 0; j < 3; j++) { const e = (reloj * 5 + j / 3) % 1; g.beginPath(); g.moveTo(b[0] + (p[0] - b[0]) * e, b[1] + (p[1] - b[1]) * e); g.lineTo(b[0] + (p[0] - b[0]) * Math.min(1, e + .15), b[1] + (p[1] - b[1]) * Math.min(1, e + .15)); g.stroke(); } } }
+    if (T < fin) { proyectil(g, m.arma ||= armaDe(de, s, m), q, T, 25); if (m.r === "canon" && T > m.llega - .7) { g.strokeStyle = "#ffe88c"; g.lineWidth = 1.3; for (let j = 0; j < 3; j++) { const e = (reloj * 5 + j / 3) % 1; g.beginPath(); g.moveTo(b[0] + (p[0] - b[0]) * e, b[1] + (p[1] - b[1]) * e); g.lineTo(b[0] + (p[0] - b[0]) * Math.min(1, e + .15), b[1] + (p[1] - b[1]) * Math.min(1, e + .15)); g.stroke(); } } }
     else estalla(g, m.r, ...q(fin), T - fin);
   }
 }
@@ -639,7 +646,7 @@ function pintaVideo() {
       const para = a.r === "sam" && j !== 2, k = para ? .62 + azar(j) * .16 : 1, t0 = a.t + j * .1, fin = t0 + a.T * k; if (t < t0) continue;
       const b = [a.a[0] + (azar(j + 4) - .5) * 14, a.a[1] + (azar(j + 9) - .5) * 9 + (a.r === "agua" ? 26 : 0)], dx = b[0] - a.de[0], dy = b[1] - a.de[1], w = (azar(j + 2) - .5) * .4, ctl = [a.de[0] + dx * .45 - dy * w, a.de[1] + dy * .45 + dx * w - 22];
       const q = (u) => curva(a.de, ctl, b, Math.max(0, Math.min(1, (u - t0) / a.T)));
-      cinta(g, q, t0, fin, 1.5, 4, .9, 12); if (t < fin) proyectil(g, DE(a.i)[4], q, t, 12);
+      cinta(g, q, t0, fin, 1.5, 4, .9, 12); if (t < fin) proyectil(g, proyectilDe(DE(a.i)[4], DE(a.i)[1]), q, t, 12);
       if (para) { const h = q(fin), z = (u) => curva([a.a[0], a.a[1]], [a.a[0] + 8, h[1] - 26], h, Math.max(0, Math.min(1, (u - fin + .9) / .9))); cinta(g, z, fin - .9, fin, .8, 2.6, .8, 8); }
       if (t >= fin) estalla(g, para ? "sam" : a.r === "agua" ? "agua" : "da", ...q(fin), t - fin, .62);
     }
@@ -707,7 +714,7 @@ export function abreSala(sala, alCerrar) {
   for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, unlockAudio, { signal, capture: true });
   ponMapa(sala?.a || [-90.8, 26.3], sala?.b || [-84.2, 24.1]); siembra(); medida = firma = videoDe = ""; rapido = false; ajusta();
   if (!PLANES[plan] ? plan !== "gusto" && !guardados[+plan.slice(3)] : O.flotas && !cabe(PLANES[plan], O.flotas[0])) plan = deSerie();
-  empieza(); for (const L of st.L) { for (const t of [L.F.cv, ...L.F.naves, ...L.F.subs, L.F.sum]) if (t) { img(t.tipo); lamina(t.tipo); } for (const t of [L.F.caza, L.F.espia]) if (t) img(t); for (const t of [L.F.misil, L.F.misilAire, "aim7", "r27", "aster"]) if (t) misil(t); }
+  empieza(); for (const L of st.L) { for (const t of [L.F.cv, ...L.F.naves, ...L.F.subs, L.F.sum]) if (t) { img(t.tipo); lamina(t.tipo); } for (const t of [L.F.caza, L.F.espia]) if (t) img(t); for (const t of [L.F.misil && proyectilDe(L.F.misil, L.F.cv.tipo), L.F.misilAire, ...L.F.naves.flatMap((x) => [antiaereoDe(x.tipo), x.misil && proyectilDe(x.misil, x.tipo)])]) if (t) misil(t); }
   for (const i of [0, 1]) DE(i).slice(0, 3).forEach(lamina);
   antes = performance.now(); requestAnimationFrame(cuadro);
 }

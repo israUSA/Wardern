@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="100%" height="100%">
+<!-- Torpedo: COLUMNA de agua alta y estrecha con el borbotón blanco abajo. -->
+<defs><filter id="fxtorpedoh" x="-40%" y="-40%" width="180%" height="180%"><feTurbulence type="fractalNoise" baseFrequency=".085" numOctaves="4" seed="8" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="19" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation=".45"/></filter><filter id="fxtorpedor" x="-60%" y="-60%" width="220%" height="220%"><feTurbulence type="fractalNoise" baseFrequency=".14" numOctaves="2" seed="48" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation=".55"/></filter><radialGradient id="fxtorpedo1"><stop offset="0" stop-color="#ffffff" stop-opacity="1"/><stop offset="0.55" stop-color="#dff0fa" stop-opacity="0.95"/><stop offset="1" stop-color="#9cc6e0" stop-opacity="0.25"/></radialGradient></defs>
+<ellipse cx="32" cy="54" rx="28" ry="8" fill="none" stroke="#e6f4fb" stroke-width="1.6" stroke-opacity="0.7"/>
+<path filter="url(#fxtorpedoh)" fill="url(#fxtorpedo1)" d="M49.7 50.2 Q50.6 52.0 47.6 53.3 Q44.6 54.6 43.8 56.5 Q42.9 58.3 38.4 58.3 Q33.9 58.3 29.5 58.8 Q25.1 59.3 21.6 58.1 Q18.1 56.9 18.3 55.1 Q18.4 53.3 16.1 51.8 Q13.8 50.2 16.9 49.0 Q19.9 47.7 22.9 46.6 Q25.9 45.6 30.0 45.3 Q34.1 45.1 37.9 45.8 Q41.7 46.4 45.2 47.4 Q48.7 48.5 49.7 50.2Z"/>
+<path filter="url(#fxtorpedor)" fill="#eaf6fc" opacity="0.95" d="M27.3 28.0L33.3 50.7L29.6 51.4Z"/>
+<path filter="url(#fxtorpedor)" fill="#eaf6fc" opacity="0.95" d="M27.0 23.4L33.7 50.7L29.3 51.4Z"/>
+<path filter="url(#fxtorpedor)" fill="#eaf6fc" opacity="0.95" d="M29.2 20.2L33.4 50.9L30.1 51.1Z"/>
+<path filter="url(#fxtorpedor)" fill="#eaf6fc" opacity="0.95" d="M29.0 4.3L33.4 50.9L30.2 51.1Z"/>
+<path filter="url(#fxtorpedor)" fill="#eaf6fc" opacity="0.95" d="M32.0 20.1L34.7 51.0L29.3 51.0Z"/>
+<path filter="url(#fxtorpedor)" fill="#eaf6fc" opacity="0.95" d="M33.5 12.0L34.5 51.1L29.7 50.9Z"/>
+<path filter="url(#fxtorpedor)" fill="#eaf6fc" opacity="0.95" d="M36.5 6.8L34.8 51.3L29.7 50.8Z"/>
+<path filter="url(#fxtorpedor)" fill="#eaf6fc" opacity="0.95" d="M35.1 28.4L35.6 51.4L29.1 50.6Z"/>
+<path filter="url(#fxtorpedor)" fill="#eaf6fc" opacity="0.95" d="M37.3 25.3L35.7 51.6L29.3 50.5Z"/>
+<path filter="url(#fxtorpedor)" fill="#c9e4f2" opacity="0.85" d="M12.4 31.9L31.0 49.5L27.7 52.5Z"/>
+<path filter="url(#fxtorpedor)" fill="#c9e4f2" opacity="0.85" d="M18.3 35.0L31.5 49.4L27.8 52.1Z"/>
+<path filter="url(#fxtorpedor)" fill="#c9e4f2" opacity="0.85" d="M17.3 27.7L31.1 49.9L29.0 51.1Z"/>
+<path filter="url(#fxtorpedor)" fill="#c9e4f2" opacity="0.85" d="M22.8 26.4L33.0 49.5L28.5 50.9Z"/>
+<path filter="url(#fxtorpedor)" fill="#c9e4f2" opacity="0.85" d="M27.5 28.6L32.6 49.8L30.0 50.3Z"/>
+<path filter="url(#fxtorpedor)" fill="#c9e4f2" opacity="0.85" d="M29.0 27.9L33.3 49.8L29.8 50.2Z"/>
+<path filter="url(#fxtorpedor)" fill="#c9e4f2" opacity="0.85" d="M32.2 21.6L33.8 50.0L30.3 50.0Z"/>
+<path filter="url(#fxtorpedor)" fill="#c9e4f2" opacity="0.85" d="M36.3 33.3L34.2 50.4L31.5 49.8Z"/>
+<path filter="url(#fxtorpedor)" fill="#c9e4f2" opacity="0.85" d="M38.0 31.6L34.4 50.5L31.7 49.8Z"/>
+<path filter="url(#fxtorpedor)" fill="#c9e4f2" opacity="0.85" d="M42.0 32.5L35.7 51.3L31.7 49.5Z"/>
+<path filter="url(#fxtorpedor)" fill="#c9e4f2" opacity="0.85" d="M43.8 37.4L35.6 51.7L33.0 49.8Z"/>
+<path filter="url(#fxtorpedor)" fill="#c9e4f2" opacity="0.85" d="M49.7 31.7L36.3 52.3L32.6 49.4Z"/>
+<circle cx="17.2" cy="15.3" r="0.7" fill="#ffffff"/>
+<circle cx="8.8" cy="19.7" r="0.7" fill="#ffffff"/>
+<circle cx="19.4" cy="24.4" r="0.6" fill="#ffffff"/>
+<circle cx="28.4" cy="21.7" r="0.7" fill="#ffffff"/>
+<circle cx="35.0" cy="26.1" r="0.5" fill="#ffffff"/>
+<circle cx="20.8" cy="33.9" r="0.8" fill="#ffffff"/>
+<circle cx="24.8" cy="12.0" r="0.8" fill="#ffffff"/>
+<circle cx="43.9" cy="8.1" r="0.5" fill="#ffffff"/>
+<circle cx="18.7" cy="34.1" r="0.7" fill="#ffffff"/>
+<circle cx="35.7" cy="13.3" r="0.7" fill="#ffffff"/>
+<circle cx="42.8" cy="37.1" r="1.1" fill="#ffffff"/>
+<circle cx="16.6" cy="12.3" r="0.4" fill="#ffffff"/>
+<circle cx="54.2" cy="19.2" r="1.2" fill="#ffffff"/>
+<circle cx="34.4" cy="29.1" r="1.2" fill="#ffffff"/>
+<circle cx="30.4" cy="31.7" r="0.9" fill="#ffffff"/>
+<circle cx="31.9" cy="20.8" r="0.5" fill="#ffffff"/>
+<circle cx="15.8" cy="21.5" r="0.8" fill="#ffffff"/>
+<circle cx="17.8" cy="25.0" r="1.0" fill="#ffffff"/>
+<circle cx="40.6" cy="21.9" r="0.7" fill="#ffffff"/>
+<circle cx="27.5" cy="28.1" r="0.6" fill="#ffffff"/>
+<circle cx="30.5" cy="31.0" r="1.0" fill="#ffffff"/>
+<circle cx="41.3" cy="18.1" r="0.4" fill="#ffffff"/>
+<circle cx="26.7" cy="22.3" r="0.5" fill="#ffffff"/>
+<circle cx="54.3" cy="19.4" r="0.8" fill="#ffffff"/>
+<circle cx="38.4" cy="29.2" r="0.6" fill="#ffffff"/>
+<circle cx="33.3" cy="13.2" r="0.9" fill="#ffffff"/>
+<circle cx="10.9" cy="23.4" r="1.1" fill="#ffffff"/>
+<circle cx="45.5" cy="10.0" r="1.2" fill="#ffffff"/>
+<circle cx="22.6" cy="27.3" r="0.8" fill="#ffffff"/>
+<circle cx="48.7" cy="28.7" r="1.1" fill="#ffffff"/>
+</svg>
