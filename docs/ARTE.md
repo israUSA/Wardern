@@ -127,6 +127,11 @@ Los 96 `v-*.svg` están completos y ya **no** siguen la convención de arriba. R
 - **Ojos de la flota (v1.35)**: cenitales, dibujados con fotos. E-2D a 9,5 px/m, MH-60R a 11,9 y
   Ka-27 y Ka-31 a 14,8. Los dos Kamov se distinguen por la antena clara que asoma bajo el Ka-31.
 
+- **Rama europea (v1.40)**: camuflaje OTAN de tres tonos en tierra, para no confundirla con la arena
+  occidental ni con el verde ruso. Leopard 2A6 a 20,6 px/m; Leopard 1A5 y Leclerc, a la escala común.
+  Cazas cenitales: Mirage 2000C 16 px/m, Rafale M 15, Gripen E 15,1 y Tempest 12,6 (medidas aproximadas:
+  es un proyecto).
+
 - **Paleta por doctrina** (sustituye al tinte por país en estos 96):
 
 | Familia | Occidental | Oriental |

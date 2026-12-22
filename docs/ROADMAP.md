@@ -1061,4 +1061,6 @@ Rescatado de la rama `fase1-portatil`, donde la fase 1 se había hecho por segun
 - [x] La batalla que diriges tú apunta sus hundidos en Bajas
 - [x] En la batalla dirigida, un barco principal que no es portaviones ya no se llama "Portaviones"
 - [x] `test-naval.mjs` 240 PASS, `test-variants.mjs` 223 PASS y `test-sala.mjs` bien
-- [ ] Dibujos propios: hoy usa los occidentales
+- [x] Dibujos propios de tanques (Leopard 1A5, Leopard 2A6, Leclerc XLR) y cazas (Mirage 2000C,
+      Rafale M, Gripen E, Tempest), con fotos y planos de tres vistas
+- [ ] Dibujos del resto: hoy usan los occidentales

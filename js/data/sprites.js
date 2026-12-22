@@ -236,7 +236,10 @@ export const SPRITES = {
 
 // Rama europea: las que ya tienen dibujo propio, y las demás con el de la occidental
 // del mismo puesto hasta que les toque (docs/EUROPA.md §Dibujos).
-const EUR_DIBUJADAS = new Set([]); // p. ej. "eur-1-mbt", con su archivo v-eur-1-mbt.svg ya hecho
+const EUR_DIBUJADAS = new Set([ // cada una con su archivo v-<id>.svg ya hecho
+  "eur-1-mbt", "eur-2-mbt", "eur-3-mbt",
+  "eur-1-caza", "eur-2-caza", "eur-3-caza", "eur-3-caza-tempest",
+]);
 for (const [id, ruta] of Object.entries(SPRITES.variantes)) {
   if (!id.startsWith("occ-")) continue;
   const eur = id.replace("occ-", "eur-");

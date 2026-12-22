@@ -1,7 +1,7 @@
 # Rama europea (en marcha)
 
 Tercera doctrina, `europea`, ids `eur-{tier}-{categoría}`, para **Brasil y Canadá**. Investigado el
-2026-12-21. Lista acordada con el usuario. Datos y motor escritos; dibujos, ninguno todavía.
+2026-12-21. Lista acordada con el usuario. Datos y motor escritos; dibujos propios, tanques y cazas (7 de 52).
 
 Criterio: europeo de verdad, y si Brasil o Canadá lo tienen o lo han elegido, ese gana.
 **B** = lo usa, lo usó o lo ha elegido Brasil. **C** = lo mismo, Canadá. **\*** = proyecto que aún
@@ -34,8 +34,8 @@ batalla dirigida entera. Dos semanas simuladas con bots: Brasil y Canadá solo r
 
 Pendiente, en este orden:
 
-1. **Dibujos**, con la skill `redibujar-unidades`: primero tanques y cazas (con el Tempest), luego el
-   resto de tierra y aire, y los barcos. Al terminar cada uno se añade su id a `EUR_DIBUJADAS`
+1. **Dibujos**, con la skill `redibujar-unidades`: hechos los tanques y los cazas, con el Tempest
+   (`tanques_eur.py` y `cazas_eur.py`); faltan el resto de tierra y aire, y los barcos. Al terminar cada uno se añade su id a `EUR_DIBUJADAS`
    (`js/data/sprites.js`); hasta entonces sale el dibujo occidental del mismo puesto.
 2. Modelos de barco que giran (`tools/barcos-360.py`) y quitar el préstamo de `DE_LAMINA` en `sala.js`.
 3. Dibujos de los misiles europeos: hoy todos son prestados.
