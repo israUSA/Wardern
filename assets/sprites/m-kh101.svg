@@ -1,15 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 64" width="100%" height="100%">
 <!-- Kh-101 (Tu-160M). Con láminas. Identidad: cuerpo ANGULOSO de lados rectos, punta de cuña, alas largas y rectas y motor que asoma por la cola. -->
-<defs><linearGradient id="k10-0" gradientUnits="userSpaceOnUse" x1="11.6" y1="0" x2="20.4" y2="0"><stop offset="0" stop-color="#cad0d3"/><stop offset="0.28" stop-color="#e1e4e6"/><stop offset="0.62" stop-color="#c3cacd"/><stop offset="1" stop-color="#797d7f"/></linearGradient></defs>
-<path fill="#c0c7ca" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M11.6 27.2 L1.4 30.2 L1.4 32.6 L11.6 32.6 Z"/>
-<path fill="#8b9296" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M20.4 27.2 L30.6 30.2 L30.6 32.6 L20.4 32.6 Z"/>
-<path fill="#b1b9bc" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M12.4 55.4 L7 57.8 L7 60.2 L12.4 60.2 Z"/>
-<path fill="#7c8487" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M19.6 55.4 L25 57.8 L25 60.2 L19.6 60.2 Z"/>
+<defs><linearGradient id="k10-0" gradientUnits="userSpaceOnUse" x1="11.6" y1="0" x2="20.4" y2="0"><stop offset="0" stop-color="#888d90"/><stop offset="0.12" stop-color="#bbc2c5"/><stop offset="0.27" stop-color="#e8ebec"/><stop offset="0.36" stop-color="#dadee0"/><stop offset="0.6" stop-color="#c3cacd"/><stop offset="0.86" stop-color="#717577"/><stop offset="1" stop-color="#909598"/></linearGradient><linearGradient id="k10-a0" gradientUnits="userSpaceOnUse" x1="11.6" y1="0" x2="1.4000000000000004" y2="0"><stop offset="0" stop-color="#949a9d"/><stop offset="0.35" stop-color="#bec5c9"/><stop offset="1" stop-color="#c8ced2"/></linearGradient><linearGradient id="k10-a1" gradientUnits="userSpaceOnUse" x1="20.4" y1="0" x2="30.6" y2="0"><stop offset="0" stop-color="#505556"/><stop offset="0.35" stop-color="#929a9d"/><stop offset="1" stop-color="#a3aaad"/></linearGradient><linearGradient id="k10-a2" gradientUnits="userSpaceOnUse" x1="12.4" y1="0" x2="7" y2="0"><stop offset="0" stop-color="#888f91"/><stop offset="0.35" stop-color="#afb7ba"/><stop offset="1" stop-color="#bcc3c5"/></linearGradient><linearGradient id="k10-a3" gradientUnits="userSpaceOnUse" x1="19.6" y1="0" x2="25" y2="0"><stop offset="0" stop-color="#484c4e"/><stop offset="0.35" stop-color="#828b8e"/><stop offset="1" stop-color="#969ea0"/></linearGradient></defs>
+<path fill="url(#k10-a0)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M11.6 27.2 L1.4 30.2 L1.4 32.6 L11.6 32.6 Z"/>
+<path stroke="#ebedee" stroke-width=".32" stroke-opacity=".8" d="M11.60 27.55L1.55 30.55"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M11.10 31.41H3.44"/>
+<path fill="url(#k10-a1)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M20.4 27.2 L30.6 30.2 L30.6 32.6 L20.4 32.6 Z"/>
+<path stroke="#ebedee" stroke-width=".32" stroke-opacity=".8" d="M20.40 27.55L30.45 30.55"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M20.90 31.41H28.56"/>
+<path fill="url(#k10-a2)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M12.4 55.4 L7 57.8 L7 60.2 L12.4 60.2 Z"/>
+<path stroke="#e6e8ea" stroke-width=".32" stroke-opacity=".8" d="M12.40 55.75L7.15 58.15"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M11.90 59.14H8.08"/>
+<path fill="url(#k10-a3)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M19.6 55.4 L25 57.8 L25 60.2 L19.6 60.2 Z"/>
+<path stroke="#e6e8ea" stroke-width=".32" stroke-opacity=".8" d="M19.60 55.75L24.85 58.15"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M20.10 59.14H23.92"/>
 <path fill="url(#k10-0)" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M16.8 2 L18.4 5.0 L20 9.2 L20.4 12.8 L20.4 50.0 L19.2 58.4 L18.4 61.1 L13.6 61.1 L12.8 58.4 L11.6 50.0 L11.6 12.8 L12 9.2 L13.6 5.0 L15.2 2 Z"/>
 <path stroke="#7f8a8f" stroke-width="0.6" stroke-opacity="0.8" d="M17.9 8.0V54.8"/>
 <path stroke="#eef1f1" stroke-width="0.6" stroke-opacity="0.8" d="M14.1 8.0V54.8"/>
 <path fill="#4b5458" stroke="#262c30" stroke-width=".3" stroke-linejoin="round" d="M15.25 2 L16.75 2 L17.7 4.1 L14.3 4.1 Z"/>
-<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M11.7 12.8H20.3 M11.7 23.6H20.3 M11.7 39.2H20.3 M11.7 50.0H20.3"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M11.7 12.8H20.3"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M12.10 13.12H18.15"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M11.7 23.6H20.3"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M12.10 23.92H18.15"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M11.7 39.2H20.3"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M12.10 39.52H18.15"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M11.7 50.0H20.3"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M12.10 50.32H18.15"/>
 <path fill="#69747a" stroke="#262c30" stroke-width=".3" stroke-linejoin="round" d="M17.3 52.4 L17.6 61.4 L14.4 61.4 L14.7 52.4 Z"/>
 <path fill="#1b1e20" stroke="#262c30" stroke-width=".3" d="M17.5 61.1 L17.2 63.2 L14.8 63.2 L14.5 61.1 Z"/>
 </svg>

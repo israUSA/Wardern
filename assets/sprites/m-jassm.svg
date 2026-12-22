@@ -1,137 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 64" width="100%" height="100%">
-  <!-- AGM-158 JASSM - Versión compacta, lomo blanco nítido, tipografía contenida en zona blanca y bandera detallada -->
-  <defs>
-    <!-- Lomo blanco plano y brillante sin sombras en la zona útil -->
-    <linearGradient id="jassm-white-top" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="50%" stop-color="#ffffff"/>
-      <stop offset="100%" stop-color="#f2f5f7"/>
-    </linearGradient>
-
-    <!-- Laterales biselados para dar volumen -->
-    <linearGradient id="jassm-side-l" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#bcc7cc"/>
-      <stop offset="100%" stop-color="#dce3e6"/>
-    </linearGradient>
-
-    <linearGradient id="jassm-side-r" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#cbd5d9"/>
-      <stop offset="100%" stop-color="#aeb9be"/>
-    </linearGradient>
-
-    <linearGradient id="jassm-wing" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="100%" stop-color="#d7e0e5"/>
-    </linearGradient>
-
-    <!-- Ventana óptica del seeker -->
-    <linearGradient id="seeker-glass" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#2a3338"/>
-      <stop offset="100%" stop-color="#0f1416"/>
-    </linearGradient>
-  </defs>
-
-  <!-- ================= ALAS RETRÁCTILES ================= -->
-  <!-- Ala Izquierda -->
-  <polygon points="11,26 1.8,30.5 1.8,33.5 11.2,31.5" 
-           fill="url(#jassm-wing)" 
-           stroke="#8b989f" 
-           stroke-width="0.25" 
-           stroke-linejoin="round"/>
-
-  <!-- Ala Derecha -->
-  <polygon points="21,26 30.2,30.5 30.2,33.5 20.8,31.5" 
-           fill="url(#jassm-wing)" 
-           stroke="#8b989f" 
-           stroke-width="0.25" 
-           stroke-linejoin="round"/>
-
-  <!-- ================= ESTABILIZADORES TRASEROS ================= -->
-  <polygon points="12,47 7.5,49.5 7.5,52.2 12.5,51.2" 
-           fill="url(#jassm-side-l)" 
-           stroke="#8b989f" 
-           stroke-width="0.22"/>
-  <polygon points="20,47 24.5,49.5 24.5,52.2 19.5,51.2" 
-           fill="url(#jassm-side-r)" 
-           stroke="#8b989f" 
-           stroke-width="0.22"/>
-
-  <!-- ================= CUERPO PRINCIPAL FACETADO ================= -->
-  <!-- Bisel lateral izquierdo gris -->
-  <polygon points="16,8 12,13 11,27 11.6,49.5 13.5,52 16,52 16,8" 
-           fill="url(#jassm-side-l)"/>
-
-  <!-- Bisel lateral derecho gris -->
-  <polygon points="16,8 20,13 21,27 20.4,49.5 18.5,52 16,52 16,8" 
-           fill="url(#jassm-side-r)"/>
-
-  <!-- Lomo central superior BLANCO (ancho y nítido de x=13 a x=19) -->
-  <polygon points="16,9 13,13.5 12.6,26 13,49 16,50.8 19,49 19.4,26 19,13.5" 
-           fill="url(#jassm-white-top)" 
-           stroke="#9aa5ab" 
-           stroke-width="0.25" 
-           stroke-linejoin="round"/>
-
-  <!-- ================= VENTANA ÓPTICA INFRARROJA (SEEKER) ================= -->
-  <polygon points="16,8.5 14.6,11.5 16,12.6 17.4,11.5" 
-           fill="url(#seeker-glass)" 
-           stroke="#182023" 
-           stroke-width="0.25"/>
-  <polygon points="16,9.1 15.1,11.3 16,12" 
-           fill="#4b5d66" 
-           opacity="0.5"/>
-
-  <!-- ================= LÍNEAS DE PANEL Y PIVOTES ================= -->
-  <path d="M 13 17.5 Q 16 19 19 17.5" fill="none" stroke="#cfd7dc" stroke-width="0.25"/>
-  <path d="M 13 23.5 Q 16 25 19 23.5" fill="none" stroke="#cfd7dc" stroke-width="0.25"/>
-  <circle cx="13" cy="26.5" r="0.45" fill="#a4b1b8"/>
-  <circle cx="19" cy="26.5" r="0.45" fill="#a4b1b8"/>
-
-  <!-- ================= TEXTO EN LA FRANJA TOTALMENTE BLANCA ================= -->
-  <!-- Centrado dentro del sector blanco izquierdo (x=14.1) sin pisar bordes grises -->
-  <text x="26" y="-13.8" 
-        transform="rotate(90)" 
-        font-family="Arial, Helvetica, sans-serif" 
-        font-size="1.15" 
-        font-weight="bold" 
-        letter-spacing="0.18" 
-        fill="#1e2930" 
-        opacity="0.95">U.S. AIR FORCE</text>
-
-  <!-- ================= BANDERA DE EE.UU. MEJORADA ================= -->
-  <!-- Ubicada justo después del texto, 100% sobre la franja blanca (x=13.3 a 15.7) -->
-  <g id="us-flag" transform="translate(13.4, 40)">
-    <!-- Base blanca de la bandera -->
-    <rect x="0" y="0" width="2.2" height="3.8" fill="#ffffff" stroke="#909aa0" stroke-width="0.08"/>
-    
-    <!-- Franjas rojas horizontales nítidas -->
-    <rect x="0" y="0.32" width="2.2" height="0.26" fill="#bf2626"/>
-    <rect x="0" y="0.90" width="2.2" height="0.26" fill="#bf2626"/>
-    <rect x="0" y="1.48" width="2.2" height="0.26" fill="#bf2626"/>
-    <rect x="0" y="2.06" width="2.2" height="0.26" fill="#bf2626"/>
-    <rect x="0" y="2.64" width="2.2" height="0.26" fill="#bf2626"/>
-    <rect x="0" y="3.22" width="2.2" height="0.26" fill="#bf2626"/>
-
-    <!-- Cantón azul superior (Union Jack) -->
-    <rect x="0" y="0" width="1.1" height="1.8" fill="#143666"/>
-    
-    <!-- Matriz de estrellas blancas definidas -->
-    <circle cx="0.28" cy="0.4" r="0.1" fill="#ffffff"/>
-    <circle cx="0.55" cy="0.4" r="0.1" fill="#ffffff"/>
-    <circle cx="0.82" cy="0.4" r="0.1" fill="#ffffff"/>
-
-    <circle cx="0.41" cy="0.9" r="0.1" fill="#ffffff"/>
-    <circle cx="0.69" cy="0.9" r="0.1" fill="#ffffff"/>
-
-    <circle cx="0.28" cy="1.4" r="0.1" fill="#ffffff"/>
-    <circle cx="0.55" cy="1.4" r="0.1" fill="#ffffff"/>
-    <circle cx="0.82" cy="1.4" r="0.1" fill="#ffffff"/>
-  </g>
-
-  <!-- ================= ALETA VERTICAL Y TOBERA TRASERA ================= -->
-  <polygon points="15.6,41 16.4,41 16.5,51 15.5,51" 
-           fill="#b5c1c7" 
-           stroke="#7a8990" 
-           stroke-width="0.2"/>
-  <ellipse cx="16" cy="51.8" rx="1.8" ry="0.5" fill="#1b2022"/>
+<!-- AGM-158 JASSM. Con fotos. Identidad: caja FACETADA gris claro con nariz de cincel, lomo plano, anillos azul y negro, alas finas en flecha y una sola deriva. -->
+<defs><linearGradient id="jas-0" gradientUnits="userSpaceOnUse" x1="11.3" y1="0" x2="20.7" y2="0"><stop offset="0" stop-color="#767d80"/><stop offset="0.12" stop-color="#a2acb0"/><stop offset="0.27" stop-color="#dee2e4"/><stop offset="0.36" stop-color="#cad0d2"/><stop offset="0.6" stop-color="#a9b3b7"/><stop offset="0.86" stop-color="#62686a"/><stop offset="1" stop-color="#7d8487"/></linearGradient><linearGradient id="jas-1" gradientUnits="userSpaceOnUse" x1="11.3" y1="0" x2="20.7" y2="0"><stop offset="0" stop-color="#214576"/><stop offset="0.12" stop-color="#2d5ea1"/><stop offset="0.27" stop-color="#b0c3de"/><stop offset="0.36" stop-color="#7e9ec9"/><stop offset="0.6" stop-color="#2f62a8"/><stop offset="0.86" stop-color="#1b3961"/><stop offset="1" stop-color="#23497c"/></linearGradient><linearGradient id="jas-2" gradientUnits="userSpaceOnUse" x1="11.3" y1="0" x2="20.7" y2="0"><stop offset="0" stop-color="#1e2224"/><stop offset="0.12" stop-color="#292f32"/><stop offset="0.27" stop-color="#aeb1b2"/><stop offset="0.36" stop-color="#7c7f81"/><stop offset="0.6" stop-color="#2b3134"/><stop offset="0.86" stop-color="#191c1e"/><stop offset="1" stop-color="#202426"/></linearGradient><linearGradient id="jas-a0" gradientUnits="userSpaceOnUse" x1="12.4" y1="0" x2="1.4000000000000004" y2="0"><stop offset="0" stop-color="#888e90"/><stop offset="0.35" stop-color="#aeb6b9"/><stop offset="1" stop-color="#bbc2c4"/></linearGradient><linearGradient id="jas-a1" gradientUnits="userSpaceOnUse" x1="19.6" y1="0" x2="30.6" y2="0"><stop offset="0" stop-color="#474c4e"/><stop offset="0.35" stop-color="#818a8d"/><stop offset="1" stop-color="#959d9f"/></linearGradient><linearGradient id="jas-a2" gradientUnits="userSpaceOnUse" x1="13" y1="0" x2="9" y2="0"><stop offset="0" stop-color="#888e90"/><stop offset="0.35" stop-color="#aeb6b9"/><stop offset="1" stop-color="#bbc2c4"/></linearGradient><linearGradient id="jas-a3" gradientUnits="userSpaceOnUse" x1="19" y1="0" x2="23" y2="0"><stop offset="0" stop-color="#474c4e"/><stop offset="0.35" stop-color="#818a8d"/><stop offset="1" stop-color="#959d9f"/></linearGradient></defs>
+<path fill="url(#jas-a0)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M12.4 26.0 L1.4 39.8 L1.4 41.9 L12.4 33.2 Z"/>
+<path stroke="#e6e8e9" stroke-width=".32" stroke-opacity=".8" d="M12.40 26.35L1.55 40.15"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M11.90 38.40H3.60"/>
+<path fill="url(#jas-a1)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M19.6 26.0 L30.6 39.8 L30.6 41.9 L19.6 33.2 Z"/>
+<path stroke="#e6e8e9" stroke-width=".32" stroke-opacity=".8" d="M19.60 26.35L30.45 40.15"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M20.10 38.40H28.40"/>
+<path fill="url(#jas-a2)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M13 53.6 L9 57.8 L9 59.3 L13 58.4 Z"/>
+<path stroke="#e6e8e9" stroke-width=".32" stroke-opacity=".8" d="M13.00 53.95L9.15 58.15"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M12.50 58.05H9.80"/>
+<path fill="url(#jas-a3)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M19 53.6 L23 57.8 L23 59.3 L19 58.4 Z"/>
+<path stroke="#e6e8e9" stroke-width=".32" stroke-opacity=".8" d="M19.00 53.95L22.85 58.15"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M19.50 58.05H22.20"/>
+<path fill="url(#jas-0)" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M17.4 2 L19.5 8.0 L20.7 15.2 L20.7 52.4 L19.4 61.1 L12.6 61.1 L11.3 52.4 L11.3 15.2 L12.5 8.0 L14.6 2 Z"/>
+<path fill="#d7dcdd" stroke="#262c30" stroke-width=".3" stroke-linejoin="round" d="M16.7 3.8 L17.9 9.8 L18.7 15.8 L18.7 52.4 L18 59.9 L14 59.9 L13.3 52.4 L13.3 15.8 L14.1 9.8 L15.3 3.8 Z"/>
+<path fill="url(#jas-1)" d="M20.7 17.0 L20.7 17.9 L11.3 17.9 L11.3 17.0 Z"/>
+<path fill="url(#jas-2)" d="M20.7 19.1 L20.7 20.0 L11.3 20.0 L11.3 19.1 Z"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M11.3 15.2H20.7"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M11.70 15.52H18.35"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M11.3 27.2H20.7"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M11.70 27.52H18.35"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M11.3 38.0H20.7"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M11.70 38.32H18.35"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M11.3 52.4H20.7"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M11.70 52.72H18.35"/>
+<path fill="#8f999d" stroke="#262c30" stroke-width=".3" stroke-linejoin="round" d="M16.9 23.6 L16.9 26.0 L15.1 26.0 L15.1 23.6 Z"/>
+<path fill="#8f999d" stroke="#262c30" stroke-width=".3" stroke-linejoin="round" d="M16.9 35.6 L16.9 38.0 L15.1 38.0 L15.1 35.6 Z"/>
+<path stroke="#3b4246" stroke-width="0.8" stroke-opacity="0.8" d="M16 40.4V46.4"/>
+<path fill="#7d868a" stroke="#262c30" stroke-width=".3" stroke-linejoin="round" d="M16.45 50.0 L16.7 60.8 L15.3 60.8 L15.55 50.0 Z"/>
+<ellipse cx="16" cy="3.2" rx="0.7" ry="0.56" fill="#22323c"/><ellipse cx="15.76" cy="3.03" rx="0.24" ry="0.17" fill="#a9cfe0"/>
 </svg>

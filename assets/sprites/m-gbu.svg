@@ -1,130 +1,35 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 64" width="100%" height="100%">
-  <!-- JDAM-ER (Alas hacia atrás con un 25% más de grosor en las palas)
-       Orientación: Punta hacia ARRIBA (Norte) -->
-  <defs>
-    <!-- Cuerpo bomba en verde oliva mate -->
-    <linearGradient id="jdam-green" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#3b4733"/>
-      <stop offset="28%" stop-color="#677a56"/>
-      <stop offset="68%" stop-color="#4d5c41"/>
-      <stop offset="100%" stop-color="#2a3324"/>
-    </linearGradient>
-
-    <!-- Resplandor cilíndrico suave para volumen 3D -->
-    <linearGradient id="jdam-shine" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
-      <stop offset="30%" stop-color="#ffffff" stop-opacity="0.35"/>
-      <stop offset="55%" stop-color="#ffffff" stop-opacity="0"/>
-    </linearGradient>
-
-    <!-- Sección de cola cónica JDAM en gris naval claro -->
-    <linearGradient id="jdam-tail" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#9da5ab"/>
-      <stop offset="30%" stop-color="#e2e7eb"/>
-      <stop offset="70%" stop-color="#bdc6cc"/>
-      <stop offset="100%" stop-color="#7d868c"/>
-    </linearGradient>
-
-    <!-- Kit alar y alas gruesas en aluminio/gris -->
-    <linearGradient id="jdam-wing" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#c4ccd1"/>
-      <stop offset="50%" stop-color="#eef2f5"/>
-      <stop offset="100%" stop-color="#9aa3a8"/>
-    </linearGradient>
-
-    <!-- Aletas traseras en sombra y luz -->
-    <linearGradient id="fin-left" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#b4bec4"/>
-      <stop offset="100%" stop-color="#808b91"/>
-    </linearGradient>
-    <linearGradient id="fin-right" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#8a959c"/>
-      <stop offset="100%" stop-color="#636e74"/>
-    </linearGradient>
-  </defs>
-
-  <!-- ================= ALETAS TRASERAS DE CONTROL ================= -->
-  <!-- Aleta trasera izquierda -->
-  <polygon points="13.9,51.5 8.5,53.5 8.5,57.5 14.3,55" 
-           fill="url(#fin-left)" 
-           stroke="#3d4447" 
-           stroke-width="0.22"/>
-
-  <!-- Aleta trasera derecha -->
-  <polygon points="18.1,51.5 23.5,53.5 23.5,57.5 17.7,55" 
-           fill="url(#fin-right)" 
-           stroke="#313639" 
-           stroke-width="0.22"/>
-
-  <!-- Aleta vertical central -->
-  <polygon points="15.7,50 15.7,46 16.3,46 16.3,50" 
-           fill="#b5bfc4" 
-           stroke="#3d4447" 
-           stroke-width="0.18"/>
-
-  <!-- ================= CUERPO PRINCIPAL DE LA BOMBA ================= -->
-  <!-- Ojiva frontal aerodinámica -->
-  <path d="M 13.2 15 
-           C 13.2 9, 14.4 3.8, 16 3.8 
-           C 17.6 3.8, 18.8 9, 18.8 15 
-           Z" 
-        fill="url(#jdam-green)"/>
-
-  <!-- Fuselaje cilíndrico central verde oliva -->
-  <rect x="13.2" y="15" width="5.6" height="27" fill="url(#jdam-green)"/>
-
-  <!-- Cono de cola JDAM -->
-  <polygon points="13.2,42 18.8,42 17.4,56.5 14.6,56.5" 
-           fill="url(#jdam-tail)" 
-           stroke="#5d666b" 
-           stroke-width="0.2"/>
-
-  <!-- Brillo cilíndrico longitudinal -->
-  <rect x="13.2" y="4" width="5.6" height="52" fill="url(#jdam-shine)"/>
-
-  <!-- ================= BANDAS DE IDENTIFICACIÓN ================= -->
-  <!-- Banda amarilla de alto explosivo -->
-  <rect x="13.2" y="11.5" width="5.6" height="1.8" fill="#f0ad18"/>
-  <rect x="13.2" y="11.5" width="5.6" height="1.8" fill="url(#jdam-shine)"/>
-
-  <!-- Anillo metálico plateado de refuerzo -->
-  <rect x="13.2" y="17.2" width="5.6" height="1.2" fill="#c0c8cd" stroke="#687278" stroke-width="0.18"/>
-
-  <!-- Junta de separación de cola -->
-  <rect x="13.2" y="41.2" width="5.6" height="0.8" fill="#b0b8bd" stroke="#5d666b" stroke-width="0.15"/>
-
-  <!-- Abrazadera metálica con ventana -->
-  <rect x="12.9" y="27.5" width="6.2" height="6.5" rx="0.5" fill="#a4aeb3" stroke="#485257" stroke-width="0.2"/>
-  <rect x="15.1" y="29.2" width="1.8" height="3" rx="0.3" fill="#2d3336"/>
-
-  <!-- ================= ALAS HACIA ATRÁS (+25% GROSOR) ================= -->
-  <!-- Ala izquierda (+25% espesor de pala, ancho de 2.5 mm) -->
-  <polygon points="15.2,24.5 16,21.5 7.5,42.2 5,41" 
-           fill="url(#jdam-wing)" 
-           stroke="#3d464c" 
-           stroke-width="0.25" 
-           stroke-linejoin="round"/>
-
-  <!-- Ala derecha (+25% espesor de pala, simétrica) -->
-  <polygon points="16.8,24.5 16,21.5 24.5,42.2 27,41" 
-           fill="url(#jdam-wing)" 
-           stroke="#3d464c" 
-           stroke-width="0.25" 
-           stroke-linejoin="round"/>
-
-  <!-- Carcasa dorsal central que une ambas alas -->
-  <rect x="13.9" y="21" width="4.2" height="7.2" rx="0.8" fill="url(#jdam-wing)" stroke="#4e585d" stroke-width="0.22"/>
-  
-  <!-- Ranuras aerodinámicas del carenado dorsal -->
-  <line x1="14.5" y1="22.8" x2="17.5" y2="22.8" stroke="#717d84" stroke-width="0.22"/>
-  <line x1="14.5" y1="24.5" x2="17.5" y2="24.5" stroke="#717d84" stroke-width="0.22"/>
-  <line x1="14.5" y1="26.2" x2="17.5" y2="26.2" stroke="#717d84" stroke-width="0.22"/>
-
-  <!-- Bisagra / pivote central reforzado -->
-  <circle cx="16" cy="23.6" r="0.75" fill="#32383c" stroke="#1d2123" stroke-width="0.15"/>
-  <circle cx="16" cy="23.6" r="0.3" fill="#ffffff" opacity="0.75"/>
-
-  <!-- ================= EXTREMO DE COLA ================= -->
-  <ellipse cx="16" cy="56.5" rx="1.4" ry="0.4" fill="#222729" stroke="#121517" stroke-width="0.2"/>
-  <circle cx="16" cy="56.5" r="0.45" fill="#4d5559"/>
+<!-- GBU-31 JDAM. Con fotos y lámina. Identidad: bomba VERDE OLIVA con espoleta, FAJA GRIS con estrías a media panza y kit de cola gris con aletas en flecha. -->
+<defs><linearGradient id="gbu-0" gradientUnits="userSpaceOnUse" x1="10.5" y1="0" x2="21.5" y2="0"><stop offset="0" stop-color="#40452e"/><stop offset="0.12" stop-color="#575f3f"/><stop offset="0.27" stop-color="#c1c4b7"/><stop offset="0.36" stop-color="#999e8a"/><stop offset="0.6" stop-color="#5b6342"/><stop offset="0.86" stop-color="#353926"/><stop offset="1" stop-color="#434931"/></linearGradient><linearGradient id="gbu-1" gradientUnits="userSpaceOnUse" x1="11.55" y1="0" x2="20.45" y2="0"><stop offset="0" stop-color="#9d8221"/><stop offset="0.12" stop-color="#d7b22d"/><stop offset="0.27" stop-color="#f3e4b0"/><stop offset="0.36" stop-color="#ecd47e"/><stop offset="0.6" stop-color="#e0b92f"/><stop offset="0.86" stop-color="#826b1b"/><stop offset="1" stop-color="#a68923"/></linearGradient><linearGradient id="gbu-2" gradientUnits="userSpaceOnUse" x1="10.45" y1="0" x2="21.55" y2="0"><stop offset="0" stop-color="#72787a"/><stop offset="0.12" stop-color="#9ca5a7"/><stop offset="0.27" stop-color="#dcdfe0"/><stop offset="0.36" stop-color="#c6cccd"/><stop offset="0.6" stop-color="#a3acae"/><stop offset="0.86" stop-color="#5f6465"/><stop offset="1" stop-color="#797f81"/></linearGradient><linearGradient id="gbu-3" gradientUnits="userSpaceOnUse" x1="10.9" y1="0" x2="21.1" y2="0"><stop offset="0" stop-color="#72787a"/><stop offset="0.12" stop-color="#9ca5a7"/><stop offset="0.27" stop-color="#dcdfe0"/><stop offset="0.36" stop-color="#c6cccd"/><stop offset="0.6" stop-color="#a3acae"/><stop offset="0.86" stop-color="#5f6465"/><stop offset="1" stop-color="#797f81"/></linearGradient><linearGradient id="gbu-a0" gradientUnits="userSpaceOnUse" x1="13.6" y1="0" x2="6.4" y2="0"><stop offset="0" stop-color="#888d90"/><stop offset="0.35" stop-color="#aeb5b8"/><stop offset="1" stop-color="#bbc1c3"/></linearGradient><linearGradient id="gbu-a1" gradientUnits="userSpaceOnUse" x1="18.4" y1="0" x2="25.6" y2="0"><stop offset="0" stop-color="#474b4c"/><stop offset="0.35" stop-color="#81898b"/><stop offset="1" stop-color="#959c9e"/></linearGradient><linearGradient id="gbu-a2" gradientUnits="userSpaceOnUse" x1="11" y1="0" x2="9.1" y2="0"><stop offset="0" stop-color="#81878a"/><stop offset="0.35" stop-color="#a5adb1"/><stop offset="1" stop-color="#b3babd"/></linearGradient><linearGradient id="gbu-a3" gradientUnits="userSpaceOnUse" x1="21" y1="0" x2="22.9" y2="0"><stop offset="0" stop-color="#424749"/><stop offset="0.35" stop-color="#788184"/><stop offset="1" stop-color="#8e9598"/></linearGradient></defs>
+<path fill="url(#gbu-a0)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M13.2 50.0 L6.4 56.0 L6.4 60.5 L13.6 59.9 Z"/>
+<path stroke="#e6e8e9" stroke-width=".32" stroke-opacity=".8" d="M13.20 50.35L6.55 56.35"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M13.10 58.19H7.84"/>
+<path fill="url(#gbu-a1)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M18.8 50.0 L25.6 56.0 L25.6 60.5 L18.4 59.9 Z"/>
+<path stroke="#e6e8e9" stroke-width=".32" stroke-opacity=".8" d="M18.80 50.35L25.45 56.35"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M18.90 58.19H24.16"/>
+<path fill="url(#gbu-a2)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M11 23.0 L9.1 24.5 L9.1 37.1 L11 38.3 Z"/>
+<path stroke="#e3e6e6" stroke-width=".32" stroke-opacity=".8" d="M11.00 23.35L9.25 24.85"/>
+<path fill="url(#gbu-a3)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M21 23.0 L22.9 24.5 L22.9 37.1 L21 38.3 Z"/>
+<path stroke="#e3e6e6" stroke-width=".32" stroke-opacity=".8" d="M21.00 23.35L22.75 24.85"/>
+<path fill="url(#gbu-0)" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M17 2 L17.2 3.8 L17.8 4.1 L19.4 8.0 L20.7 12.8 L21.5 18.8 L21.5 38.0 L21 44.0 L20 50.0 L18.3 61.1 L13.7 61.1 L12 50.0 L11 44.0 L10.5 38.0 L10.5 18.8 L11.3 12.8 L12.6 8.0 L14.2 4.1 L14.8 3.8 L15 2 Z"/>
+<path fill="#c9a23a" stroke="#262c30" stroke-width=".3" stroke-linejoin="round" d="M16.9 2 L17.15 3.92 L14.85 3.92 L15.1 2 Z"/>
+<path fill="url(#gbu-1)" d="M20.45 11.3 L20.75 12.68 L11.25 12.68 L11.55 11.3 Z"/>
+<path fill="url(#gbu-2)" d="M21.55 24.2 L21.55 37.1 L10.45 37.1 L10.45 24.2 Z"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M10.5 24.2H21.5"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M10.90 24.52H18.75"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M10.5 28.4H21.5"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M10.90 28.72H18.75"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M10.5 32.9H21.5"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M10.90 33.22H18.75"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M10.5 37.1H21.5"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M10.90 37.42H18.75"/>
+<path fill="url(#gbu-3)" d="M21.1 42.8 L21 44.0 L20 50.0 L18.3 61.1 L13.7 61.1 L12 50.0 L11 44.0 L10.9 42.8 Z"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M11.4 42.8H20.6"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M11.80 43.12H18.30"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M12.0 50.0H20.0"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M12.40 50.32H18.00"/>
+<path stroke="#59636a" stroke-width="0.5" stroke-opacity="0.8" d="M13.6 24.8V36.5"/>
+<path stroke="#59636a" stroke-width="0.5" stroke-opacity="0.8" d="M18.4 24.8V36.5"/>
+<path stroke="#e9ecdf" stroke-width="0.8" stroke-opacity="0.8" d="M16 15.8V21.8"/>
+<path fill="#bdc3c5" stroke="#262c30" stroke-width=".3" d="M16.1 50.0 L16.5 53.15 L16.5 60.5 L15.5 60.5 L15.5 53.15 L15.9 50.0 Z"/>
 </svg>

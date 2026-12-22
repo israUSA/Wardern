@@ -1,12 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 64" width="100%" height="100%">
-<!-- Torpedo F21 Artemis (Scorpène y Suffren). Con foto. Identidad: AZUL oscuro mate con nariz negra y banda blanca. -->
-<defs><linearGradient id="t21-0" gradientUnits="userSpaceOnUse" x1="11.6" y1="0" x2="20.4" y2="0"><stop offset="0" stop-color="#536a88"/><stop offset="0.28" stop-color="#9daabc"/><stop offset="0.62" stop-color="#3b5678"/><stop offset="1" stop-color="#25354a"/></linearGradient><linearGradient id="t21-1" gradientUnits="userSpaceOnUse" x1="11.644" y1="0" x2="20.356" y2="0"><stop offset="0" stop-color="#3d4244"/><stop offset="0.28" stop-color="#919495"/><stop offset="0.62" stop-color="#23282b"/><stop offset="1" stop-color="#16191b"/></linearGradient><linearGradient id="t21-2" gradientUnits="userSpaceOnUse" x1="11.6" y1="0" x2="20.4" y2="0"><stop offset="0" stop-color="#e9eceb"/><stop offset="0.28" stop-color="#f2f4f4"/><stop offset="0.62" stop-color="#e6e9e8"/><stop offset="1" stop-color="#8f9090"/></linearGradient></defs>
-<path fill="#5a6a7e" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M13.6 56.0 L10 57.5 L10 59.9 L14.2 60.5 Z"/>
-<path fill="#233348" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M18.4 56.0 L22 57.5 L22 59.9 L17.8 60.5 Z"/>
-<path fill="url(#t21-0)" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M16.0 2.0 L18.43 2.6 L19.28 3.2 L19.81 3.8 L20.15 4.4 L20.34 5.0 L20.4 5.6 L20.4 53.6 L18.73 57.8 L17.3 61.1 L14.7 61.1 L13.27 57.8 L11.6 53.6 L11.6 5.6 L11.66 5.0 L11.85 4.4 L12.19 3.8 L12.72 3.2 L13.57 2.6 L16.0 2.0 Z"/>
-<path fill="url(#t21-1)" d="M16.0 2.0 L18.38 2.6 L19.21 3.2 L19.73 3.8 L20.07 4.4 L20.25 5.0 L20.31 5.6 L20.36 7.4 L11.64 7.4 L11.69 5.6 L11.75 5.0 L11.93 4.4 L12.27 3.8 L12.79 3.2 L13.62 2.6 L16.0 2.0 Z"/>
-<path fill="url(#t21-2)" d="M20.4 18.2 L20.4 19.4 L11.6 19.4 L11.6 18.2 Z"/>
-<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M11.6 20.0H20.4 M11.6 32.0H20.4 M11.6 44.0H20.4 M11.6 52.4H20.4"/>
-<path fill="#2b3032" stroke="#262c30" stroke-width=".3" stroke-linejoin="round" d="M19.2 61.1 L19.2 62.3 L12.8 62.3 L12.8 61.1 Z"/>
-<path fill="#768394" stroke="#262c30" stroke-width=".3" d="M16.1 56.0 L16.5 57.35 L16.5 60.5 L15.5 60.5 L15.5 57.35 L15.9 56.0 Z"/>
+<!-- Torpedo F21 Artemis (Scorpène y Suffren). Con una lámina oscura; tono, a ojo. Identidad: AZUL marino mate con nariz negra, banda blanca y hélices. -->
+<defs><linearGradient id="t21-0" gradientUnits="userSpaceOnUse" x1="12.1" y1="0" x2="19.9" y2="0"><stop offset="0" stop-color="#27384c"/><stop offset="0.12" stop-color="#364d69"/><stop offset="0.27" stop-color="#b3bcc8"/><stop offset="0.36" stop-color="#8492a4"/><stop offset="0.6" stop-color="#38506d"/><stop offset="0.86" stop-color="#202e3f"/><stop offset="1" stop-color="#293b51"/></linearGradient><linearGradient id="t21-1" gradientUnits="userSpaceOnUse" x1="12.1" y1="0" x2="19.9" y2="0"><stop offset="0" stop-color="#181c1e"/><stop offset="0.12" stop-color="#222629"/><stop offset="0.27" stop-color="#abadae"/><stop offset="0.36" stop-color="#777a7c"/><stop offset="0.6" stop-color="#23282b"/><stop offset="0.86" stop-color="#141719"/><stop offset="1" stop-color="#1a1e20"/></linearGradient><linearGradient id="t21-2" gradientUnits="userSpaceOnUse" x1="12.061" y1="0" x2="19.939" y2="0"><stop offset="0" stop-color="#a1a3a2"/><stop offset="0.12" stop-color="#dde0df"/><stop offset="0.27" stop-color="#f6f7f6"/><stop offset="0.36" stop-color="#f0f1f1"/><stop offset="0.6" stop-color="#e6e9e8"/><stop offset="0.86" stop-color="#858787"/><stop offset="1" stop-color="#aaacac"/></linearGradient><linearGradient id="t21-a0" gradientUnits="userSpaceOnUse" x1="14.4" y1="0" x2="10.2" y2="0"><stop offset="0" stop-color="#44505e"/><stop offset="0.35" stop-color="#576679"/><stop offset="1" stop-color="#727e8e"/></linearGradient><linearGradient id="t21-a1" gradientUnits="userSpaceOnUse" x1="17.6" y1="0" x2="21.8" y2="0"><stop offset="0" stop-color="#151e28"/><stop offset="0.35" stop-color="#263649"/><stop offset="1" stop-color="#495666"/></linearGradient></defs>
+<ellipse cx="18.20" cy="59.9" rx="2.00" ry=".62" fill="#a37b35" stroke="#262c30" stroke-width=".3" transform="rotate(9 16 59.9)"/><ellipse cx="13.80" cy="59.9" rx="2.00" ry=".62" fill="#d8ad58" stroke="#262c30" stroke-width=".3" transform="rotate(-9 16 59.9)"/>
+<ellipse cx="17.87" cy="61.4" rx="1.70" ry=".62" fill="#a37b35" stroke="#262c30" stroke-width=".3" transform="rotate(9 16 61.4)"/><ellipse cx="14.13" cy="61.4" rx="1.70" ry=".62" fill="#d8ad58" stroke="#262c30" stroke-width=".3" transform="rotate(-9 16 61.4)"/>
+<path fill="url(#t21-a0)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M14.2 53.3 L10.2 56.0 L10.2 58.1 L14.4 58.7 Z"/>
+<path stroke="#cacfd5" stroke-width=".32" stroke-opacity=".8" d="M14.20 53.65L10.35 56.35"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M13.90 57.51H11.04"/>
+<path fill="url(#t21-a1)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M17.8 53.3 L21.8 56.0 L21.8 58.1 L17.6 58.7 Z"/>
+<path stroke="#cacfd5" stroke-width=".32" stroke-opacity=".8" d="M17.80 53.65L21.65 56.35"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M18.10 57.51H20.96"/>
+<path fill="url(#t21-0)" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M17.75 2 L18.31 2.6 L18.83 3.2 L19.27 3.8 L19.61 4.4 L19.83 5.0 L19.9 5.6 L19.9 50.0 L19.04 54.2 L17.79 57.8 L17.1 60.2 L16.8 62.0 L15.2 62.0 L14.9 60.2 L14.21 57.8 L12.96 54.2 L12.1 50.0 L12.1 5.6 L12.17 5.0 L12.39 4.4 L12.73 3.8 L13.17 3.2 L13.69 2.6 L14.25 2 Z"/>
+<path fill="url(#t21-1)" d="M17.75 2 L18.31 2.6 L18.83 3.2 L19.27 3.8 L19.61 4.4 L19.83 5.0 L19.9 5.6 L19.86 7.7 L12.14 7.7 L12.1 5.6 L12.17 5.0 L12.39 4.4 L12.73 3.8 L13.17 3.2 L13.69 2.6 L14.25 2 Z"/>
+<path fill="url(#t21-2)" d="M19.94 17.0 L19.94 17.9 L12.06 17.9 L12.06 17.0 Z"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M12.1 12.8H19.9"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M12.50 13.12H17.95"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M12.1 23.6H19.9"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M12.50 23.92H17.95"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M12.1 33.2H19.9"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M12.50 33.52H17.95"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M12.1 42.8H19.9"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M12.50 43.12H17.95"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M12.1 50.0H19.9"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M12.50 50.32H17.95"/>
+<path stroke="#1f2c3c" stroke-width="0.3" stroke-opacity="0.6" d="M17.755 9.2V48.8"/>
+<rect x="15.3" y="18.2" width="1.4" height="2" rx=".3" fill="#243447" stroke="#262c30" stroke-width=".2"/>
+<rect x="15.3" y="38.0" width="1.4" height="2" rx=".3" fill="#243447" stroke="#262c30" stroke-width=".2"/>
+<path fill="#768392" stroke="#262c30" stroke-width=".3" d="M16.1 53.3 L16.5 54.92 L16.5 58.7 L15.5 58.7 L15.5 54.92 L15.9 53.3 Z"/>
 </svg>

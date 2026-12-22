@@ -1,36 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 64">
-  <!-- R-77 (AA-12 Adder) — arte propio. Su seña inconfundible son las ALETAS
-       DE REJILLA traseras (rejilla enrejada tipo persiana), que no lleva
-       ningún otro misil del juego. Por eso no comparte sprite con nadie.
-       Morro hacia ARRIBA (norte). Dibujo base: mejóralo encima. -->
-  <defs>
-    <linearGradient id="r7-body" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#e2e8dd"/>
-      <stop offset="0.45" stop-color="#aab49f"/>
-      <stop offset="1" stop-color="#616b57"/>
-    </linearGradient>
-    <linearGradient id="r7-flame" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffeec4"/>
-      <stop offset="0.5" stop-color="#ff9f4f"/>
-      <stop offset="1" stop-color="#d8441c" stop-opacity="0"/>
-    </linearGradient>
-  </defs>
-
-  <path d="M13.9 53 L18.1 53 C19.1 57.5 17.7 61 16 64 C14.3 61 12.9 57.5 13.9 53 Z" fill="url(#r7-flame)"/>
-
-  <!-- ALETAS DE REJILLA: dos paneles enrejados. El rasgo único del R-77 -->
-  <g fill="none" stroke="#4f5a46" stroke-width="0.9">
-    <rect x="7.6" y="42" width="6" height="9"/>
-    <path d="M7.6 45 H13.6 M7.6 48 H13.6 M9.6 42 V51 M11.6 42 V51"/>
-    <rect x="18.4" y="42" width="6" height="9"/>
-    <path d="M18.4 45 H24.4 M18.4 48 H24.4 M20.4 42 V51 M22.4 42 V51"/>
-  </g>
-  <!-- alitas medias cortas -->
-  <path d="M13.9 27 L11.3 28.5 L11.3 34 L13.9 33 Z" fill="#8b9680"/>
-  <path d="M18.1 27 L20.7 28.5 L20.7 34 L18.1 33 Z" fill="#8b9680"/>
-
-  <rect x="13.85" y="7" width="4.3" height="46" rx="1" fill="url(#r7-body)"/>
-  <rect x="13.85" y="15" width="4.3" height="2.2" fill="#b23a2c"/>
-  <!-- radomo activo largo -->
-  <path d="M13.85 7 C14.5 3 15.2 1.2 16 0 C16.8 1.2 17.5 3 18.15 7 Z" fill="#39412f"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 64" width="100%" height="100%">
+<!-- R-77 (RVV-AE). Con foto del MAKS y perfiles. Identidad: BLANCO, cuatro alas RECTANGULARES bajas y largas, y en la cola las aletas de REJILLA. -->
+<defs><linearGradient id="r77-0" gradientUnits="userSpaceOnUse" x1="13.3" y1="0" x2="18.7" y2="0"><stop offset="0" stop-color="#a5a7a6"/><stop offset="0.12" stop-color="#e3e4e4"/><stop offset="0.27" stop-color="#f8f9f8"/><stop offset="0.36" stop-color="#f3f4f4"/><stop offset="0.6" stop-color="#eceeed"/><stop offset="0.86" stop-color="#898a89"/><stop offset="1" stop-color="#afb0af"/></linearGradient><linearGradient id="r77-1" gradientUnits="userSpaceOnUse" x1="13.3" y1="0" x2="18.7" y2="0"><stop offset="0" stop-color="#292e31"/><stop offset="0.12" stop-color="#393f43"/><stop offset="0.27" stop-color="#b5b7b9"/><stop offset="0.36" stop-color="#858a8c"/><stop offset="0.6" stop-color="#3b4246"/><stop offset="0.86" stop-color="#222629"/><stop offset="1" stop-color="#2c3134"/></linearGradient><linearGradient id="r77-2" gradientUnits="userSpaceOnUse" x1="13.3" y1="0" x2="18.7" y2="0"><stop offset="0" stop-color="#7e8384"/><stop offset="0.12" stop-color="#adb4b5"/><stop offset="0.27" stop-color="#e2e5e6"/><stop offset="0.36" stop-color="#d0d5d6"/><stop offset="0.6" stop-color="#b4bbbd"/><stop offset="0.86" stop-color="#686c6e"/><stop offset="1" stop-color="#858a8c"/></linearGradient><linearGradient id="r77-a0" gradientUnits="userSpaceOnUse" x1="13.3" y1="0" x2="10.4" y2="0"><stop offset="0" stop-color="#aeb0af"/><stop offset="0.35" stop-color="#dfe2e0"/><stop offset="1" stop-color="#e4e7e5"/></linearGradient><linearGradient id="r77-a1" gradientUnits="userSpaceOnUse" x1="18.7" y1="0" x2="21.6" y2="0"><stop offset="0" stop-color="#646564"/><stop offset="0.35" stop-color="#b5b8b5"/><stop offset="1" stop-color="#c1c3c1"/></linearGradient></defs>
+<path fill="url(#r77-a0)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M13.3 38.0 L10.4 39.5 L10.4 47.9 L13.3 48.5 Z"/>
+<path stroke="#f5f6f5" stroke-width=".32" stroke-opacity=".8" d="M13.30 38.35L10.55 39.85"/>
+<path fill="url(#r77-a1)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M18.7 38.0 L21.6 39.5 L21.6 47.9 L18.7 48.5 Z"/>
+<path stroke="#f5f6f5" stroke-width=".32" stroke-opacity=".8" d="M18.70 38.35L21.45 39.85"/>
+<path fill="#98a2a6" stroke="#262c30" stroke-width=".3" stroke-linejoin="round" d="M18.6 57.5 L25.6 57.5 L25.6 60.08 L18.6 60.08 Z"/>
+<path fill="none" stroke="#22282b" stroke-width=".28" d="M18.80 57.5L19.93 60.08M19.93 57.5L18.80 60.08 M19.93 57.5L21.06 60.08M21.06 57.5L19.93 60.08 M21.06 57.5L22.19 60.08M22.19 57.5L21.06 60.08 M22.19 57.5L23.32 60.08M23.32 57.5L22.19 60.08 M23.32 57.5L24.45 60.08M24.45 57.5L23.32 60.08 M24.45 57.5L25.58 60.08M25.58 57.5L24.45 60.08"/>
+<path fill="#c3cacc" stroke="#262c30" stroke-width=".3" stroke-linejoin="round" d="M13.4 57.5 L6.4 57.5 L6.4 60.08 L13.4 60.08 Z"/>
+<path fill="none" stroke="#22282b" stroke-width=".28" d="M13.20 57.5L12.07 60.08M12.07 57.5L13.20 60.08 M12.07 57.5L10.94 60.08M10.94 57.5L12.07 60.08 M10.94 57.5L9.81 60.08M9.81 57.5L10.94 60.08 M9.81 57.5L8.68 60.08M8.68 57.5L9.81 60.08 M8.68 57.5L7.55 60.08M7.55 57.5L8.68 60.08 M7.55 57.5L6.42 60.08M6.42 57.5L7.55 60.08"/>
+<path fill="url(#r77-0)" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M16.0 2.0 L16.79 3.42 L17.31 4.85 L17.74 6.28 L18.08 7.7 L18.35 9.12 L18.54 10.55 L18.66 11.98 L18.7 13.4 L18.7 61.1 L13.3 61.1 L13.3 13.4 L13.34 11.98 L13.46 10.55 L13.65 9.12 L13.92 7.7 L14.26 6.28 L14.69 4.85 L15.21 3.42 L16.0 2.0 Z"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13.3 13.4H18.7"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.70 13.72H17.35"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13.3 20.0H18.7"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.70 20.32H17.35"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13.3 27.2H18.7"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.70 27.52H17.35"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13.3 36.8H18.7"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.70 37.12H17.35"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13.3 50.0H18.7"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.70 50.32H17.35"/>
+<path fill="url(#r77-1)" d="M18.7 23.6 L18.7 24.32 L13.3 24.32 L13.3 23.6 Z"/>
+<path stroke="#2b3134" stroke-width="0.7" stroke-opacity="0.8" d="M16.8 29.0V35.0"/>
+<path fill="url(#r77-2)" d="M18.7 56.0 L18.7 61.1 L13.3 61.1 L13.3 56.0 Z"/>
+<path fill="#1b1e20" stroke="#262c30" stroke-width=".3" d="M18.2 61.1 L17.76 63.2 L14.24 63.2 L13.8 61.1 Z"/>
+<path fill="#e5e8e6" stroke="#262c30" stroke-width=".3" d="M16.1 38.0 L16.5 41.15 L16.5 48.5 L15.5 48.5 L15.5 41.15 L15.9 38.0 Z"/>
 </svg>

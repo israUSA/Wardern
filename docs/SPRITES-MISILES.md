@@ -33,10 +33,8 @@ provincia en combate los dos bandos se ponen cara a cara para que se vean los di
 - **Convencion: morro hacia ARRIBA (norte)**, lienzo `viewBox="0 0 32 64"`. El
   render gira el sprite al rumbo del misil.
 - **Si dibujas uno apuntando a otro lado, hay que declararlo** en `rotProyectil`
-  (`js/data/sprites.js`) con los grados que le faltan para mirar al norte. Es la
-  situacion del Tomahawk: esta dibujado apuntando a la DERECHA, en lienzo
-  apaisado `64x32`, y lleva `tomahawk: -90`. Funciona, pero es una excepcion que
-  hay que recordar. **Lo comodo es dibujar siempre con el morro arriba.**
+  (`js/data/sprites.js`) con los grados que le faltan para mirar al norte. Hoy
+  no lo usa ninguno (el Tomahawk ya mira arriba). **Lo comodo es dibujar siempre con el morro arriba.**
 - La proporcion del lienzo si se respeta: el render mide el lado largo del
   sprite y saca el corto de la proporcion del propio SVG, asi que un dibujo
   apaisado no se aplasta.
@@ -130,6 +128,10 @@ proporción es la real; el grueso va exagerado para que no quede un hilo.
 
 Generador `misiles_resto.py`, 58 dibujos hechos mirando fotos. Colores y bandas de varios estan
 **a ojo** (lo dice la cabecera de cada SVG).
+
+Los primeros del juego que no se parecian (AIM-120, R-77, GMLRS, JDAM, KAB-500, TOW, Mk 54, APR-2,
+Tomahawk, Harpoon, JASSM, Shturm y Ataka) salen de `misiles_viejos.py`. El metal, los bordes y las sombras de
+todos estan en `comun_misiles.py`: tocar ahi los cambia a la vez.
 
 | Grupo | Ids |
 |---|---|

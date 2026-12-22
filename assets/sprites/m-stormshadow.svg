@@ -1,14 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 64" width="100%" height="100%">
 <!-- Storm Shadow (Tornado GR4, bombardero T3). Con fotos y lámina; las alas abiertas, a ojo. Identidad: cuerpo CUADRADO azul grisáceo con punta afilada, raya amarilla, alas anchas y dos derivas atrás. -->
-<defs><linearGradient id="sto-0" gradientUnits="userSpaceOnUse" x1="11" y1="0" x2="21" y2="0"><stop offset="0" stop-color="#9cabbc"/><stop offset="0.28" stop-color="#c6cfd9"/><stop offset="0.62" stop-color="#8e9fb3"/><stop offset="1" stop-color="#58636f"/></linearGradient><linearGradient id="sto-1" gradientUnits="userSpaceOnUse" x1="11.1" y1="0" x2="20.9" y2="0"><stop offset="0" stop-color="#e5c848"/><stop offset="0.28" stop-color="#f0e097"/><stop offset="0.62" stop-color="#e2c02f"/><stop offset="1" stop-color="#8c771d"/></linearGradient></defs>
-<path fill="#9facbb" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M11 26.0 L1.4 34.7 L1.4 38.0 L11 35.3 Z"/>
-<path fill="#6a7686" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M21 26.0 L30.6 34.7 L30.6 38.0 L21 35.3 Z"/>
-<path fill="#96a2b5" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M11.4 52.4 L6.2 57.2 L6.2 60.5 L12 60.5 Z"/>
-<path fill="#606d80" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M20.6 52.4 L25.8 57.2 L25.8 60.5 L20 60.5 Z"/>
+<defs><linearGradient id="sto-0" gradientUnits="userSpaceOnUse" x1="11" y1="0" x2="21" y2="0"><stop offset="0" stop-color="#636f7d"/><stop offset="0.12" stop-color="#8899ac"/><stop offset="0.27" stop-color="#d4dbe2"/><stop offset="0.36" stop-color="#b9c3d0"/><stop offset="0.6" stop-color="#8e9fb3"/><stop offset="0.86" stop-color="#525c68"/><stop offset="1" stop-color="#697684"/></linearGradient><linearGradient id="sto-1" gradientUnits="userSpaceOnUse" x1="11.1" y1="0" x2="20.9" y2="0"><stop offset="0" stop-color="#9e8621"/><stop offset="0.12" stop-color="#d9b82d"/><stop offset="0.27" stop-color="#f4e7b0"/><stop offset="0.36" stop-color="#edd87e"/><stop offset="0.6" stop-color="#e2c02f"/><stop offset="0.86" stop-color="#836f1b"/><stop offset="1" stop-color="#a78e23"/></linearGradient><linearGradient id="sto-a0" gradientUnits="userSpaceOnUse" x1="11" y1="0" x2="1.4000000000000004" y2="0"><stop offset="0" stop-color="#7a8490"/><stop offset="0.35" stop-color="#9da9b9"/><stop offset="1" stop-color="#adb7c4"/></linearGradient><linearGradient id="sto-a1" gradientUnits="userSpaceOnUse" x1="21" y1="0" x2="30.6" y2="0"><stop offset="0" stop-color="#3d444e"/><stop offset="0.35" stop-color="#6f7c8d"/><stop offset="1" stop-color="#86919f"/></linearGradient><linearGradient id="sto-a2" gradientUnits="userSpaceOnUse" x1="12" y1="0" x2="6.199999999999999" y2="0"><stop offset="0" stop-color="#737d8c"/><stop offset="0.35" stop-color="#93a0b3"/><stop offset="1" stop-color="#a4afbf"/></linearGradient><linearGradient id="sto-a3" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="25.8" y2="0"><stop offset="0" stop-color="#383f4a"/><stop offset="0.35" stop-color="#657286"/><stop offset="1" stop-color="#7e8999"/></linearGradient></defs>
+<path fill="url(#sto-a0)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M11 26.0 L1.4 34.7 L1.4 38.0 L11 35.3 Z"/>
+<path stroke="#e0e4e9" stroke-width=".32" stroke-opacity=".8" d="M11.00 26.35L1.55 35.05"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M10.50 35.36H3.32"/>
+<path fill="url(#sto-a1)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M21 26.0 L30.6 34.7 L30.6 38.0 L21 35.3 Z"/>
+<path stroke="#e0e4e9" stroke-width=".32" stroke-opacity=".8" d="M21.00 26.35L30.45 35.05"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M21.50 35.36H28.68"/>
+<path fill="url(#sto-a2)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M11.4 52.4 L6.2 57.2 L6.2 60.5 L12 60.5 Z"/>
+<path stroke="#dde1e7" stroke-width=".32" stroke-opacity=".8" d="M11.40 52.75L6.35 57.55"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M11.50 58.72H7.36"/>
+<path fill="url(#sto-a3)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M20.6 52.4 L25.8 57.2 L25.8 60.5 L20 60.5 Z"/>
+<path stroke="#dde1e7" stroke-width=".32" stroke-opacity=".8" d="M20.60 52.75L25.65 57.55"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M20.50 58.72H24.64"/>
 <path fill="url(#sto-0)" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M16.15 2 L17.6 5.0 L19.4 9.2 L20.5 12.2 L21 15.2 L21 50.0 L20 61.1 L12 61.1 L11 50.0 L11 15.2 L11.5 12.2 L12.6 9.2 L14.4 5.0 L15.85 2 Z"/>
 <path fill="#2b3036" stroke="#262c30" stroke-width=".3" stroke-linejoin="round" d="M16 2 L17.5 4.88 L14.5 4.88 Z"/>
 <path fill="url(#sto-1)" d="M20.9 14.3 L20.9 15.32 L11.1 15.32 L11.1 14.3 Z"/>
-<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M11.4 12.2H20.6 M11.4 23.6H20.6 M11.4 41.6H20.6 M11.4 51.2H20.6"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M11.5 12.2H20.5"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M11.90 12.52H18.25"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M11.4 23.6H20.6"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M11.80 23.92H18.30"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M11.4 41.6H20.6"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M11.80 41.92H18.30"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M11.4 51.2H20.6"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M11.80 51.52H18.30"/>
 <path fill="#5f6e82" stroke="#262c30" stroke-width=".3" stroke-linejoin="round" d="M18.6 52.4 L19.4 53.6 L19.4 59.9 L18.6 59.9 Z"/>
 <path fill="#b3c0cf" stroke="#262c30" stroke-width=".3" stroke-linejoin="round" d="M13.4 52.4 L12.6 53.6 L12.6 59.9 L13.4 59.9 Z"/>
 <path stroke="#5f6e82" stroke-width="0.5" stroke-opacity="0.8" d="M19.2 17.6V50.0"/>

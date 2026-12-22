@@ -70,7 +70,7 @@ function proyectil(g, id, f, t, alto) {
   for (let k = 0; k < 3; k++) pon(g, FUEGO, cx - Math.cos(ang) * alto * .16 * k * v, cy - Math.sin(ang) * alto * .16 * k * v, alto * (.2 - k * .045), .95);
   pon(g, LUZ, cx, cy, alto * .12, 1);
   if (!im || !im.complete || !im.naturalWidth) return; // sin id: es un barco que se defiende a cañonazos
-  const ar = im.naturalWidth / im.naturalHeight, w = ar > 1 ? alto : alto * ar, h = ar > 1 ? alto / ar : alto; // el Tomahawk está dibujado tumbado
+  const ar = im.naturalWidth / im.naturalHeight, w = ar > 1 ? alto : alto * ar, h = ar > 1 ? alto / ar : alto;
   g.save(); g.translate(x, y); g.rotate(ang + Math.PI / 2 + (SPRITES.rotProyectil[id] || 0) * Math.PI / 180); g.drawImage(im, -w / 2, -h / 2, w, h); g.restore();
 }
 

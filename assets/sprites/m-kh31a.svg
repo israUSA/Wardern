@@ -1,10 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 64" width="100%" height="100%">
 <!-- Kh-31A (Su-57, Tu-22M3). Con fotos. Identidad: CUATRO tubos de aire pegados al cuerpo, como el Kh-31P, pero con punta negra más roma y bandas rojas. -->
-<defs><linearGradient id="k3a-0" gradientUnits="userSpaceOnUse" x1="13.0" y1="0" x2="19.0" y2="0"><stop offset="0" stop-color="#e9eceb"/><stop offset="0.28" stop-color="#f2f4f4"/><stop offset="0.62" stop-color="#e6e9e8"/><stop offset="1" stop-color="#8f9090"/></linearGradient><linearGradient id="k3a-1" gradientUnits="userSpaceOnUse" x1="13.725239032523287" y1="0" x2="18.274760967476713" y2="0"><stop offset="0" stop-color="#3d4244"/><stop offset="0.28" stop-color="#919495"/><stop offset="0.62" stop-color="#23282b"/><stop offset="1" stop-color="#16191b"/></linearGradient><linearGradient id="k3a-2" gradientUnits="userSpaceOnUse" x1="13" y1="0" x2="19" y2="0"><stop offset="0" stop-color="#c04f47"/><stop offset="0.28" stop-color="#db9b96"/><stop offset="0.62" stop-color="#b7372e"/><stop offset="1" stop-color="#71221d"/></linearGradient></defs>
-<path fill="#d8dddd" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M11.6 35.6 L6.4 41.9 L6.4 45.2 L11.6 47.0 Z"/>
-<path fill="#a4a9a9" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M20.4 35.6 L25.6 41.9 L25.6 45.2 L20.4 47.0 Z"/>
-<path fill="#d8dddd" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M11.6 54.2 L7.4 57.2 L7.4 60.8 L11.6 61.1 Z"/>
-<path fill="#a4a9a9" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M20.4 54.2 L24.6 57.2 L24.6 60.8 L20.4 61.1 Z"/>
+<defs><linearGradient id="k3a-0" gradientUnits="userSpaceOnUse" x1="13.0" y1="0" x2="19.0" y2="0"><stop offset="0" stop-color="#a1a3a2"/><stop offset="0.12" stop-color="#dde0df"/><stop offset="0.27" stop-color="#f6f7f6"/><stop offset="0.36" stop-color="#f0f1f1"/><stop offset="0.6" stop-color="#e6e9e8"/><stop offset="0.86" stop-color="#858787"/><stop offset="1" stop-color="#aaacac"/></linearGradient><linearGradient id="k3a-1" gradientUnits="userSpaceOnUse" x1="13.725239032523287" y1="0" x2="18.274760967476713" y2="0"><stop offset="0" stop-color="#181c1e"/><stop offset="0.12" stop-color="#222629"/><stop offset="0.27" stop-color="#abadae"/><stop offset="0.36" stop-color="#777a7c"/><stop offset="0.6" stop-color="#23282b"/><stop offset="0.86" stop-color="#141719"/><stop offset="1" stop-color="#1a1e20"/></linearGradient><linearGradient id="k3a-2" gradientUnits="userSpaceOnUse" x1="13" y1="0" x2="19" y2="0"><stop offset="0" stop-color="#802620"/><stop offset="0.12" stop-color="#b0352c"/><stop offset="0.27" stop-color="#e4b3b0"/><stop offset="0.36" stop-color="#d2837d"/><stop offset="0.6" stop-color="#b7372e"/><stop offset="0.86" stop-color="#6a201b"/><stop offset="1" stop-color="#872922"/></linearGradient><linearGradient id="k3a-a0" gradientUnits="userSpaceOnUse" x1="11.6" y1="0" x2="6.4" y2="0"><stop offset="0" stop-color="#a8acac"/><stop offset="0.35" stop-color="#d7dcdc"/><stop offset="1" stop-color="#dde2e2"/></linearGradient><linearGradient id="k3a-a1" gradientUnits="userSpaceOnUse" x1="20.4" y1="0" x2="25.6" y2="0"><stop offset="0" stop-color="#5f6161"/><stop offset="0.35" stop-color="#acb1b1"/><stop offset="1" stop-color="#b9bdbd"/></linearGradient><linearGradient id="k3a-a2" gradientUnits="userSpaceOnUse" x1="11.6" y1="0" x2="7.4" y2="0"><stop offset="0" stop-color="#a8acac"/><stop offset="0.35" stop-color="#d7dcdc"/><stop offset="1" stop-color="#dde2e2"/></linearGradient><linearGradient id="k3a-a3" gradientUnits="userSpaceOnUse" x1="20.4" y1="0" x2="24.6" y2="0"><stop offset="0" stop-color="#5f6161"/><stop offset="0.35" stop-color="#acb1b1"/><stop offset="1" stop-color="#b9bdbd"/></linearGradient></defs>
+<path fill="url(#k3a-a0)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M11.6 35.6 L6.4 41.9 L6.4 45.2 L11.6 47.0 Z"/>
+<path stroke="#f2f4f4" stroke-width=".32" stroke-opacity=".8" d="M11.60 35.95L6.55 42.25"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M11.10 44.49H7.44"/>
+<path fill="url(#k3a-a1)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M20.4 35.6 L25.6 41.9 L25.6 45.2 L20.4 47.0 Z"/>
+<path stroke="#f2f4f4" stroke-width=".32" stroke-opacity=".8" d="M20.40 35.95L25.45 42.25"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M20.90 44.49H24.56"/>
+<path fill="url(#k3a-a2)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M11.6 54.2 L7.4 57.2 L7.4 60.8 L11.6 61.1 Z"/>
+<path stroke="#f2f4f4" stroke-width=".32" stroke-opacity=".8" d="M11.60 54.55L7.55 57.55"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M11.10 59.58H8.24"/>
+<path fill="url(#k3a-a3)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M20.4 54.2 L24.6 57.2 L24.6 60.8 L20.4 61.1 Z"/>
+<path stroke="#f2f4f4" stroke-width=".32" stroke-opacity=".8" d="M20.40 54.55L24.45 57.55"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M20.90 59.58H23.76"/>
 <path fill="#afb1b0" stroke="#262c30" stroke-width=".3" stroke-linejoin="round" d="M18.6 20.6 L19.6 19.1 L21.2 21.8 L21.2 59.6 L18.6 59.6 Z"/>
 <path fill="#1d2123" stroke="#262c30" stroke-width=".3" stroke-linejoin="round" d="M18.8 20.6 L19.6 19.1 L21.2 21.8 L21.2 23.0 L18.8 22.1 Z"/>
 <path fill="#e8ebea" stroke="#262c30" stroke-width=".3" stroke-linejoin="round" d="M13.4 20.6 L12.4 19.1 L10.8 21.8 L10.8 59.6 L13.4 59.6 Z"/>
@@ -13,7 +21,12 @@
 <path fill="url(#k3a-1)" d="M16.0 2.0 L17.07 4.4 L17.75 6.8 L18.27 9.2 L13.73 9.2 L14.25 6.8 L14.93 4.4 L16.0 2.0 Z"/>
 <path fill="url(#k3a-2)" d="M19 26.0 L19 26.9 L13 26.9 L13 26.0 Z"/>
 <path fill="url(#k3a-2)" d="M19 38.0 L19 38.9 L13 38.9 L13 38.0 Z"/>
-<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13 16.4H19 M13 32.0H19 M13 50.0H19"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13 16.4H19"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.40 16.72H17.50"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13 32.0H19"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.40 32.32H17.50"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13 50.0H19"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.40 50.32H17.50"/>
 <path fill="#1b1e20" stroke="#262c30" stroke-width=".3" d="M18.5 61.1 L18.0 63.2 L14.0 63.2 L13.5 61.1 Z"/>
 <path fill="#dee2e2" stroke="#262c30" stroke-width=".3" d="M16.1 35.6 L16.5 39.02 L16.5 47.0 L15.5 47.0 L15.5 39.02 L15.9 35.6 Z"/>
 <path fill="#dee2e2" stroke="#262c30" stroke-width=".3" d="M16.1 54.2 L16.5 56.27 L16.5 61.1 L15.5 61.1 L15.5 56.27 L15.9 54.2 Z"/>

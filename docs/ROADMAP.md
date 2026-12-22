@@ -1075,6 +1075,12 @@ Rescatado de la rama `fase1-portatil`, donde la fase 1 se había hecho por segun
 - [x] El River canadiense enseña el Tomahawk y el SM-2 que lleva, no el MdCN ni el Aster
 - [x] Documentos al día con las tres doctrinas
 
+### v1.43 — Misiles que se parecen a los de verdad (2026-12-22)
+
+- [x] **43 proyectiles rehechos con fotos**: flechas de tanque con su casquillo, obuses con rotulos y banda de
+      cobre, torpedos con helices o tubo, y AIM-120, R-77, JDAM, KAB, TOW, Tomahawk, Harpoon y JASSM nuevos
+- [x] **49 retocados**: misma forma, mejor metal, sombras y bordes. El Tomahawk ya no va tumbado
+
 ### v1.42 — Cada arma con su dibujo, y sale de quien la dispara (2026-12-22)
 
 - [x] **Nada genérico**: 58 dibujos nuevos (antibuque, crucero, antiaéreos, un obús por pieza, una

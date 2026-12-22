@@ -12,8 +12,8 @@ Nations. Si la unidad es un F-16, el sprite debe verse como un F-16.
 ## Convenciones generales
 
 - **Formato**: SVG de código, sin `<text>` ni fuentes. Fondo transparente.
-- **viewBox**: unidades y edificios `0 0 128 128`; proyectiles `0 0 64 32` (Tomahawk,
-  horizontal, avanza hacia la derecha) y `0 0 32 64` (Hellfire, vertical, punta hacia arriba).
+- **viewBox**: unidades y edificios `0 0 128 128`; proyectiles `0 0 32 64`
+  (vertical, punta hacia arriba).
 - **Orientación**: vehículos, aviones y barcos en **vista superior (o 3/4 superior) con el
   morro/proa hacia el norte** (arriba del viewBox), para que el motor pueda rotarlos según el
   rumbo. La infantería y los edificios van en vista frontal/3/4 (no rotan).

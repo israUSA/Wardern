@@ -1,37 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 64">
-  <!-- Salva MLRS (id del arma: mlrs)
-       cohete de saturacion · 350 km
-       Arte propio, ya diferenciado.
-       Sustituyelo cuando quieras: el motor solo exige que el archivo
-       exista con este nombre, no depende de ninguna forma concreta.
-       CONVENCION: morro hacia ARRIBA (norte); el render lo gira al rumbo. -->
-  <!-- Cohete de artillería (salva MLRS: HIMARS occidental / Smerch oriental).
-       Más flaco que un misil de crucero y con muchísima más llama: es un cohete
-       no guiado disparado en salva. Morro hacia ARRIBA (norte). -->
-  <defs>
-    <linearGradient id="mc-body" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#8f9a76"/>
-      <stop offset="0.45" stop-color="#6b7457"/>
-      <stop offset="1" stop-color="#414936"/>
-    </linearGradient>
-    <linearGradient id="mc-flame" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="0.35" stop-color="#ffd166"/>
-      <stop offset="0.75" stop-color="#f2682a"/>
-      <stop offset="1" stop-color="#a8280d" stop-opacity="0"/>
-    </linearGradient>
-  </defs>
-
-  <!-- llama larga de propulsante sólido -->
-  <path d="M13.6 44 L18.4 44 C20 52 18.4 59 16 64 C13.6 59 12 52 13.6 44 Z" fill="url(#mc-flame)"/>
-
-  <!-- aletas estabilizadoras -->
-  <path d="M13.4 38 L7 42 L7 46 L13.4 43 Z" fill="#333a29"/>
-  <path d="M18.6 38 L25 42 L25 46 L18.6 43 Z" fill="#333a29"/>
-
-  <!-- tubo -->
-  <rect x="13.3" y="10" width="5.4" height="34" rx="0.8" fill="url(#mc-body)"/>
-  <!-- ojiva -->
-  <path d="M13.3 10 C14.2 4.5 15 1.5 16 0 C17 1.5 17.8 4.5 18.7 10 Z" fill="#2f3527"/>
-  <rect x="14.1" y="11" width="1" height="32" rx="0.5" fill="#ffffff" opacity="0.28"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 64" width="100%" height="100%">
+<!-- GMLRS M31 (HIMARS). Con foto y perfil. Identidad: VERDE OLIVA y larguísimo, punta de aguja con cuatro timones diminutos y aletas RECTAS que se abren en la cola. -->
+<defs><linearGradient id="mlr-0" gradientUnits="userSpaceOnUse" x1="13.1" y1="0" x2="18.9" y2="0"><stop offset="0" stop-color="#4a5038"/><stop offset="0.12" stop-color="#666e4d"/><stop offset="0.27" stop-color="#c6cabc"/><stop offset="0.36" stop-color="#a3a892"/><stop offset="0.6" stop-color="#6a7350"/><stop offset="0.86" stop-color="#3d432e"/><stop offset="1" stop-color="#4e553b"/></linearGradient><linearGradient id="mlr-1" gradientUnits="userSpaceOnUse" x1="14.65" y1="0" x2="17.35" y2="0"><stop offset="0" stop-color="#767362"/><stop offset="0.12" stop-color="#a29d86"/><stop offset="0.27" stop-color="#dedcd3"/><stop offset="0.36" stop-color="#cac7b8"/><stop offset="0.6" stop-color="#a9a48c"/><stop offset="0.86" stop-color="#625f51"/><stop offset="1" stop-color="#7d7968"/></linearGradient><linearGradient id="mlr-2" gradientUnits="userSpaceOnUse" x1="13.1" y1="0" x2="18.9" y2="0"><stop offset="0" stop-color="#9d8221"/><stop offset="0.12" stop-color="#d7b22d"/><stop offset="0.27" stop-color="#f3e4b0"/><stop offset="0.36" stop-color="#ecd47e"/><stop offset="0.6" stop-color="#e0b92f"/><stop offset="0.86" stop-color="#826b1b"/><stop offset="1" stop-color="#a68923"/></linearGradient><linearGradient id="mlr-3" gradientUnits="userSpaceOnUse" x1="13.1" y1="0" x2="18.9" y2="0"><stop offset="0" stop-color="#56341d"/><stop offset="0.12" stop-color="#764728"/><stop offset="0.27" stop-color="#cdbaae"/><stop offset="0.36" stop-color="#ad8f7b"/><stop offset="0.6" stop-color="#7b4a2a"/><stop offset="0.86" stop-color="#472b18"/><stop offset="1" stop-color="#5b371f"/></linearGradient><linearGradient id="mlr-a0" gradientUnits="userSpaceOnUse" x1="13.2" y1="0" x2="9" y2="0"><stop offset="0" stop-color="#585d4c"/><stop offset="0.35" stop-color="#717761"/><stop offset="1" stop-color="#888d7a"/></linearGradient><linearGradient id="mlr-a1" gradientUnits="userSpaceOnUse" x1="18.8" y1="0" x2="23" y2="0"><stop offset="0" stop-color="#24271a"/><stop offset="0.35" stop-color="#414730"/><stop offset="1" stop-color="#5f6451"/></linearGradient><linearGradient id="mlr-a2" gradientUnits="userSpaceOnUse" x1="14.4" y1="0" x2="11.4" y2="0"><stop offset="0" stop-color="#585d4c"/><stop offset="0.35" stop-color="#717761"/><stop offset="1" stop-color="#888d7a"/></linearGradient><linearGradient id="mlr-a3" gradientUnits="userSpaceOnUse" x1="17.6" y1="0" x2="20.6" y2="0"><stop offset="0" stop-color="#24271a"/><stop offset="0.35" stop-color="#414730"/><stop offset="1" stop-color="#5f6451"/></linearGradient></defs>
+<path fill="url(#mlr-a0)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M13.2 57.5 L9 57.5 L9 61.1 L13.2 61.1 Z"/>
+<path stroke="#d2d4ce" stroke-width=".32" stroke-opacity=".8" d="M13.20 57.85L9.15 57.85"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M12.70 60.31H9.84"/>
+<path fill="url(#mlr-a1)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M18.8 57.5 L23 57.5 L23 61.1 L18.8 61.1 Z"/>
+<path stroke="#d2d4ce" stroke-width=".32" stroke-opacity=".8" d="M18.80 57.85L22.85 57.85"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M19.30 60.31H22.16"/>
+<path fill="url(#mlr-a2)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M14.4 7.1 L11.4 8.9 L11.4 10.1 L14 10.4 Z"/>
+<path stroke="#d2d4ce" stroke-width=".32" stroke-opacity=".8" d="M14.40 7.45L11.55 9.25"/>
+<path fill="url(#mlr-a3)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M17.6 7.1 L20.6 8.9 L20.6 10.1 L18 10.4 Z"/>
+<path stroke="#d2d4ce" stroke-width=".32" stroke-opacity=".8" d="M17.60 7.45L20.45 9.25"/>
+<path fill="url(#mlr-0)" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M16.15 2 L17.1 5.0 L18 9.2 L18.7 14.6 L18.9 16.4 L18.9 61.1 L13.1 61.1 L13.1 16.4 L13.3 14.6 L14 9.2 L14.9 5.0 L15.85 2 Z"/>
+<path fill="url(#mlr-1)" d="M16.12 2 L17.05 5.0 L17.35 6.2 L14.65 6.2 L14.95 5.0 L15.88 2 Z"/>
+<path fill="url(#mlr-2)" d="M18.9 18.2 L18.9 18.98 L13.1 18.98 L13.1 18.2 Z"/>
+<path fill="url(#mlr-3)" d="M18.9 29.6 L18.9 30.38 L13.1 30.38 L13.1 29.6 Z"/>
+<path stroke="#e9ecdf" stroke-width="0.7" stroke-opacity="0.8" d="M16.8 20.6V27.8"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13.3 14.6H18.7"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.70 14.92H17.35"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13.1 28.4H18.9"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.50 28.72H17.45"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13.1 44.0H18.9"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.50 44.32H17.45"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13.1 56.0H18.9"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.50 56.32H17.45"/>
+<path fill="#1b1e20" stroke="#262c30" stroke-width=".3" d="M18.4 61.1 L17.92 63.2 L14.08 63.2 L13.6 61.1 Z"/>
+<path fill="#8b907e" stroke="#262c30" stroke-width=".3" d="M16.1 57.5 L16.5 58.58 L16.5 61.1 L15.5 61.1 L15.5 58.58 L15.9 57.5 Z"/>
 </svg>

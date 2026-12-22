@@ -1,10 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 64" width="100%" height="100%">
-  <!-- Torpedo ligero Mk 54: tubo gris de 2,7 m, morro acústico negro y hélices de bronce -->
-  <defs><linearGradient id="mk54-b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8f999c"/><stop offset=".32" stop-color="#dfe5e6"/><stop offset="1" stop-color="#737d81"/></linearGradient></defs>
-  <path d="M10.5 50 L6 58 H26 L21.5 50 Z" fill="#737d81" stroke="#15191b" stroke-width="1"/>
-  <path d="M10.5 12 Q10.5 4 16 4 Q21.5 4 21.5 12 V51 L19 58 H13 L10.5 51 Z" fill="url(#mk54-b)" stroke="#15191b" stroke-width="1.2" stroke-linejoin="round"/>
-  <path d="M10.5 13 Q10.5 4 16 4 Q21.5 4 21.5 13 Z" fill="#24292b" stroke="#15191b" stroke-width=".8"/>
-  <rect x="10.5" y="22" width="11" height="3.4" fill="#c96a2b"/><rect x="10.5" y="44" width="11" height="2.2" fill="#c96a2b"/>
-  <path d="M9 60 Q16 57.6 23 60 Q16 62.4 9 60 Z" fill="#b48a3c" stroke="#15191b" stroke-width=".7"/>
-  <path d="M13 10 V48" stroke="#fff" stroke-opacity=".45" stroke-width="1.2" stroke-linecap="round"/>
+<!-- Torpedo Mk 54 (helicópteros, barcos y P-8 de EE. UU.). Con fotos. Identidad: nariz NEGRA chata con disco blanco, cuerpo pardo OLIVA, anillo amarillo y aro de aluminio; tubo de hélice en la cola. -->
+<defs><linearGradient id="m54-0" gradientUnits="userSpaceOnUse" x1="11.3" y1="0" x2="20.7" y2="0"><stop offset="0" stop-color="#585545"/><stop offset="0.12" stop-color="#78755e"/><stop offset="0.27" stop-color="#ceccc3"/><stop offset="0.36" stop-color="#aead9e"/><stop offset="0.6" stop-color="#7d7a62"/><stop offset="0.86" stop-color="#484739"/><stop offset="1" stop-color="#5c5a49"/></linearGradient><linearGradient id="m54-1" gradientUnits="userSpaceOnUse" x1="11.3" y1="0" x2="20.7" y2="0"><stop offset="0" stop-color="#181c1e"/><stop offset="0.12" stop-color="#222629"/><stop offset="0.27" stop-color="#abadae"/><stop offset="0.36" stop-color="#777a7c"/><stop offset="0.6" stop-color="#23282b"/><stop offset="0.86" stop-color="#141719"/><stop offset="1" stop-color="#1a1e20"/></linearGradient><linearGradient id="m54-2" gradientUnits="userSpaceOnUse" x1="11.3" y1="0" x2="20.7" y2="0"><stop offset="0" stop-color="#888d8f"/><stop offset="0.12" stop-color="#bbc2c4"/><stop offset="0.27" stop-color="#e8ebec"/><stop offset="0.36" stop-color="#dadedf"/><stop offset="0.6" stop-color="#c3cacc"/><stop offset="0.86" stop-color="#717576"/><stop offset="1" stop-color="#909597"/></linearGradient><linearGradient id="m54-3" gradientUnits="userSpaceOnUse" x1="11.3" y1="0" x2="20.7" y2="0"><stop offset="0" stop-color="#9d8221"/><stop offset="0.12" stop-color="#d7b22d"/><stop offset="0.27" stop-color="#f3e4b0"/><stop offset="0.36" stop-color="#ecd47e"/><stop offset="0.6" stop-color="#e0b92f"/><stop offset="0.86" stop-color="#826b1b"/><stop offset="1" stop-color="#a68923"/></linearGradient><linearGradient id="m54-4" gradientUnits="userSpaceOnUse" x1="11.7" y1="0" x2="20.3" y2="0"><stop offset="0" stop-color="#34352d"/><stop offset="0.12" stop-color="#48493d"/><stop offset="0.27" stop-color="#bbbbb6"/><stop offset="0.36" stop-color="#8f9089"/><stop offset="0.6" stop-color="#4b4c40"/><stop offset="0.86" stop-color="#2c2c25"/><stop offset="1" stop-color="#38382f"/></linearGradient><linearGradient id="m54-a0" gradientUnits="userSpaceOnUse" x1="14" y1="0" x2="9.2" y2="0"><stop offset="0" stop-color="#5f5f56"/><stop offset="0.35" stop-color="#7a7a6e"/><stop offset="1" stop-color="#8f8f85"/></linearGradient><linearGradient id="m54-a1" gradientUnits="userSpaceOnUse" x1="18" y1="0" x2="22.8" y2="0"><stop offset="0" stop-color="#292922"/><stop offset="0.35" stop-color="#4b4b3e"/><stop offset="1" stop-color="#68685d"/></linearGradient></defs>
+<path fill="url(#m54-a0)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M14 53.0 L9.2 56.0 L9.2 58.4 L14 59.0 Z"/>
+<path stroke="#d6d6d2" stroke-width=".32" stroke-opacity=".8" d="M14.00 53.35L9.35 56.35"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M13.50 57.68H10.16"/>
+<path fill="url(#m54-a1)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M18 53.0 L22.8 56.0 L22.8 58.4 L18 59.0 Z"/>
+<path stroke="#d6d6d2" stroke-width=".32" stroke-opacity=".8" d="M18.00 53.35L22.65 56.35"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M18.50 57.68H21.84"/>
+<path fill="url(#m54-0)" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M18.35 2 L18.96 2.8 L19.52 3.6 L20.01 4.4 L20.39 5.2 L20.62 6.0 L20.7 6.8 L20.7 50.0 L19.2 55.4 L18.73 58.4 L13.27 58.4 L12.8 55.4 L11.3 50.0 L11.3 6.8 L11.38 6.0 L11.61 5.2 L11.99 4.4 L12.47 3.6 L13.04 2.8 L13.65 2 Z"/>
+<path fill="url(#m54-1)" d="M18.35 2 L18.96 2.8 L19.52 3.6 L20.01 4.4 L20.39 5.2 L20.62 6.0 L20.7 6.8 L20.7 9.8 L11.3 9.8 L11.3 6.8 L11.38 6.0 L11.61 5.2 L11.99 4.4 L12.47 3.6 L13.04 2.8 L13.65 2 Z"/>
+<path fill="#e6e9e8" stroke="#262c30" stroke-width=".3" stroke-linejoin="round" d="M18.2 2.0 L17.9 2.96 L14.1 2.96 L13.8 2.0 Z"/>
+<path fill="url(#m54-2)" d="M20.7 9.8 L20.7 11.3 L11.3 11.3 L11.3 9.8 Z"/>
+<path fill="url(#m54-3)" d="M20.7 16.1 L20.7 17.9 L11.3 17.9 L11.3 16.1 Z"/>
+<path fill="url(#m54-2)" d="M20.7 29.6 L20.7 32.0 L11.3 32.0 L11.3 29.6 Z"/>
+<path fill="url(#m54-2)" d="M20.7 41.6 L20.7 42.8 L11.3 42.8 L11.3 41.6 Z"/>
+<path fill="url(#m54-4)" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M19.8 57.5 L20.3 58.1 L19.8 61.1 L19.6 61.7 L12.4 61.7 L12.2 61.1 L11.7 58.1 L12.2 57.5 Z"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M11.3 22.4H20.7"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M11.70 22.72H18.35"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M11.3 36.8H20.7"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M11.70 37.12H18.35"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M11.3 50.0H20.7"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M11.70 50.32H18.35"/>
+<path stroke="#e9ecdf" stroke-width="0.7" stroke-opacity="0.8" d="M17.8 19.4V27.8"/>
+<path fill="#14181a" stroke="#262c30" stroke-width=".3" stroke-linejoin="round" d="M18.6 61.4 L18.2 62.6 L13.8 62.6 L13.4 61.4 Z"/>
+<path fill="#939389" stroke="#262c30" stroke-width=".3" d="M16.1 53.0 L16.5 54.8 L16.5 59.0 L15.5 59.0 L15.5 54.8 L15.9 53.0 Z"/>
 </svg>

@@ -1,145 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 64" width="100%" height="100%">
-  <!-- 9M120 Ataka (Configuración de ojiva cónica integrada y aletas traseras plateadas/curvas)
-       Orientación: Punta hacia ARRIBA (Norte)
-       Detalles de la referencia:
-       - Punta cónica afilada con resalte cilíndrico en verde militar oscuro satinado
-       - Aletas canard de control pequeñas y oscuras (negras/grafito)
-       - Banda rojiza/técnica de fábrica junto a los canards
-       - Fuselaje largo cilíndrico verde oliva oscuro
-       - Collar de acople trasero oscuro
-       - Aletas de cola plateadas/aluminio brillante con curvatura envolvente muy visible
-       - Cilindro de popa con puertos laterales -->
-  <defs>
-    <!-- Gradiente del fuselaje verde oliva oscuro ruso -->
-    <linearGradient id="ataka-green" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#2d3822"/>
-      <stop offset="28%" stop-color="#586b45"/>
-      <stop offset="68%" stop-color="#3e4d2f"/>
-      <stop offset="100%" stop-color="#1f2717"/>
-    </linearGradient>
-
-    <!-- Resplandor longitudinal cilíndrico -->
-    <linearGradient id="ataka-shine" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
-      <stop offset="30%" stop-color="#ffffff" stop-opacity="0.32"/>
-      <stop offset="55%" stop-color="#ffffff" stop-opacity="0"/>
-    </linearGradient>
-
-    <!-- Canards negros/grafito oscuro -->
-    <linearGradient id="canard-dark" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#242928"/>
-      <stop offset="100%" stop-color="#0f1211"/>
-    </linearGradient>
-
-    <!-- Aletas traseras curvas en aluminio/plata brillante (cara externa) -->
-    <linearGradient id="fin-silver-ext" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#b8c2c8"/>
-      <stop offset="40%" stop-color="#f0f4f7"/>
-      <stop offset="80%" stop-color="#cdd6dc"/>
-      <stop offset="100%" stop-color="#9aa4aa"/>
-    </linearGradient>
-
-    <!-- Aletas traseras (cara cóncava interior en sombra) -->
-    <linearGradient id="fin-silver-int" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#697277"/>
-      <stop offset="100%" stop-color="#495055"/>
-    </linearGradient>
-
-    <!-- Tubo de popa verde oliva oscuro -->
-    <linearGradient id="ataka-tail-tube" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#242d1b"/>
-      <stop offset="30%" stop-color="#4e5e3c"/>
-      <stop offset="70%" stop-color="#38442a"/>
-      <stop offset="100%" stop-color="#192013"/>
-    </linearGradient>
-  </defs>
-
-  <!-- ================= ALETAS TRASERAS DE COLA (ALUMINIO CURVO / TIPO TEJA) ================= -->
-  <!-- Aleta trasera izquierda: cara interior cóncava en sombra -->
-  <path d="M 14.3 49 C 11.2 49, 9.2 50.8, 9.2 54 L 11.5 54.8 C 11.5 52.2, 13 51, 14.3 50.8 Z" 
-        fill="url(#fin-silver-int)" 
-        stroke="#454c50" 
-        stroke-width="0.2"/>
-  <!-- Aleta trasera izquierda: pala exterior curvada reflectante -->
-  <path d="M 9.2 54 C 9.2 51.2, 11 49.2, 14.3 49.2 L 14.3 53.5 C 12.2 53.5, 10.8 54.8, 10.8 56.8 L 9.2 54 Z" 
-        fill="url(#fin-silver-ext)" 
-        stroke="#5a6368" 
-        stroke-width="0.2" 
-        stroke-linejoin="round"/>
-
-  <!-- Aleta trasera derecha: simétrica curva exterior -->
-  <path d="M 17.7 49 C 20.8 49, 22.8 50.8, 22.8 54 L 20.5 54.8 C 20.5 52.2, 19 51, 17.7 50.8 Z" 
-        fill="url(#fin-silver-int)" 
-        stroke="#454c50" 
-        stroke-width="0.2"/>
-  <path d="M 22.8 54 C 22.8 51.2, 21 49.2, 17.7 49.2 L 17.7 53.5 C 19.8 53.5, 21.2 54.8, 21.2 56.8 L 22.8 54 Z" 
-        fill="url(#fin-silver-ext)" 
-        stroke="#5a6368" 
-        stroke-width="0.2" 
-        stroke-linejoin="round"/>
-
-  <!-- ================= CANARDS DELANTEROS PEQUEÑOS Y OSCUROS ================= -->
-  <!-- Canard izquierdo tipo trapecio afilado -->
-  <polygon points="14.3,16 11.8,17.2 12.2,19.2 14.3,18.5" 
-           fill="url(#canard-dark)" 
-           stroke="#0b0d0c" 
-           stroke-width="0.2" 
-           stroke-linejoin="round"/>
-
-  <!-- Canard derecho -->
-  <polygon points="17.7,16 20.2,17.2 19.8,19.2 17.7,18.5" 
-           fill="url(#canard-dark)" 
-           stroke="#0b0d0c" 
-           stroke-width="0.2" 
-           stroke-linejoin="round"/>
-
-  <!-- ================= CUERPO PRINCIPAL DEL MISIL ================= -->
-  <!-- 1. Ojiva cónica puntiaguda -->
-  <polygon points="14.3,10 17.7,10 16,3" 
-           fill="url(#ataka-green)" 
-           stroke="#212918" 
-           stroke-width="0.2" 
-           stroke-linejoin="round"/>
-
-  <!-- Anillo/junta en la base del cono frontal -->
-  <line x1="14.3" y1="7.2" x2="17.7" y2="7.2" stroke="#2a351f" stroke-width="0.2"/>
-
-  <!-- 2. Tubo cilíndrico principal (verde oliva continuo) -->
-  <rect x="14.3" y="10" width="3.4" height="37.5" fill="url(#ataka-green)"/>
-
-  <!-- 3. Collar de separación posterior oscuro -->
-  <rect x="14.3" y="46.8" width="3.4" height="2" fill="#20241b" stroke="#12150f" stroke-width="0.18"/>
-
-  <!-- 4. Sección cilíndrica de cola / soporte de aletas -->
-  <rect x="14.6" y="48.8" width="2.8" height="11" fill="url(#ataka-tail-tube)" stroke="#192013" stroke-width="0.2"/>
-
-  <!-- Brillo longitudinal en todo el fuselaje -->
-  <rect x="14.3" y="3.2" width="3.4" height="56" fill="url(#ataka-shine)"/>
-
-  <!-- ================= DETALLES Y ESTÉNCIL DE FÁBRICA ================= -->
-  <!-- Marca/etiqueta técnica rojiza junto a los canards -->
-  <rect x="15.2" y="17.2" width="1.6" height="1.8" rx="0.2" fill="#8f3124" opacity="0.85"/>
-  <line x1="15.4" y1="17.8" x2="16.6" y2="17.8" stroke="#ffffff" stroke-width="0.2" opacity="0.8"/>
-  <line x1="15.4" y1="18.4" x2="16.4" y2="18.4" stroke="#ffffff" stroke-width="0.2" opacity="0.8"/>
-
-  <!-- Juntas de sección del fuselaje -->
-  <line x1="14.3" y1="10" x2="17.7" y2="10" stroke="#28331d" stroke-width="0.2"/>
-  <line x1="14.3" y1="20" x2="17.7" y2="20" stroke="#28331d" stroke-width="0.2"/>
-  <line x1="14.3" y1="24.5" x2="17.7" y2="24.5" stroke="#28331d" stroke-width="0.2"/>
-
-  <!-- Puertos de sujeción / orificios en la sección de popa -->
-  <circle cx="15.2" cy="57" r="0.3" fill="#10140c"/>
-  <circle cx="16.8" cy="57" r="0.3" fill="#10140c"/>
-
-  <!-- ================= PALETA CENTRAL DE COLA (VISTA FRONTAL) ================= -->
-  <!-- Hoja curva dorsal vista de frente sobre el tubo de cola -->
-  <path d="M 14.6,50 C 14.6,48.5, 17.4,48.5, 17.4,50 L 17.4,54.8 C 17.4,53.5, 14.6,53.5, 14.6,54.8 Z" 
-        fill="url(#fin-silver-ext)" 
-        stroke="#454c50" 
-        stroke-width="0.2"/>
-
-  <!-- Extremo de popa y lente del enlace receptor óptico/radio -->
-  <ellipse cx="16" cy="59.8" rx="1.4" ry="0.35" fill="#11140e"/>
-  <circle cx="16" cy="59.8" r="0.4" fill="#691a13"/>
+<!-- 9M120 Ataka (Mi-28, Ka-52). Las fotos enseñan el tubo; el misil desnudo, a ojo. Identidad: como el Shturm pero más LARGO y fino, con SONDA en la punta y dos tramos de color. -->
+<defs><linearGradient id="ata-0" gradientUnits="userSpaceOnUse" x1="13.1" y1="0" x2="18.9" y2="0"><stop offset="0" stop-color="#474f40"/><stop offset="0.12" stop-color="#626c58"/><stop offset="0.27" stop-color="#c5c9c1"/><stop offset="0.36" stop-color="#a0a79a"/><stop offset="0.6" stop-color="#66715c"/><stop offset="0.86" stop-color="#3b4235"/><stop offset="1" stop-color="#4b5444"/></linearGradient><linearGradient id="ata-1" gradientUnits="userSpaceOnUse" x1="13.1" y1="0" x2="18.9" y2="0"><stop offset="0" stop-color="#9d8221"/><stop offset="0.12" stop-color="#d7b22d"/><stop offset="0.27" stop-color="#f3e4b0"/><stop offset="0.36" stop-color="#ecd47e"/><stop offset="0.6" stop-color="#e0b92f"/><stop offset="0.86" stop-color="#826b1b"/><stop offset="1" stop-color="#a68923"/></linearGradient><linearGradient id="ata-2" gradientUnits="userSpaceOnUse" x1="13.1" y1="0" x2="18.9" y2="0"><stop offset="0" stop-color="#767362"/><stop offset="0.12" stop-color="#a29d86"/><stop offset="0.27" stop-color="#dedcd3"/><stop offset="0.36" stop-color="#cac7b8"/><stop offset="0.6" stop-color="#a9a48c"/><stop offset="0.86" stop-color="#625f51"/><stop offset="1" stop-color="#7d7968"/></linearGradient><linearGradient id="ata-3" gradientUnits="userSpaceOnUse" x1="13.1" y1="0" x2="18.9" y2="0"><stop offset="0" stop-color="#292e31"/><stop offset="0.12" stop-color="#393f43"/><stop offset="0.27" stop-color="#b5b7b9"/><stop offset="0.36" stop-color="#858a8c"/><stop offset="0.6" stop-color="#3b4246"/><stop offset="0.86" stop-color="#222629"/><stop offset="1" stop-color="#2c3134"/></linearGradient><linearGradient id="ata-a0" gradientUnits="userSpaceOnUse" x1="13.2" y1="0" x2="7" y2="0"><stop offset="0" stop-color="#81878a"/><stop offset="0.35" stop-color="#a5adb1"/><stop offset="1" stop-color="#b3babd"/></linearGradient><linearGradient id="ata-a1" gradientUnits="userSpaceOnUse" x1="18.8" y1="0" x2="25" y2="0"><stop offset="0" stop-color="#424749"/><stop offset="0.35" stop-color="#788184"/><stop offset="1" stop-color="#8e9598"/></linearGradient><linearGradient id="ata-a2" gradientUnits="userSpaceOnUse" x1="13.6" y1="0" x2="9.6" y2="0"><stop offset="0" stop-color="#81878a"/><stop offset="0.35" stop-color="#a5adb1"/><stop offset="1" stop-color="#b3babd"/></linearGradient><linearGradient id="ata-a3" gradientUnits="userSpaceOnUse" x1="18.4" y1="0" x2="22.4" y2="0"><stop offset="0" stop-color="#424749"/><stop offset="0.35" stop-color="#788184"/><stop offset="1" stop-color="#8e9598"/></linearGradient></defs>
+<path fill="url(#ata-a0)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M13.2 51.8 L9 52.7 L7 56.0 L8 59.9 L13.2 60.2 Z"/>
+<path stroke="#e3e6e6" stroke-width=".32" stroke-opacity=".8" d="M13.20 52.15L9.15 53.05"/>
+<path stroke="#e3e6e6" stroke-width=".32" stroke-opacity=".8" d="M9.00 53.05L7.15 56.35"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M12.70 58.35H8.24"/>
+<path fill="url(#ata-a1)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M18.8 51.8 L23 52.7 L25 56.0 L24 59.9 L18.8 60.2 Z"/>
+<path stroke="#e3e6e6" stroke-width=".32" stroke-opacity=".8" d="M18.80 52.15L22.85 53.05"/>
+<path stroke="#e3e6e6" stroke-width=".32" stroke-opacity=".8" d="M23.00 53.05L24.85 56.35"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M19.30 58.35H23.76"/>
+<path fill="url(#ata-a2)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M13.6 14.0 L9.6 15.8 L9.6 17.6 L13.4 18.2 Z"/>
+<path stroke="#e3e6e6" stroke-width=".32" stroke-opacity=".8" d="M13.60 14.35L9.75 16.15"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M13.10 17.28H10.40"/>
+<path fill="url(#ata-a3)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M18.4 14.0 L22.4 15.8 L22.4 17.6 L18.6 18.2 Z"/>
+<path stroke="#e3e6e6" stroke-width=".32" stroke-opacity=".8" d="M18.40 14.35L22.25 16.15"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M18.90 17.28H21.60"/>
+<path fill="url(#ata-0)" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M16.45 2 L16.7 2.9 L16.7 8.0 L17.4 8.3 L18.3 11.0 L18.9 14.0 L18.9 61.1 L13.1 61.1 L13.1 14.0 L13.7 11.0 L14.6 8.3 L15.3 8.0 L15.3 2.9 L15.55 2 Z"/>
+<path fill="url(#ata-1)" d="M18.9 20.6 L18.9 21.8 L13.1 21.8 L13.1 20.6 Z"/>
+<path fill="url(#ata-2)" d="M18.9 26.0 L18.9 38.0 L13.1 38.0 L13.1 26.0 Z"/>
+<path fill="url(#ata-3)" d="M18.9 45.2 L18.9 47.0 L13.1 47.0 L13.1 45.2 Z"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13.1 14.0H18.9"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.50 14.32H17.45"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13.1 26.0H18.9"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.50 26.32H17.45"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13.1 38.0H18.9"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.50 38.32H17.45"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13.1 51.2H18.9"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.50 51.52H17.45"/>
+<path stroke="#2b3134" stroke-width="0.7" stroke-opacity="0.8" d="M16.8 29.0V35.0"/>
+<path fill="#1b1e20" stroke="#262c30" stroke-width=".3" d="M18.2 61.1 L17.76 63.2 L14.24 63.2 L13.8 61.1 Z"/>
+<path fill="#b6bdbf" stroke="#262c30" stroke-width=".3" d="M16.1 51.8 L16.5 54.32 L16.5 60.2 L15.5 60.2 L15.5 54.32 L15.9 51.8 Z"/>
 </svg>
-

@@ -274,9 +274,8 @@ export const SPRITES = {
     mlrs: "assets/sprites/m-mlrs.svg", // Salva MLRS
   },
   // Grados a corregir para los que no siguen la convencion de morro al norte.
-  // Solo el Tomahawk: se dibujo apuntando a la derecha antes de que existiera
-  // la regla. Sus copias (Harpoon, JASSM) nacen ya rotadas al norte.
-  rotProyectil: { tomahawk: -90 },
+  // Hoy ninguno: el Tomahawk, que iba tumbado, se redibujo con el morro arriba.
+  rotProyectil: {},
   // Explosiones, una por clase de arma (claseDe en disparos-data.js): un fotograma que el
   // render escala y desvanece. Generador explosiones.py
   efectos: {

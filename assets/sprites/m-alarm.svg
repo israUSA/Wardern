@@ -1,16 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 64" width="100%" height="100%">
 <!-- ALARM (Tornado, antirradar). Con fotos y perfil. Identidad: dardo BLANCO y largo, raya azul y dos pares de aletas muy atrás, el delantero mayor. -->
-<defs><linearGradient id="ala-0" gradientUnits="userSpaceOnUse" x1="13.2" y1="0" x2="18.8" y2="0"><stop offset="0" stop-color="#e9eceb"/><stop offset="0.28" stop-color="#f2f4f4"/><stop offset="0.62" stop-color="#e6e9e8"/><stop offset="1" stop-color="#8f9090"/></linearGradient><linearGradient id="ala-1" gradientUnits="userSpaceOnUse" x1="13.2" y1="0" x2="18.8" y2="0"><stop offset="0" stop-color="#4864ae"/><stop offset="0.28" stop-color="#97a7d1"/><stop offset="0.62" stop-color="#2f4fa3"/><stop offset="1" stop-color="#1d3165"/></linearGradient><linearGradient id="ala-2" gradientUnits="userSpaceOnUse" x1="13.2" y1="0" x2="18.8" y2="0"><stop offset="0" stop-color="#3d4144"/><stop offset="0.28" stop-color="#919394"/><stop offset="0.62" stop-color="#23272a"/><stop offset="1" stop-color="#16181a"/></linearGradient></defs>
-<path fill="#d8dddd" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M13.3 35.6 L7.6 40.7 L7.6 43.1 L13.3 44.0 Z"/>
-<path fill="#a4a9a9" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M18.7 35.6 L24.4 40.7 L24.4 43.1 L18.7 44.0 Z"/>
-<path fill="#d8dddd" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M13.3 47.9 L9.4 50.0 L9.4 52.1 L13.3 52.4 Z"/>
-<path fill="#a4a9a9" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M18.7 47.9 L22.6 50.0 L22.6 52.1 L18.7 52.4 Z"/>
+<defs><linearGradient id="ala-0" gradientUnits="userSpaceOnUse" x1="13.2" y1="0" x2="18.8" y2="0"><stop offset="0" stop-color="#a1a3a2"/><stop offset="0.12" stop-color="#dde0df"/><stop offset="0.27" stop-color="#f6f7f6"/><stop offset="0.36" stop-color="#f0f1f1"/><stop offset="0.6" stop-color="#e6e9e8"/><stop offset="0.86" stop-color="#858787"/><stop offset="1" stop-color="#aaacac"/></linearGradient><linearGradient id="ala-1" gradientUnits="userSpaceOnUse" x1="13.2" y1="0" x2="18.8" y2="0"><stop offset="0" stop-color="#213772"/><stop offset="0.12" stop-color="#2d4c9c"/><stop offset="0.27" stop-color="#b0bcdc"/><stop offset="0.36" stop-color="#7e92c6"/><stop offset="0.6" stop-color="#2f4fa3"/><stop offset="0.86" stop-color="#1b2e5f"/><stop offset="1" stop-color="#233a79"/></linearGradient><linearGradient id="ala-2" gradientUnits="userSpaceOnUse" x1="13.2" y1="0" x2="18.8" y2="0"><stop offset="0" stop-color="#181b1d"/><stop offset="0.12" stop-color="#222528"/><stop offset="0.27" stop-color="#abadae"/><stop offset="0.36" stop-color="#77797b"/><stop offset="0.6" stop-color="#23272a"/><stop offset="0.86" stop-color="#141718"/><stop offset="1" stop-color="#1a1d1f"/></linearGradient><linearGradient id="ala-a0" gradientUnits="userSpaceOnUse" x1="13.3" y1="0" x2="7.6" y2="0"><stop offset="0" stop-color="#a8acac"/><stop offset="0.35" stop-color="#d7dcdc"/><stop offset="1" stop-color="#dde2e2"/></linearGradient><linearGradient id="ala-a1" gradientUnits="userSpaceOnUse" x1="18.7" y1="0" x2="24.4" y2="0"><stop offset="0" stop-color="#5f6161"/><stop offset="0.35" stop-color="#acb1b1"/><stop offset="1" stop-color="#b9bdbd"/></linearGradient><linearGradient id="ala-a2" gradientUnits="userSpaceOnUse" x1="13.3" y1="0" x2="9.4" y2="0"><stop offset="0" stop-color="#a8acac"/><stop offset="0.35" stop-color="#d7dcdc"/><stop offset="1" stop-color="#dde2e2"/></linearGradient><linearGradient id="ala-a3" gradientUnits="userSpaceOnUse" x1="18.7" y1="0" x2="22.6" y2="0"><stop offset="0" stop-color="#5f6161"/><stop offset="0.35" stop-color="#acb1b1"/><stop offset="1" stop-color="#b9bdbd"/></linearGradient></defs>
+<path fill="url(#ala-a0)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M13.3 35.6 L7.6 40.7 L7.6 43.1 L13.3 44.0 Z"/>
+<path stroke="#f2f4f4" stroke-width=".32" stroke-opacity=".8" d="M13.30 35.95L7.75 41.05"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M12.80 42.15H8.74"/>
+<path fill="url(#ala-a1)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M18.7 35.6 L24.4 40.7 L24.4 43.1 L18.7 44.0 Z"/>
+<path stroke="#f2f4f4" stroke-width=".32" stroke-opacity=".8" d="M18.70 35.95L24.25 41.05"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M19.20 42.15H23.26"/>
+<path fill="url(#ala-a2)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M13.3 47.9 L9.4 50.0 L9.4 52.1 L13.3 52.4 Z"/>
+<path stroke="#f2f4f4" stroke-width=".32" stroke-opacity=".8" d="M13.30 48.25L9.55 50.35"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M12.80 51.41H10.18"/>
+<path fill="url(#ala-a3)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M18.7 47.9 L22.6 50.0 L22.6 52.1 L18.7 52.4 Z"/>
+<path stroke="#f2f4f4" stroke-width=".32" stroke-opacity=".8" d="M18.70 48.25L22.45 50.35"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M19.20 51.41H21.82"/>
 <path fill="url(#ala-0)" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M16.15 2 L17.9 5.0 L18.4 5.3 L18.8 6.8 L18.8 61.1 L13.2 61.1 L13.2 6.8 L13.6 5.3 L14.1 5.0 L15.85 2 Z"/>
 <path fill="#8f999d" stroke="#262c30" stroke-width=".3" stroke-linejoin="round" d="M16 2 L17.8 5.0 L14.2 5.0 Z"/>
 <path fill="url(#ala-1)" d="M18.8 21.5 L18.8 22.28 L13.2 22.28 L13.2 21.5 Z"/>
 <path stroke="#2b2f31" stroke-width="0.9" stroke-opacity="0.8" d="M16.9 11.0V14.0"/>
 <path fill="url(#ala-2)" d="M18.8 59.3 L18.8 61.1 L13.2 61.1 L13.2 59.3 Z"/>
-<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13.2 8.0H18.8 M13.2 18.8H18.8 M13.2 32.0H18.8 M13.2 45.2H18.8 M13.2 54.8H18.8"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13.2 8.0H18.8"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.60 8.32H17.40"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13.2 18.8H18.8"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.60 19.12H17.40"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13.2 32.0H18.8"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.60 32.32H17.40"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13.2 45.2H18.8"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.60 45.52H17.40"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13.2 54.8H18.8"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.60 55.12H17.40"/>
 <path fill="#1b1e20" stroke="#262c30" stroke-width=".3" d="M18.2 61.1 L17.76 63.2 L14.24 63.2 L13.8 61.1 Z"/>
 <path fill="#dee2e2" stroke="#262c30" stroke-width=".3" d="M16.1 35.6 L16.5 38.12 L16.5 44.0 L15.5 44.0 L15.5 38.12 L15.9 35.6 Z"/>
 <path fill="#dee2e2" stroke="#262c30" stroke-width=".3" d="M16.1 47.9 L16.5 49.25 L16.5 52.4 L15.5 52.4 L15.5 49.25 L15.9 47.9 Z"/>

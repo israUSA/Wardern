@@ -396,7 +396,7 @@ function proyectil(g, arma, f, u, alto) {
   for (let k = 0; k < 3; k++) pon(g, FUEGO, cx - Math.cos(ang) * alto * 0.16 * k * v, cy - Math.sin(ang) * alto * 0.16 * k * v, alto * (0.2 - k * 0.045), 0.95);
   pon(g, LUZ, cx, cy, alto * 0.12, 1);
   if (!im) return;
-  const ar = im.width / im.height, w = ar > 1 ? alto : alto * ar, h = ar > 1 ? alto / ar : alto; // el Tomahawk está dibujado tumbado
+  const ar = im.width / im.height, w = ar > 1 ? alto : alto * ar, h = ar > 1 ? alto / ar : alto;
   g.save();
   g.translate(x, y);
   g.rotate(ang + Math.PI / 2 + ((SPRITES.rotProyectil[arma] || 0) * Math.PI) / 180);

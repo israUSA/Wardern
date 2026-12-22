@@ -1,11 +1,35 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 64" width="100%" height="100%">
-<!-- Krasnopol de 152 mm guiado por láser (Koalitsiya). Con fotos. Identidad: tapón cónico, cuerpo largo VERDE y ALETAS abiertas delante y detrás: es el que se guía. -->
-<defs><linearGradient id="kra-0" gradientUnits="userSpaceOnUse" x1="11" y1="0" x2="21" y2="0"><stop offset="0" stop-color="#727f5d"/><stop offset="0.28" stop-color="#afb6a3"/><stop offset="0.62" stop-color="#5f6d47"/><stop offset="1" stop-color="#3b442c"/></linearGradient><linearGradient id="kra-1" gradientUnits="userSpaceOnUse" x1="13.603728733069373" y1="0" x2="18.396271266930626" y2="0"><stop offset="0" stop-color="#cfd5b8"/><stop offset="0.28" stop-color="#e4e7d6"/><stop offset="0.62" stop-color="#c9cfae"/><stop offset="1" stop-color="#7d806c"/></linearGradient><linearGradient id="kra-2" gradientUnits="userSpaceOnUse" x1="10.8" y1="0" x2="21.2" y2="0"><stop offset="0" stop-color="#c89052"/><stop offset="0.28" stop-color="#e0c09c"/><stop offset="0.62" stop-color="#c0813a"/><stop offset="1" stop-color="#775024"/></linearGradient></defs>
-<path fill="#a8afb3" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M12 44.0 L4.6 47.6 L4.6 50.0 L12 49.7 Z"/>
-<path fill="#727a7e" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M20 44.0 L27.4 47.6 L27.4 50.0 L20 49.7 Z"/>
-<path fill="url(#kra-0)" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M16.0 2.0 L17.47 5.0 L18.43 8.0 L19.22 11.0 L19.86 14.0 L20.35 17.0 L20.71 20.0 L20.93 23.0 L21.0 26.0 L21 54.8 L20.2 61.1 L11.8 61.1 L11 54.8 L11.0 26.0 L11.07 23.0 L11.29 20.0 L11.65 17.0 L12.14 14.0 L12.78 11.0 L13.57 8.0 L14.53 5.0 L16.0 2.0 Z"/>
-<path fill="url(#kra-1)" d="M16.0 2.0 L17.45 5.0 L18.4 8.0 L13.6 8.0 L14.55 5.0 L16.0 2.0 Z"/>
-<path fill="url(#kra-2)" d="M21.2 50.0 L21.2 53.0 L10.8 53.0 L10.8 50.0 Z"/>
-<path fill="none" stroke="#6e4718" stroke-width="0.4" stroke-opacity="0.7" d="M11 50.0H21 M11 53.0H21"/>
-<path fill="#b6bdbf" stroke="#262c30" stroke-width=".3" d="M16.1 44.0 L16.5 45.8 L16.5 50.0 L15.5 50.0 L15.5 45.8 L15.9 44.0 Z"/>
+<!-- Krasnopol de 152 mm guiado por láser (Koalitsiya). Con fotos. Identidad: morro GRIS con cuatro timones, tramo AMARILLO en medio y cola NEGRA con aletas abiertas. -->
+<defs><linearGradient id="kra-0" gradientUnits="userSpaceOnUse" x1="12" y1="0" x2="20" y2="0"><stop offset="0" stop-color="#6a7174"/><stop offset="0.12" stop-color="#929b9f"/><stop offset="0.27" stop-color="#d8dbdd"/><stop offset="0.36" stop-color="#bfc5c8"/><stop offset="0.6" stop-color="#98a1a6"/><stop offset="0.86" stop-color="#585d60"/><stop offset="1" stop-color="#70777b"/></linearGradient><linearGradient id="kra-1" gradientUnits="userSpaceOnUse" x1="12" y1="0" x2="20" y2="0"><stop offset="0" stop-color="#a37f1d"/><stop offset="0.12" stop-color="#e0ae28"/><stop offset="0.27" stop-color="#f7e3ae"/><stop offset="0.36" stop-color="#f1d17b"/><stop offset="0.6" stop-color="#e9b52a"/><stop offset="0.86" stop-color="#876918"/><stop offset="1" stop-color="#ac861f"/></linearGradient><linearGradient id="kra-2" gradientUnits="userSpaceOnUse" x1="12" y1="0" x2="20" y2="0"><stop offset="0" stop-color="#1e2224"/><stop offset="0.12" stop-color="#292e32"/><stop offset="0.27" stop-color="#aeb0b2"/><stop offset="0.36" stop-color="#7c7f81"/><stop offset="0.6" stop-color="#2b3034"/><stop offset="0.86" stop-color="#191c1e"/><stop offset="1" stop-color="#202426"/></linearGradient><linearGradient id="kra-3" gradientUnits="userSpaceOnUse" x1="11.9" y1="0" x2="20.1" y2="0"><stop offset="0" stop-color="#825329"/><stop offset="0.12" stop-color="#b27238"/><stop offset="0.27" stop-color="#e4cbb4"/><stop offset="0.36" stop-color="#d4ab85"/><stop offset="0.6" stop-color="#b9773a"/><stop offset="0.86" stop-color="#6b4522"/><stop offset="1" stop-color="#89582b"/></linearGradient><linearGradient id="kra-a0" gradientUnits="userSpaceOnUse" x1="12.4" y1="0" x2="5.4" y2="0"><stop offset="0" stop-color="#45494c"/><stop offset="0.35" stop-color="#595e61"/><stop offset="1" stop-color="#74787a"/></linearGradient><linearGradient id="kra-a1" gradientUnits="userSpaceOnUse" x1="19.6" y1="0" x2="26.6" y2="0"><stop offset="0" stop-color="#16191b"/><stop offset="0.35" stop-color="#282d31"/><stop offset="1" stop-color="#4a4f52"/></linearGradient><linearGradient id="kra-a2" gradientUnits="userSpaceOnUse" x1="13" y1="0" x2="7.4" y2="0"><stop offset="0" stop-color="#81878a"/><stop offset="0.35" stop-color="#a5adb1"/><stop offset="1" stop-color="#b3babd"/></linearGradient><linearGradient id="kra-a3" gradientUnits="userSpaceOnUse" x1="19" y1="0" x2="24.6" y2="0"><stop offset="0" stop-color="#424749"/><stop offset="0.35" stop-color="#788184"/><stop offset="1" stop-color="#8e9598"/></linearGradient></defs>
+<path fill="url(#kra-a0)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M12.4 51.8 L5.4 57.8 L5.8 60.5 L12.4 56.0 Z"/>
+<path stroke="#cbcdce" stroke-width=".32" stroke-opacity=".8" d="M12.40 52.15L5.55 58.15"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M11.90 58.59H6.80"/>
+<path fill="url(#kra-a1)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M19.6 51.8 L26.6 57.8 L26.2 60.5 L19.6 56.0 Z"/>
+<path stroke="#cbcdce" stroke-width=".32" stroke-opacity=".8" d="M19.60 52.15L26.45 58.15"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M20.10 58.59H25.20"/>
+<path fill="url(#kra-a2)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M13 14.0 L7.4 19.1 L7.8 20.9 L12.6 17.9 Z"/>
+<path stroke="#e3e6e6" stroke-width=".32" stroke-opacity=".8" d="M13.00 14.35L7.55 19.45"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M12.50 19.38H8.52"/>
+<path fill="url(#kra-a3)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M19 14.0 L24.6 19.1 L24.2 20.9 L19.4 17.9 Z"/>
+<path stroke="#e3e6e6" stroke-width=".32" stroke-opacity=".8" d="M19.00 14.35L24.45 19.45"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M19.50 19.38H23.48"/>
+<path fill="url(#kra-0)" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M16.0 2.0 L17.06 3.8 L17.75 5.6 L18.32 7.4 L18.78 9.2 L19.13 11.0 L19.39 12.8 L19.55 14.6 L19.6 16.4 L20 20.0 L20 57.8 L19.3 61.1 L12.7 61.1 L12 57.8 L12 20.0 L12.4 16.4 L12.45 14.6 L12.61 12.8 L12.87 11.0 L13.22 9.2 L13.68 7.4 L14.25 5.6 L14.94 3.8 L16.0 2.0 Z"/>
+<path fill="url(#kra-1)" d="M20 26.6 L20 38.0 L12 38.0 L12 26.6 Z"/>
+<path fill="url(#kra-2)" d="M20 41.6 L19.9 61.1 L12.1 61.1 L12 41.6 Z"/>
+<ellipse cx="16" cy="2.96" rx="1" ry="0.80" fill="#22323c"/><ellipse cx="15.65" cy="2.71" rx="0.35" ry="0.25" fill="#a9cfe0"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13.683369727436904 7.4H18.316630272563096"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M14.08 7.72H17.16"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M12.4 16.4H19.6"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M12.80 16.72H17.80"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M12.1 22.4H19.9"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M12.50 22.72H17.95"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M12.1 26.6H19.9"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M12.50 26.92H17.95"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M12.1 38.0H19.9"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M12.50 38.32H17.95"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M12.1 41.6H19.9"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M12.50 41.92H17.95"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M12.1 50.0H19.9"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M12.50 50.32H17.95"/>
+<path fill="url(#kra-3)" d="M20.1 53.6 L20.1 55.1 L11.9 55.1 L11.9 53.6 Z"/>
 </svg>

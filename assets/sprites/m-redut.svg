@@ -1,15 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 64" width="100%" height="100%">
-<!-- 9M96 del Redut (Gorshkov, Steregushchiy). Con lámina. Identidad: esbelto y blanco, collar ROJO de motores a media panza, aletas delante y cola plegable ancha. -->
-<defs><linearGradient id="red-0" gradientUnits="userSpaceOnUse" x1="13.4" y1="0" x2="18.6" y2="0"><stop offset="0" stop-color="#eef0ef"/><stop offset="0.28" stop-color="#f6f6f6"/><stop offset="0.62" stop-color="#eceeed"/><stop offset="1" stop-color="#929493"/></linearGradient><linearGradient id="red-1" gradientUnits="userSpaceOnUse" x1="13.890323641794403" y1="0" x2="18.109676358205597" y2="0"><stop offset="0" stop-color="#6d767c"/><stop offset="0.28" stop-color="#acb1b4"/><stop offset="0.62" stop-color="#59636a"/><stop offset="1" stop-color="#373d42"/></linearGradient><linearGradient id="red-2" gradientUnits="userSpaceOnUse" x1="13.35" y1="0" x2="18.65" y2="0"><stop offset="0" stop-color="#c04f47"/><stop offset="0.28" stop-color="#db9b96"/><stop offset="0.62" stop-color="#b7372e"/><stop offset="1" stop-color="#71221d"/></linearGradient></defs>
-<path fill="#d0d6d7" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M13.5 53.0 L7.2 54.5 L7.2 59.0 L13.5 59.6 Z"/>
-<path fill="#9ca2a3" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M18.5 53.0 L24.8 54.5 L24.8 59.0 L18.5 59.6 Z"/>
-<path fill="#d0d6d7" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M13.6 16.4 L10.4 18.5 L10.4 20.3 L13.6 20.6 Z"/>
-<path fill="#9ca2a3" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M18.4 16.4 L21.6 18.5 L21.6 20.3 L18.4 20.6 Z"/>
-<path fill="url(#red-0)" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M16.0 2.0 L16.87 4.0 L17.43 6.0 L17.85 8.0 L18.15 10.0 L18.34 12.0 L18.4 14.0 L18.6 61.1 L13.4 61.1 L13.6 14.0 L13.66 12.0 L13.85 10.0 L14.15 8.0 L14.57 6.0 L15.13 4.0 L16.0 2.0 Z"/>
-<path fill="url(#red-1)" d="M16.0 2.0 L16.85 4.0 L17.4 6.0 L17.81 8.0 L18.11 10.0 L13.89 10.0 L14.19 8.0 L14.6 6.0 L15.15 4.0 L16.0 2.0 Z"/>
-<path fill="url(#red-2)" d="M18.65 29.6 L18.65 32.6 L13.35 32.6 L13.35 29.6 Z"/>
-<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13.5 14.0H18.5 M13.5 23.6H18.5 M13.5 45.2H18.5"/>
+<!-- 9M96 del Redut (Gorshkov, Steregushchiy). Con foto del MAKS. Identidad: esbelto y BLANCO, alas delanteras en delta, anillo AZUL y cola en cruz ancha. -->
+<defs><linearGradient id="red-0" gradientUnits="userSpaceOnUse" x1="13.3" y1="0" x2="18.7" y2="0"><stop offset="0" stop-color="#a8a9a7"/><stop offset="0.12" stop-color="#e6e7e5"/><stop offset="0.27" stop-color="#f9faf9"/><stop offset="0.36" stop-color="#f6f6f5"/><stop offset="0.6" stop-color="#f0f1ef"/><stop offset="0.86" stop-color="#8b8c8b"/><stop offset="1" stop-color="#b2b2b1"/></linearGradient><linearGradient id="red-1" gradientUnits="userSpaceOnUse" x1="13.3" y1="0" x2="18.7" y2="0"><stop offset="0" stop-color="#2c6492"/><stop offset="0.12" stop-color="#3c89c8"/><stop offset="0.27" stop-color="#b6d4ed"/><stop offset="0.36" stop-color="#88bae2"/><stop offset="0.6" stop-color="#3f8fd0"/><stop offset="0.86" stop-color="#255379"/><stop offset="1" stop-color="#2f6a9a"/></linearGradient><linearGradient id="red-a0" gradientUnits="userSpaceOnUse" x1="13.4" y1="0" x2="7.199999999999999" y2="0"><stop offset="0" stop-color="#b3b6b5"/><stop offset="0.35" stop-color="#e5e9e8"/><stop offset="1" stop-color="#e9edec"/></linearGradient><linearGradient id="red-a1" gradientUnits="userSpaceOnUse" x1="18.6" y1="0" x2="24.8" y2="0"><stop offset="0" stop-color="#676968"/><stop offset="0.35" stop-color="#bbbfbe"/><stop offset="1" stop-color="#c6c9c8"/></linearGradient><linearGradient id="red-a2" gradientUnits="userSpaceOnUse" x1="13.5" y1="0" x2="8" y2="0"><stop offset="0" stop-color="#b3b6b5"/><stop offset="0.35" stop-color="#e5e9e8"/><stop offset="1" stop-color="#e9edec"/></linearGradient><linearGradient id="red-a3" gradientUnits="userSpaceOnUse" x1="18.5" y1="0" x2="24" y2="0"><stop offset="0" stop-color="#676968"/><stop offset="0.35" stop-color="#bbbfbe"/><stop offset="1" stop-color="#c6c9c8"/></linearGradient></defs>
+<path fill="url(#red-a0)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M13.4 53.0 L7.2 56.3 L7.2 59.9 L13.4 60.2 Z"/>
+<path stroke="#f7f8f8" stroke-width=".32" stroke-opacity=".8" d="M13.40 53.35L7.35 56.65"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M12.90 58.62H8.44"/>
+<path fill="url(#red-a1)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M18.6 53.0 L24.8 56.3 L24.8 59.9 L18.6 60.2 Z"/>
+<path stroke="#f7f8f8" stroke-width=".32" stroke-opacity=".8" d="M18.60 53.35L24.65 56.65"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M19.10 58.62H23.56"/>
+<path fill="url(#red-a2)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M13.5 18.2 L8 24.5 L8 26.0 L13.5 26.6 Z"/>
+<path stroke="#f7f8f8" stroke-width=".32" stroke-opacity=".8" d="M13.50 18.55L8.15 24.85"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M13.00 24.75H9.10"/>
+<path fill="url(#red-a3)" stroke="#262c30" stroke-width=".5" stroke-linejoin="round" d="M18.5 18.2 L24 24.5 L24 26.0 L18.5 26.6 Z"/>
+<path stroke="#f7f8f8" stroke-width=".32" stroke-opacity=".8" d="M18.50 18.55L23.85 24.85"/>
+<path stroke="#262c30" stroke-width=".22" stroke-opacity=".5" d="M19.00 24.75H22.90"/>
+<path fill="url(#red-0)" stroke="#262c30" stroke-width=".55" stroke-linejoin="round" d="M16.0 2.0 L16.91 4.0 L17.49 6.0 L17.93 8.0 L18.24 10.0 L18.44 12.0 L18.5 14.0 L18.7 61.1 L13.3 61.1 L13.5 14.0 L13.56 12.0 L13.76 10.0 L14.07 8.0 L14.51 6.0 L15.09 4.0 L16.0 2.0 Z"/>
+<path fill="url(#red-1)" d="M18.7 38.0 L18.7 40.1 L13.3 40.1 L13.3 38.0 Z"/>
+<path stroke="#c2382f" stroke-width="0.9" stroke-opacity="0.8" d="M16.6 30.2V36.2"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13.5 14.0H18.5"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.90 14.32H17.25"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13.438853503184713 28.4H18.561146496815287"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.84 28.72H17.28"/>
+<path fill="none" stroke="#262c30" stroke-width="0.35" stroke-opacity="0.7" d="M13.4 50.0H18.6"/>
+<path fill="none" stroke="#fff" stroke-width=".22" stroke-opacity=".45" d="M13.80 50.32H17.30"/>
 <path fill="#1b1e20" stroke="#262c30" stroke-width=".3" d="M18 61.1 L17.6 63.2 L14.4 63.2 L14 61.1 Z"/>
-<path fill="#d8ddde" stroke="#262c30" stroke-width=".3" d="M16.1 53.0 L16.5 54.98 L16.5 59.6 L15.5 59.6 L15.5 54.98 L15.9 53.0 Z"/>
-<path fill="#d8ddde" stroke="#262c30" stroke-width=".3" d="M16.1 16.4 L16.5 17.66 L16.5 20.6 L15.5 20.6 L15.5 17.66 L15.9 16.4 Z"/>
+<path fill="#eaedec" stroke="#262c30" stroke-width=".3" d="M16.1 53.0 L16.5 55.16 L16.5 60.2 L15.5 60.2 L15.5 55.16 L15.9 53.0 Z"/>
+<path fill="#eaedec" stroke="#262c30" stroke-width=".3" d="M16.1 18.2 L16.5 20.72 L16.5 26.6 L15.5 26.6 L15.5 20.72 L15.9 18.2 Z"/>
 </svg>
